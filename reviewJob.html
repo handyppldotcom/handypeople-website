@@ -1,0 +1,299 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Submit Review</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="styles/reviewJob.css">
+
+  
+  
+  <script type="module" src="./widgets/firebase/firebaseInit.js"></script>
+</head>
+
+<body>
+
+    <div class="review-container">
+      <h2 id="proName">Loading...</h2>
+    
+      <div class="rating" id="ratingStars">
+        <i class="fa-regular fa-star" data-value="1"></i>
+        <i class="fa-regular fa-star" data-value="2"></i>
+        <i class="fa-regular fa-star" data-value="3"></i>
+        <i class="fa-regular fa-star" data-value="4"></i>
+        <i class="fa-regular fa-star" data-value="5"></i>
+      </div>
+    
+      <div class="form-group">
+        <label>Feedback</label>
+        <textarea id="feedback" rows="5" placeholder="Write your feedback here..."></textarea>
+      </div>
+
+<!-- ðŸ”¹ New Anonymous Toggle -->
+<div class="checkbox-group">
+  <label class="checkbox-btn">
+    <input type="checkbox" id="anonymousToggle">
+    Post review as Anonymous
+  </label>
+</div>
+
+    
+      <div class="checkbox-group">
+        <label class="checkbox-btn">
+          <input type="checkbox" id="onTime">
+          Pro was on time
+        </label>
+      
+        <label class="checkbox-btn">
+          <input type="checkbox" id="friendly">
+          Pro was friendly
+        </label>
+      
+        <label class="checkbox-btn">
+          <input type="checkbox" id="clean">
+          Pro was clean
+        </label>
+      
+        <label class="checkbox-btn">
+          <input type="checkbox" id="saveProForLater">
+          Save Pro for Later?
+        </label>
+      </div>
+      
+      
+      <div class="button-group">
+        <button class="back-btn" id="backBtn">← Go Back</button>
+        <button class="submit-btn" id="submitReviewBtn">Submit Review</button>
+      </div>
+    
+    
+
+<script type="module">
+  // Use the initialized singletons from your 10.8.1 firebaseInit.js
+  import { app, db, auth } from './widgets/firebase/firebaseInit.js';
+
+  // Match SDK version with init (10.8.1). Only import what you use.
+  import {
+    doc, getDoc, updateDoc, collection, addDoc, setDoc
+  } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+
+  // --- URL params ---
+  const urlParams = new URLSearchParams(window.location.search);
+  const jobId = urlParams.get('jobId');
+
+  // --- State ---
+  let proId = '';
+  let proName = '';
+  let selectedRating = 0;
+
+  // --- DOM refs ---
+  const proNameEl        = document.getElementById('proName');
+  const ratingStarsEl    = document.getElementById('ratingStars');
+  const feedbackEl       = document.getElementById('feedback');
+  const onTimeEl         = document.getElementById('onTime');
+  const friendlyEl       = document.getElementById('friendly');
+  const cleanEl          = document.getElementById('clean');
+  const saveProEl        = document.getElementById('saveProForLater');
+  const anonEl           = document.getElementById('anonymousToggle');
+  const submitBtn        = document.getElementById('submitReviewBtn');
+  const backBtn          = document.getElementById('backBtn');
+
+  const confirmModal     = document.getElementById('confirmModal');
+  const confirmYesBtn    = document.getElementById('confirmYes');
+  const confirmNoBtn     = document.getElementById('confirmNo');
+
+  // --- Load job info (for proId/proName) ---
+  if (jobId) {
+    fetchJob();
+  } else {
+    proNameEl.innerText = 'Missing job.';
+  }
+
+  async function fetchJob() {
+    try {
+      const jobRef  = doc(db, 'jobs', jobId);
+      const jobSnap = await getDoc(jobRef);
+      if (!jobSnap.exists()) {
+        proNameEl.innerText = 'Job not found.';
+        return;
+      }
+      const data = jobSnap.data();
+      proId   = data.proId || '';
+      proName = data.proName || 'Professional';
+      proNameEl.innerText = `Review for: ${proName}`;
+    } catch (err) {
+      console.error('Error fetching job:', err);
+      proNameEl.innerText = 'Error loading job.';
+    }
+  }
+
+  // --- Stars rating ---
+  ratingStarsEl.querySelectorAll('i').forEach(star => {
+    star.addEventListener('click', () => {
+      selectedRating = parseInt(star.getAttribute('data-value'), 10);
+      highlightStars(selectedRating);
+    });
+  });
+
+  function highlightStars(rating) {
+    ratingStarsEl.querySelectorAll('i').forEach(star => {
+      const val = parseInt(star.getAttribute('data-value'), 10);
+      if (val <= rating) {
+        star.classList.add('selected');
+        star.classList.remove('fa-regular');
+        star.classList.add('fa-solid');
+      } else {
+        star.classList.remove('selected');
+        star.classList.add('fa-regular');
+        star.classList.remove('fa-solid');
+      }
+    });
+  }
+
+  // --- Submit review ---
+  submitBtn.addEventListener('click', async () => {
+    const user = auth.currentUser;
+    if (!user) {
+      alert('You must be logged in to submit a review.');
+      return;
+    }
+    if (!jobId) {
+      alert('Missing job.');
+      return;
+    }
+    if (!proId) {
+      alert('Missing professional for this job.');
+      return;
+    }
+    if (selectedRating === 0) {
+      alert('Please provide a star rating.');
+      return;
+    }
+
+    const feedback       = (feedbackEl.value || '').trim();
+    const onTime         = onTimeEl.checked;
+    const friendly       = friendlyEl.checked;
+    const clean          = cleanEl.checked;
+    const saveProForLater= saveProEl.checked;
+    const postAnonymous  = anonEl.checked;
+
+    try {
+      // Reviewer display name
+      let reviewerName = 'Anonymous';
+      if (!postAnonymous) {
+        const clientSnap = await getDoc(doc(db, 'clients', user.uid));
+        if (clientSnap.exists()) {
+          const c = clientSnap.data();
+          const first = c.firstName || 'Anonymous';
+          const last  = c.lastName || '';
+          const lastInitial = last ? `${last[0]}.` : '';
+          reviewerName = `${first} ${lastInitial}`.trim();
+        }
+      }
+
+      // Save review under the pro
+      await addDoc(collection(db, 'professionals', proId, 'reviews'), {
+        rating: selectedRating,
+        feedback,
+        onTime,
+        friendly,
+        clean,
+        saveProForLater,
+        reviewerId: user.uid,
+        reviewerName,
+        anonymous: postAnonymous,
+        timestamp: new Date()
+      });
+
+      // Mark job as reviewed
+      await updateDoc(doc(db, 'jobs', jobId), { reviewed: true });
+
+      // Save pro for later if selected
+      if (saveProForLater) {
+        await setDoc(doc(db, 'clients', user.uid, 'savedProfessionals', proId), {
+          proId,
+          timestamp: new Date()
+        });
+      }
+
+      showSuccessPopup('Review submitted successfully!');
+    } catch (error) {
+      console.error('Failed to submit review:', error);
+      alert('Error submitting review. Please try again.');
+    }
+  });
+
+  // --- Checkbox button styling toggle (kept) ---
+  document.querySelectorAll('.checkbox-btn').forEach(btn => {
+    const input = btn.querySelector('input');
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      input.checked = !input.checked;
+      btn.classList.toggle('selected', input.checked);
+    });
+    input.addEventListener('change', () => {
+      btn.classList.toggle('selected', input.checked);
+    });
+  });
+
+  // --- Back flow with confirm modal (kept) ---
+  backBtn.addEventListener('click', () => {
+    confirmModal.style.display = 'flex';
+  });
+  confirmYesBtn.addEventListener('click', () => {
+    window.location.href = 'jobs.html';
+  });
+  confirmNoBtn.addEventListener('click', () => {
+    confirmModal.style.display = 'none';
+  });
+
+  // --- Toast / popup ---
+  function showSuccessPopup(message) {
+    const popup = document.createElement('div');
+    popup.className = 'success-popup';
+    popup.innerText = message;
+    Object.assign(popup.style, {
+      position: 'fixed',
+      top: '20px',
+      left: '50%',
+      transform: 'translateX(-50%)',
+      backgroundColor: 'teal',
+      color: 'white',
+      padding: '15px 25px',
+      borderRadius: '10px',
+      boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+      zIndex: '1000',
+      fontSize: '16px',
+      opacity: '1',
+      transition: 'opacity 0.5s ease'
+    });
+    document.body.appendChild(popup);
+    setTimeout(() => {
+      popup.style.opacity = '0';
+      setTimeout(() => {
+        popup.remove();
+        window.location.href = 'jobs.html';
+      }, 500);
+    }, 2000);
+  }
+</script>
+
+  
+<div id="confirmModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+      <h3>Leave without submitting?</h3>
+      <p>Your review will not be saved.</p>
+      <div class="modal-buttons">
+        <button id="confirmYes" class="yes-btn">Yes, Leave</button>
+        <button id="confirmNo" class="no-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+  
+
+</body>
+</html>

@@ -1,0 +1,416 @@
+/* === OPTIONS WIDGET CONTAINER === */
+#optionsWidget {
+  font-family: 'Inter', sans-serif;
+  padding: 20px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* === HEADER LABEL === */
+#optionsWidget label {
+  color: #065f46;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  display: block;
+}
+
+/* === OPTION BUTTONS === */
+#optionsWidget button[data-opt] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 2px solid #d1fae5;
+  background-color: white;
+  color: #047857;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+#optionsWidget button[data-opt]:hover:not(:disabled) {
+  background-color: #ecfdf5;
+  border-color: #10b981;
+}
+
+#optionsWidget button[data-opt]:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* === SELECTED BUTTON === */
+#optionsWidget button.bg-emerald-100 {
+  background-color: #d1fae5 !important;
+  color: #065f46 !important;
+  border-color: #10b981 !important;
+}
+
+/* === DETAILS CARD === */
+#optionDetailCard {
+  background-color: #f0fdfa;
+  color: #064e3b;
+  border: 2px solid #a7f3d0;
+  border-radius: 10px;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* === CLEAR BUTTON === */
+#clearService {
+  background-color: #d1d5db;
+  color: #111827;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  margin-top: 10px;
+}
+
+#clearService:hover {
+  background-color: #ef4444;
+  color: white;
+}
+
+/* === MODAL OVERLAY === */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 9999;
+}
+
+/* === MODAL CONTENT === */
+.modal-content {
+  background: white;
+  padding: 24px;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+}
+
+/* === MODAL HEADLINE === */
+.modal-content h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #10b981;
+  margin-bottom: 16px;
+}
+
+/* === INPUT & SELECT === */
+.modal-content input,
+.modal-content select,
+.modal-content textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.modal-content textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+/* === MODAL SUBMIT === */
+#modalSubmit {
+  background-color: #10b981;
+  color: white;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+#modalSubmit:hover {
+  background-color: #047857;
+}
+
+/* === MODAL CLOSE BUTTON === */
+#modalClose {
+  font-size: 20px;
+  font-weight: bold;
+  color: #6b7280;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+#modalClose:hover {
+  color: black;
+}
+
+/* === FORM FIELD WRAPPERS === */
+.modal-content .form-group {
+  margin-bottom: 16px;
+}
+
+/* === DATE, TIME, TEXTAREA INPUTS === */
+.modal-content input[type="date"],
+.modal-content input[type="time"],
+.modal-content textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 2px solid #d1fae5;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #065f46;
+  background-color: #ecfdf5;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease;
+}
+
+.modal-content input:focus,
+.modal-content textarea:focus {
+  outline: none;
+  border-color: #10b981;
+  box-shadow: 0 0 0 1px #10b98133;
+}
+
+/* === TEXTAREA STYLING === */
+.modal-content textarea {
+  min-height: 90px;
+  resize: vertical;
+  line-height: 1.4;
+}
+
+/* === LABELS IF NEEDED === */
+.modal-content label {
+  font-weight: 600;
+  font-size: 13px;
+  color: #065f46;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.modal-content label {
+  font-weight: 600;
+  font-size: 13px;
+  color: #065f46;
+  margin-bottom: 6px;
+  display: block;
+}
+
+input[type="date"] {
+  background-color: #ecfdf5;
+  border: 2px solid #a7f3d0;
+  color: #065f46;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-family: 'Inter', sans-serif;
+}
+
+input[type="date"]:focus {
+  border-color: #10b981;
+  outline: none;
+  box-shadow: 0 0 0 2px #10b98133;
+}
+
+
+#opt_time option {
+  font-weight: bold;
+  color: #1f2937; /* dark gray/black */
+  background-color: #fff;
+}
+
+#opt_time option:disabled {
+  font-weight: normal;
+  color: #9ca3af; /* light gray */
+}
+
+
+@media (max-width: 1024px) {
+  #optionsWidget {
+    padding: 16px;
+    border-radius: 10px;
+    box-shadow: none;
+    margin: 0 12px;
+  }
+
+  #optionsWidget button[data-opt] {
+    font-size: 12px;
+    padding: 8px 10px;
+    flex-wrap: wrap;
+    text-align: center;
+  }
+
+  #optionDetailCard {
+    font-size: 12px;
+    padding: 12px;
+  }
+
+  #clearService {
+    width: 5%;
+    padding: 2px 2px;
+    font-size: 13px;
+  }
+
+  .modal-content {
+    padding: 16px;
+    width: 20%;
+    max-width: 95%;
+  }
+
+  .modal-content h2 {
+    font-size: 16px;
+  }
+
+  .modal-content input,
+  .modal-content select,
+  .modal-content textarea {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+
+  #modalSubmit {
+    width: 100%;
+    padding: 10px;
+    font-size: 14px;
+  }
+
+  #modalClose {
+    font-size: 18px;
+  }
+
+  .modal-content input[type="date"],
+  .modal-content input[type="time"],
+  .modal-content textarea {
+    font-size: 13px;
+    padding: 8px 10px;
+    border-radius: 6px;
+  }
+
+  .modal-content textarea {
+    min-height: 80px;
+    line-height: 1.4;
+  }
+
+  .modal-content label {
+    font-size: 12.5px;
+    margin-bottom: 5px;
+  }
+
+  input[type="date"] {
+    padding: 8px 10px;
+    font-size: 13px;
+    border-radius: 6px;
+  }
+
+  #optionDetailCard {
+    padding: 14px;
+    font-size: 12.5px;
+    border-radius: 8px;
+    line-height: 1.45;
+  }
+}
+
+@media (max-width: 480px) {
+  #optionsWidget {
+    padding: 12px;
+    border-radius: 8px;
+    margin: 0 10px;
+  }
+
+  #optionsWidget label {
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+
+  #optionsWidget button[data-opt] {
+    font-size: 12px;
+    padding: 8px 8px;
+    gap: 4px;
+    flex-direction: column;
+    text-align: center;
+  }
+
+  #optionDetailCard {
+    padding: 12px;
+    font-size: 12px;
+    border-radius: 6px;
+    line-height: 1.4;
+  }
+
+  #clearService {
+    width: 10%;
+    padding: 2px 2px;
+    font-size: 12px;
+    margin-top: 8px;
+  }
+
+  .modal-content {
+    padding: 14px;
+    width: 92%;
+    max-width: 92%;
+    border-radius: 10px;
+  }
+
+  .modal-content h2 {
+    font-size: 15px;
+    margin-bottom: 12px;
+  }
+
+  .modal-content input,
+  .modal-content select,
+  .modal-content textarea {
+    font-size: 13px;
+    padding: 8px;
+  }
+
+  .modal-content label {
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+
+  #modalSubmit {
+    width: 30%;
+    font-size: 13px;
+    padding: 9px;
+  }
+
+  #modalClose {
+    font-size: 18px;
+  }
+
+   .modal-content input[type="date"],
+  .modal-content input[type="time"],
+  .modal-content textarea {
+    font-size: 12px;
+    padding: 6px 8px;
+    border-radius: 6px;
+  }
+
+  .modal-content textarea {
+    min-height: 70px;
+    line-height: 1.3;
+  }
+
+  .modal-content label {
+    font-size: 11.5px;
+    margin-bottom: 4px;
+  }
+
+  input[type="date"] {
+    padding: 6px 8px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+}

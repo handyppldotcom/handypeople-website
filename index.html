@@ -1,0 +1,404 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Handy People - Home</title>
+
+  <link rel="stylesheet" href="styles/index.css" />
+  <link rel="icon" type="image/png" href="images/HPICON.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
+  <link rel="stylesheet" href="styles/header.css" />
+  <link rel="stylesheet" href="styles/footer.css" />
+  <link rel="stylesheet" href="styles/spinner.css" />
+  <link rel="stylesheet" href="styles/popularBookings.css" />
+
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+</head>
+<body>
+
+  <div id="header"></div>
+
+    <!-- Home Page Content -->
+    <section class="homepage">
+        <div class="container homepage-text">
+            <h2>
+                <span class="hero-text-line1">Welcome to</span>
+                <span class="hero-text-line2">Handy People®</span>
+            </h2>
+            <p class="tagline">Connecting you with trusted professionals for your home and event needs.</p>
+            <p>
+                Need help with 
+                <span class="highlight">repairs</span>, 
+                <span class="highlight">installations</span>, or 
+                <span class="highlight">event services</span>? 
+                We make it easy to find and book qualified professionals in your area.
+            </p>
+        </div>
+    </section>
+
+    <!-- How Can We Help Section -->
+<section class="help-section">
+  <div class="container help-container">
+    <h2>How can we help you today?</h2>
+
+   <!-- Search Bar (with dropdown) -->
+   <div class="search-bar-container">
+    <input
+      type="search"
+      id="homepageSearch"
+      placeholder="Search for services..."
+      readonly
+      onfocus="this.removeAttribute('readonly'); setTimeout(() => this.select(), 0);"
+      oninput="filterHomepageServices()"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+    />
+    <i class="fa fa-search search-icon"></i>
+    <div id="homepageDropdown" class="search-dropdown"></div>
+  </div>
+
+
+  <div class="view-all-container">
+  <a href="services.html" class="view-all-btn">View All Services</a>
+</div>
+
+
+    <!-- â­ Most Popular Bookings -->
+    <div class="booking-card">
+      <h3>Most Popular Bookings</h3>
+      <div id="popularServices" class="popular-grid"></div>
+        <!-- Dynamically loaded services from Firebase will go here -->
+      </div>
+    </div>
+  </div>
+</section>
+
+
+    <!-- App Promotion Section -->
+    <section class="app-promotion">
+        <div class="app-promotion-container">
+            <div class="app-content">
+                <h2>Download the Handy People App</h2>
+                <p>
+                    Easily browse, compare, and book professionals for home improvement and event services. 
+                    Get real-time updates and communicate directly with your pro.
+                </p>
+                <div class="app-buttons">
+                    <div class="store-button">
+                        <img src="images/apple.png" alt="Download on the App Store">
+                        <div class="coming-soon-text">In Stores Soon</div>
+                    </div>
+                    <div class="store-button">
+                        <img src="images/google.png" alt="Get it on Google Play">
+                        <div class="coming-soon-text">In Stores Soon</div>
+                    </div>
+                </div>
+            </div>
+            <div class="app-image">
+                <img src="images/app_img_2.png" alt="Handy People App Mockup">
+            </div>
+        </div>
+    </section>
+
+
+<!-- FAQ Section -->
+<section class="faq-section">
+  <div class="container">
+    <h2 class="faq-title">Frequently Asked Questions</h2>
+    <div class="faq-list">
+      <div class="faq-item">
+        <button class="faq-question">
+          <span>Why should I use Handy People?</span>
+          <i class="fa fa-chevron-down"></i>
+        </button>
+        <div class="faq-answer">
+          We connect you with trusted professionals fast. No more guessing, no more stress.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-question">
+          <span>What services do you offer?</span>
+          <i class="fa fa-chevron-down"></i>
+        </button>
+        <div class="faq-answer">
+          Repairs, installations, yard work, and even event pros. If it needs doing, we've got someone.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-question">
+          <span>How do I book a pro?</span>
+          <i class="fa fa-chevron-down"></i>
+        </button>
+        <div class="faq-answer">
+          Use the search bar, select a service, and book in seconds. We'll match you with the right pro.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-question">
+          <span>What if something goes wrong?</span>
+          <i class="fa fa-chevron-down"></i>
+        </button>
+        <div class="faq-answer">
+          You can reach us anytime through the Help section. We'll make it right.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-question">
+          <span>Is there a mobile app?</span>
+          <i class="fa fa-chevron-down"></i>
+        </button>
+        <div class="faq-answer">
+          Yes! We're rolling it out on iOS and Android soon.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+
+<div class="reviews-section">
+    <div class="container">
+      <h2>What People Are Saying</h2>
+      <div id="google-reviews" class="reviews-container">
+        <p>Loading reviews...</p>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="footer"></div>
+
+  <!-- TikTok lib compatibility shim (prevents lib=ttq2 crash) -->
+<script>
+  window.ttq = window.ttq || [];
+  window.ttq2 = window.ttq2 || window.ttq;
+</script>
+
+  <script src="/widgets/cookieConsent.js"></script>
+  <script type="module" src="/widgets/emailPopup.js"></script>
+
+
+  <script type="module">
+  import { db, auth } from "./widgets/firebase/firebaseInit.js";  /* make sure auth is exported */
+  import { getDocs, collection } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+  import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+  import { populateBookings } from "./widgets/popularBookings.js";
+  import { showGuestConsentModal } from "./widgets/guestModal.js";
+
+  let homepageServices = [];
+
+  async function loadHomepageServices() {
+    try {
+      const servicesSnap = await getDocs(collection(db, "services"));
+      const jobs = [];
+      const jobFetches = servicesSnap.docs.map(async (serviceDoc) => {
+        const jobsCol = collection(db, "services", serviceDoc.id, "Jobs");
+        const jobSnap = await getDocs(jobsCol);
+        jobSnap.forEach((jobDoc) => {
+          const d = jobDoc.data();
+          jobs.push({
+            title: d.title || jobDoc.id,
+            shortDescription: d.shortDescription || "",
+            averagePrice: d.averagePrice || "",
+            duration: d.duration || "",
+            longDescription: d.longDescription || "",
+            categoryName: serviceDoc.id,
+          });
+        });
+      });
+      await Promise.all(jobFetches);
+      homepageServices = jobs;
+    } catch (err) {
+      console.error("Failed to load homepage services", err);
+    }
+  }
+
+  // ✅ tiny helper: ensure a user exists, otherwise ask to continue as guest
+async function ensureAuthOrGuest() {
+  if (auth.currentUser) return auth.currentUser;
+  const ok = await showGuestConsentModal({
+    title: "Continue as Guest?",
+    message: "You can browse and book without creating an account. We'll create a temporary guest session so your choices stick.",
+    confirmLabel: "Continue as Guest",
+    cancelLabel: "Sign In Instead",
+    brand: "#10B981",
+    brandDark: "#059669",
+  });
+  if (!ok) throw new Error("guest-declined");
+  const cred = await signInAnonymously(auth);
+  return cred.user;
+}
+
+// ✅ make it globally usable (do this right after the function)
+window.hpEnsureAuthOrGuest = ensureAuthOrGuest;
+
+
+  async function handleServiceSelect(service) {
+  try {
+    await ensureAuthOrGuest();
+    const dropdown = document.getElementById("homepageDropdown");
+    dropdown.style.display = "none";            // 👈 close dropdown
+    document.getElementById("homepageSearch").blur();
+
+    document.getElementById("homepageSearch").value = service.title;
+    localStorage.setItem("hp_selected_job", JSON.stringify(service));
+    localStorage.removeItem("hp_questions");
+    window.location.href = "details.html";
+  } catch (e) {
+    if (e.message === "guest-declined") {
+      // optional: window.location.href = "/login";
+    } else {
+      console.error("Auth check failed:", e);
+      alert("Could not start a guest session. Please try again.");
+    }
+  }
+}
+
+
+  function filterHomepageServices() {
+    const input = document.getElementById("homepageSearch").value.trim();
+    const dropdown = document.getElementById("homepageDropdown");
+    dropdown.innerHTML = "";
+
+    if (!input) { dropdown.style.display = "none"; return; }
+
+    const fillerWords = ["my","a","the","to","get","someone","for","need","help","please"];
+    const filteredInput = input.toLowerCase().split(/\s+/).filter(w => !fillerWords.includes(w)).join(" ");
+
+    const fuse = new Fuse(homepageServices, {
+      keys: ["title", "longDescription"],
+      threshold: 0.4,
+      ignoreLocation: true,
+      minMatchCharLength: 2,
+    });
+
+    const results = fuse.search(filteredInput).map(r => r.item);
+
+    if (results.length > 0) {
+      dropdown.style.display = "block";
+      results.forEach(service => {
+        const item = document.createElement("div");
+        item.textContent = `${service.title} - $${service.averagePrice || "N/A"}`;
+        item.onclick = () => handleServiceSelect(service);  // 👈 gated click
+        dropdown.appendChild(item);
+      });
+    } else {
+      dropdown.style.display = "none";
+    }
+  }
+
+  loadHomepageServices();
+  window.filterHomepageServices = filterHomepageServices;
+  populateBookings();
+</script>
+
+
+<!-- Tag this storefront and start presence tracking (MUST be after firebase init) -->
+<script>
+  window.hpStoreId = 'homepage';   // change per page: 'services', 'details', etc.
+</script>
+<script type="module" src="/widgets/tracking/guestPresence.mod.js"></script>
+
+
+
+<script type="module">
+  import { initChatWidget } from './widgets/chatWidget.js';
+  import { showGuestConsentModal } from './widgets/guestModal.js';
+
+  initChatWidget({
+    brand: { name: 'Handy People', primary: '#10B981', primaryDark: '#059669' },
+    position: 'right',
+    greeting: 'Hi! Need a hand? Chat with us.',
+    hoursNote: 'Leave your message and expect a timely reply 8am–8pm PT.',
+    signedOutBehavior: 'anon',
+    requireGuestConsent: true,
+    onRequestGuest: () => showGuestConsentModal({
+      title: 'Continue as Guest?',
+      message: 'You can chat without creating an account. We’ll spin up a temporary guest session so your messages stick.',
+      confirmLabel: 'Continue as Guest',
+      cancelLabel: 'Sign In Instead',
+      brand: '#10B981',
+      brandDark: '#059669'
+    })
+  });
+</script>
+
+
+
+
+  
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const questions = document.querySelectorAll('.faq-question');
+    questions.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const answer = btn.nextElementSibling;
+        const isOpen = answer.style.display === 'block';
+        document.querySelectorAll('.faq-answer').forEach(a => a.style.display = 'none');
+        answer.style.display = isOpen ? 'none' : 'block';
+      });
+    });
+  });
+</script>
+
+  <script>
+    const url = "https://us-central1-hp24app1.cloudfunctions.net/getGoogleReviews";
+  
+    fetch(url)
+      .then((res) => res.json())
+      .then((data) => {
+        const reviews = data.reviews || [];
+        const container = document.getElementById("google-reviews");
+        container.innerHTML = "";
+  
+        if (reviews.length === 0) {
+          container.innerHTML = "<p class='no-reviews'>No reviews yet.</p>";
+          return;
+        }
+  
+        reviews.slice(0, 3).forEach((review) => {
+          const div = document.createElement("div");
+          div.className = "review-card";
+          div.innerHTML = `
+            <p class="review-text">"${review.text}"</p>
+            <p class="review-author">- ${review.author_name}</p>
+          `;
+          container.appendChild(div);
+        });
+      })
+      .catch((err) => {
+        console.error("Error loading reviews:", err);
+        document.getElementById("google-reviews").innerHTML =
+          "<p class='no-reviews'>Unable to load reviews right now.</p>";
+      });
+  </script>
+
+    <!-- JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/fuse.js/dist/fuse.min.js"></script>
+    <script type="module" src="widgets/header.js"></script>
+    <script type="module" src="widgets/footer.js"></script>
+
+
+
+
+
+    
+</body>
+</html>

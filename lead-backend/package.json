@@ -1,0 +1,21 @@
+{
+  "name": "handypeople-lead-backend",
+  "version": "1.0.0",
+  "description": "Email backend for John Hager lead form",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": "20.x"
+  },
+  "dependencies": {
+    "body-parser": "^2.2.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^5.1.0",
+    "nodemailer": "^6.9.13"
+  },
+  "private": true,
+  "type": "commonjs"
+}

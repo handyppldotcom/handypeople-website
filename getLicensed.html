@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Get Licensed • Handy People Pro Guide</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #020617;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.12);
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #1f2937;
+      --danger: #f97316;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top, #111827 0, #020617 55%, #000 100%);
+      color: var(--text);
+    }
+
+    .page {
+      max-width: 960px;
+      margin: 32px auto;
+      padding: 16px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .badge {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(34, 197, 94, 0.08);
+      border-radius: 999px;
+      padding: 4px 10px;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    h1 {
+      font-size: 26px;
+      margin: 6px 0 4px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 640px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr);
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 840px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.94));
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      padding: 16px 18px 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .card + .card { margin-top: 10px; }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      font-size: 11px;
+      border-radius: 999px;
+      padding: 3px 9px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      color: var(--muted);
+    }
+
+    .pill.accent {
+      border-color: rgba(34, 197, 94, 0.6);
+      color: var(--accent);
+      background: rgba(22, 163, 74, 0.09);
+    }
+
+    .pill.warn {
+      border-color: rgba(249, 115, 22, 0.7);
+      color: var(--danger);
+      background: rgba(248, 113, 22, 0.08);
+    }
+
+    .card-body {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0 0;
+    }
+
+    .list li {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      padding: 4px 0;
+    }
+
+    .list-bullet {
+      width: 7px;
+      height: 7px;
+      margin-top: 6px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(34, 197, 94, 0.7);
+      flex-shrink: 0;
+    }
+
+    .list strong { color: #e5e7eb; }
+
+    .tagline {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      border-left: 2px solid rgba(148, 163, 184, 0.5);
+      padding-left: 10px;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .step {
+      position: relative;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      background: radial-gradient(circle at top left, rgba(34, 197, 94, 0.06), rgba(15, 23, 42, 1));
+    }
+
+    .step-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .step-title {
+      font-size: 13px;
+      color: #e5e7eb;
+      font-weight: 500;
+      margin-bottom: 3px;
+    }
+
+    .step p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legal-note {
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 10px;
+    }
+
+    .cta-card {
+      background: radial-gradient(circle at top left, rgba(34, 197, 94, 0.12), #020617);
+      border-radius: 18px;
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      padding: 14px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cta-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #ecfeff;
+    }
+
+    .cta-text {
+      font-size: 12px;
+      color: #d1fae5;
+    }
+
+    .cta-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn {
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #022c22;
+      font-weight: 600;
+      border-color: rgba(34, 197, 94, 0.9);
+      box-shadow: 0 10px 25px rgba(22, 163, 74, 0.55);
+    }
+
+    .btn-outline {
+      border-color: rgba(148, 163, 184, 0.7);
+      color: #e5e7eb;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .btn span.icon { font-size: 14px; }
+
+    .small-link-list {
+      margin: 8px 0 0;
+      padding-left: 16px;
+      font-size: 11px;
+    }
+
+    .small-link-list li { margin-bottom: 2px; }
+
+    .small-link-list a {
+      color: #a5b4fc;
+      text-decoration: none;
+    }
+
+    .small-link-list a:hover { text-decoration: underline; }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      margin-top: 6px;
+      color: var(--muted);
+    }
+
+    .status-chip {
+      border-radius: 999px;
+      padding: 3px 8px;
+      background: rgba(34, 197, 94, 0.09);
+      border: 1px solid rgba(34, 197, 94, 0.6);
+      color: var(--accent);
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-chip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .highlight-box {
+      margin-top: 8px;
+      border-radius: 12px;
+      border: 1px dashed rgba(148, 163, 184, 0.7);
+      padding: 7px 9px;
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.85);
+    }
+
+    .highlight-box strong { color: #e5e7eb; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="badge">
+      <span class="badge-dot"></span>
+      Handy People Pro • California
+    </div>
+
+    <div class="header">
+      <div>
+        <h1>Let’s Get You Fully Licensed</h1>
+        <p class="subtitle">
+          Don’t have a license uploaded yet? No problem. This guide walks you through the basic steps to get
+          legit in California — from a city business license to a state contractor license — so you can unlock
+          more (and higher-paying) jobs.
+        </p>
+      </div>
+    </div>
+
+    <div class="layout">
+      <!-- LEFT COLUMN: EDUCATION -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>1. Understand the New $1,000 Rule</span>
+            </div>
+            <span class="pill warn">Important</span>
+          </div>
+          <div class="card-body">
+            <p>
+              In California, as of January&nbsp;1,&nbsp;2025, unlicensed pros can only work under the
+              <strong>$1,000 “minor work” exemption</strong> if all of the following are true:
+            </p>
+            <ul class="list">
+              <li>
+                <span class="list-bullet"></span>
+                <span>Total price of the job (labor + materials + all costs) is <strong>under $1,000</strong>.</span>
+              </li>
+              <li>
+                <span class="list-bullet"></span>
+                <span>The work <strong>does not need a building permit</strong> (no permitted structural, major electrical, major plumbing, etc.).</span>
+              </li>
+              <li>
+                <span class="list-bullet"></span>
+                <span>You <strong>do not hire helpers or employees</strong> for that job — you work alone.</span>
+              </li>
+              <li>
+                <span class="list-bullet"></span>
+                <span>If you advertise, you must clearly state that you are <strong>not a licensed contractor</strong> until you are.</span>
+              </li>
+            </ul>
+            <p class="tagline">
+              If a job is <strong>$1,000 or more</strong>, needs a <strong>permit</strong>, or you’re using
+              helpers → a California <strong>contractor’s license is legally required.</strong>
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>2. Step One for Everyone: Local Business License</span>
+            </div>
+            <span class="pill accent">Required to operate</span>
+          </div>
+          <div class="card-body">
+            <p>
+              Whether you’re doing tiny repairs or big projects, you should be set up as a legal business in
+              the city or county where you work.
+            </p>
+            <div class="steps-grid">
+              <div class="step">
+                <div class="step-label">Step A</div>
+                <div class="step-title">Choose how you’ll operate</div>
+                <p>
+                  Most pros start as a <strong>sole proprietor</strong> (under their own name) or form an
+                  <strong>LLC / corporation</strong> for extra protection. Talk to a tax pro or attorney if
+                  you’re unsure.
+                </p>
+              </div>
+              <div class="step">
+                <div class="step-label">Step B</div>
+                <div class="step-title">File any DBA / Fictitious Business Name</div>
+                <p>
+                  If you’re using a business name (like “Westside Handyman”) instead of your legal name,
+                  your county may require you to file a <strong>Fictitious Business Name (DBA)</strong>.
+                </p>
+              </div>
+              <div class="step">
+                <div class="step-label">Step C</div>
+                <div class="step-title">Apply for a City Business License</div>
+                <p>
+                  Visit your city’s website (or city hall) and apply for a
+                  <strong>Business License / Business Tax Certificate</strong>. This is the basic license to
+                  legally operate and pay local business taxes.
+                </p>
+              </div>
+              <div class="step">
+                <div class="step-label">Step D</div>
+                <div class="step-title">Get your EIN (optional but recommended)</div>
+                <p>
+                  You can get a free <strong>Employer Identification Number (EIN)</strong> from the IRS
+                  online. It helps you open a business bank account and keep business and personal money
+                  separate.
+                </p>
+              </div>
+            </div>
+            <div class="highlight-box">
+              <strong>Typical cost for this part:</strong><br>
+              • City business license: usually around <strong>$50–$200 per year</strong> (varies by city).<br>
+              • DBA / Fictitious Business Name: often <strong>$40–$100</strong> including any local publication fees.<br>
+              • LLC / corporation filing (optional): can be <strong>$70–$200+</strong> in state fees.<br>
+              • EIN from IRS: <strong>free</strong>.<br><br>
+              <strong>Upload it here:</strong> Once you receive your business license, take a clear photo or PDF
+              and upload it in your Handy People Pro account so we can mark your profile as “Verified Business.”
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>3. When You Need a State Contractor License (CSLB)</span>
+            </div>
+            <span class="pill warn">Required for bigger jobs</span>
+          </div>
+          <div class="card-body">
+            <p>
+              You’ll need a California contractor license from the
+              <strong>Contractors State License Board (CSLB)</strong> if you:
+            </p>
+            <ul class="list">
+              <li>
+                <span class="list-bullet"></span>
+                <span>Take or bid on a job that is <strong>$1,000 or more</strong> (labor + materials).</span>
+              </li>
+              <li>
+                <span class="list-bullet"></span>
+                <span>Do work that <strong>requires a building permit</strong>, even if it’s under $1,000.</span>
+              </li>
+              <li>
+                <span class="list-bullet"></span>
+                <span><strong>Employ or subcontract</strong> other workers to help you.</span>
+              </li>
+            </ul>
+            <p style="margin-top:6px;">
+              Common licenses:
+            </p>
+            <ul class="list">
+              <li>
+                <span class="list-bullet"></span>
+                <span><strong>B – General Building</strong> (bigger building/remodel projects with multiple trades).</span>
+              </li>
+              <li>
+                <span class="list-bullet"></span>
+                <span><strong>C-specialty licenses</strong> (electrical, plumbing, HVAC, concrete, painting, etc.).</span>
+              </li>
+            </ul>
+            <div class="highlight-box">
+              <strong>What this usually costs over time:</strong><br>
+              • CSLB application + initial license fees: typically <strong>a few hundred dollars total</strong>.<br>
+              • Fingerprinting (Live Scan): usually around <strong>$50–$100</strong>.<br>
+              • Contractor’s bond: often around <strong>$100–$250 per year</strong>, depending on credit.<br>
+              • Optional exam prep school or course: can run from <strong>$200–$800+</strong> depending on the program.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>4. How to Get a California Contractor License</span>
+            </div>
+            <span class="pill accent">We’ll cheer you on</span>
+          </div>
+          <div class="card-body">
+            <div class="steps-grid">
+              <div class="step">
+                <div class="step-label">Step 1</div>
+                <div class="step-title">Confirm you qualify</div>
+                <p>
+                  CSLB generally requires around <strong>4 years of journey-level experience</strong> in the
+                  trade you’re applying for (some education or apprenticeship can count toward this).
+                </p>
+              </div>
+              <div class="step">
+                <div class="step-label">Step 2</div>
+                <div class="step-title">Pick your license classification</div>
+                <p>
+                  Decide if you’re going for <strong>B – General Building</strong> or a specific
+                  <strong>C-specialty</strong> (for example, electrical, plumbing, painting, concrete, etc.).
+                </p>
+              </div>
+              <div class="step">
+                <div class="step-label">Step 3</div>
+                <div class="step-title">Apply with CSLB & schedule exams</div>
+                <p>
+                  Submit your application and fee to the CSLB, then take and pass the required exams
+                  (trade exam + law & business, unless you qualify for a waiver).
+                </p>
+              </div>
+              <div class="step">
+                <div class="step-label">Step 4</div>
+                <div class="step-title">Complete background & bonding</div>
+                <p>
+                  Get fingerprinted (Live Scan), obtain the required <strong>contractor’s bond</strong>, and provide any
+                  needed insurance to activate your license.
+                </p>
+              </div>
+              <div class="step">
+                <div class="step-label">Step 5</div>
+                <div class="step-title">Upload your license to Handy People</div>
+                <p>
+                  Once CSLB issues your license number, upload a photo or PDF in your Pro account so we can
+                  unlock <strong>licensed-only jobs and higher limits</strong>.
+                </p>
+              </div>
+            </div>
+            <div class="highlight-box">
+              <strong>Budgeting tip:</strong> Plan for <strong>a few hundred dollars up front</strong> for CSLB fees
+              and Live Scan, plus <strong>ongoing yearly costs</strong> for your bond and any insurance your trade requires.
+              Many pros spread this out over a few months while they study and test.
+            </div>
+            <ul class="small-link-list">
+              <li>
+                Official CSLB “How to Get Licensed”: 
+                <a href="https://www.cslb.ca.gov/contractors/applicants/contractors_license/" target="_blank" rel="noopener">
+                  View steps on CSLB site
+                </a>
+              </li>
+              <li>
+                Check an existing license:
+                <a href="https://www.cslb.ca.gov/OnlineServices/CheckLicenseII/CheckLicense.aspx" target="_blank" rel="noopener">
+                  CSLB License Lookup
+                </a>
+              </li>
+            </ul>
+            <p class="legal-note">
+              This page is for general information only and is not legal or tax advice. Laws and fees change,
+              and your situation may be different — always confirm details with the CSLB, your city/county,
+              and a qualified tax or legal professional.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: CTA + STATUS -->
+      <div>
+        <div class="cta-card">
+          <div class="cta-title">We’ll support you while you level up</div>
+          <div class="cta-text">
+            Handy People is building a network of verified pros. If you’re in the process of getting licensed,
+            we’ll still help you with smaller, legal jobs while you work on your paperwork — and you’ll know
+            exactly what it’s likely to cost to level up.
+          </div>
+          <div class="cta-actions">
+            <!-- Hook these buttons to your JS -->
+            <button class="btn btn-primary" type="button" id="btn-licensing-started">
+              <span class="icon">✅</span>
+              I’ve already started my licensing
+            </button>
+            <button class="btn btn-outline" type="button" id="btn-upload-business-license">
+              <span class="icon">📤</span>
+              Upload my business license
+            </button>
+          </div>
+          <div class="status-row">
+            <span>Licensing progress</span>
+            <span class="status-chip">
+              <span class="status-chip-dot"></span>
+              Getting Started
+            </span>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:10px;">
+          <div class="card-header">
+            <div class="card-title">
+              <span>Recommended Next Steps</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <ul class="list">
+              <li>
+                <span class="list-bullet"></span>
+                <span>Apply for your <strong>city or county business license</strong> if you don’t have one yet (usually <strong>$50–$200/year</strong>).</span>
+              </li>
+              <li>
+                <span class="list-bullet"></span>
+                <span>Set up a <strong>separate business bank account</strong> so jobs and taxes stay clean (many banks offer low- or no-fee options).</span>
+              </li>
+              <li>
+                <span class="list-bullet"></span>
+                <span>Get <strong>general liability insurance</strong> to protect yourself and build trust with clients — many small-trade policies start around <strong>$500–$1,500 per year</strong>.</span>
+              </li>
+              <li>
+                <span class="list-bullet"></span>
+                <span>Decide which <strong>CSLB license classification</strong> fits your long-term plan and start that application, budgeting <strong>a few hundred dollars</strong> for fees and bonding.</span>
+              </li>
+            </ul>
+            <div class="highlight-box">
+              <strong>Inside Handy People:</strong> As you upload documents, we’ll review them and update your
+              profile so homeowners can see that you’re verified, insured, and — when complete — licensed. The
+              more boxes you check, the more (and bigger) jobs you’ll qualify for.
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:10px;">
+          <div class="card-header">
+            <div class="card-title">
+              <span>Need Help?</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <p style="margin-bottom:6px;">
+              Our team can’t file forms for you, but we can:
+            </p>
+            <ul class="list">
+              <li>
+                <span class="list-bullet"></span>
+                <span>Point you to the right <strong>CSLB and city links</strong>.</span>
+              </li>
+              <li>
+                <span class="list-bullet"></span>
+                <span>Explain what documents you need to upload to unlock more jobs.</span>
+              </li>
+              <li>
+                <span class="list-bullet"></span>
+                <span>Share tips from other pros who already went through the process and how they budgeted for it.</span>
+              </li>
+            </ul>
+            <div class="highlight-box">
+              Tap the <strong>Help / Chat</strong> button in your Pro account if you get stuck during licensing and
+              we’ll walk you through what we can — including what to expect cost-wise at each step.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</body>
+</html>

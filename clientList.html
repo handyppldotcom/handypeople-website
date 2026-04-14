@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin • Clients</title>
+
+  <!-- Inter font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet + Heatmap -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bg: '#f8fafc',
+            panel: '#ffffff',
+            soft: '#f1f5f9',
+            line: '#e2e8f0',
+            brand: '#10b981',
+            ok: '#22c55e',
+            warn: '#f59e0b',
+            danger: '#ef4444',
+            text: '#0f172a',
+            muted: '#64748b',
+          },
+          boxShadow: {
+            card: '0 10px 28px rgba(15,23,42,0.08)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html, body { height: 100%; }
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, 'Helvetica Neue', Arial;
+      background-color:#f8fafc;
+      color:#0f172a;
+    }
+
+    .scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5f5; border-radius: 8px; }
+
+    .glass {
+      background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.96));
+      backdrop-filter: blur(10px);
+    }
+    .chip {
+      border: 1px solid rgba(148,163,253,.16);
+      background-color: rgba(248,250,252,0.9);
+    }
+
+    .marker-focus {
+      box-shadow: 0 0 0 2px #bbf7d0, 0 10px 26px rgba(15,23,42,0.14) !important;
+      transform: translateY(-1px);
+      transition: box-shadow .2s ease, transform .2s ease;
+    }
+
+    @media (prefers-color-scheme: dark){
+      body { background-color:#0b1220; color:#e5e7eb; }
+      .glass {
+        background: linear-gradient(180deg, rgba(11,18,32,0.98), rgba(11,18,32,0.98));
+      }
+      .chip {
+        background-color: rgba(15,23,42,0.98);
+        border-color:#1f2937;
+      }
+    }
+  </style>
+
+  <!-- Firebase Compat for shared AdminHeader (Sign Out, email chip) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-check-compat.js"></script>
+  <!-- Your compat initializer (used by AdminHeader) -->
+  <script src="/widgets/firebase/firebaseinit-compat.js?v=2025-09-05"></script>
+
+  <!-- Shared Admin Header -->
+  <script src="/widgets/adminHeader.js"></script>
+</head>
+<body class="bg-bg text-text">
+  <!-- Shared top nav -->
+  <div id="admin-header"></div>
+
+  <!-- Page -->
+  <div class="min-h-screen flex flex-col">
+    <section class="max-w-7xl mx-auto px-4 mt-4 space-y-6">
+      <!-- Top row -->
+      <div class="flex items-center gap-3 mb-1">
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Clients</h1>
+        <span id="totalCount" class="ml-auto text-sm text-muted">0 found</span>
+        <button id="refreshBtn" class="ml-2 px-3 py-2 text-sm rounded-xl bg-brand text-white hover:bg-emerald-700 shadow-card">
+          Refresh
+        </button>
+      </div>
+
+      <!-- Filters -->
+      <div class="grid gap-3 sm:grid-cols-6">
+        <div class="sm:col-span-3">
+          <label class="text-xs text-muted uppercase tracking-wide">Search</label>
+          <div class="mt-1 flex items-center gap-2">
+            <input id="searchInput" type="text"
+              placeholder="Name, email, phone, city…"
+              class="w-full rounded-xl bg-soft border border-line px-3 py-2 outline-none focus:ring-2 focus:ring-brand/40" />
+            <button id="clearSearch"
+              class="px-3 py-2 text-sm rounded-xl border border-line bg-white hover:bg-soft">
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-muted uppercase tracking-wide">Membership</label>
+          <select id="membershipFilter"
+            class="mt-1 w-full rounded-xl bg-soft border border-line px-3 py-2 text-sm">
+            <option value="any">Any</option>
+            <option value="Basic">Basic</option>
+            <option value="Plus">Plus</option>
+            <option value="Premium">Premium</option>
+            <option value="VIP">VIP</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="text-xs text-muted uppercase tracking-wide">Preferred Contact</label>
+          <select id="contactFilter"
+            class="mt-1 w-full rounded-xl bg-soft border border-line px-3 py-2 text-sm">
+            <option value="any">Any</option>
+            <option value="email">Email</option>
+            <option value="phone">Phone</option>
+            <option value="text">Text</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="text-xs text-muted uppercase tracking-wide">Sort</label>
+          <select id="sortSelect"
+            class="mt-1 w-full rounded-xl bg-soft border border-line px-3 py-2 text-sm">
+            <option value="created_at_desc">Newest</option>
+            <option value="created_at_asc">Oldest</option>
+            <option value="name_asc">Name A→Z</option>
+          </select>
+        </div>
+
+        <div class="flex items-end">
+          <button id="exportCsv"
+            class="w-full px-3 py-2 text-sm rounded-xl border border-line bg-white hover:bg-soft">
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Client Heatmap -->
+      <div id="mapPanel"
+           class="rounded-2xl bg-panel border border-line p-4 shadow-card mt-2">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="text-sm text-muted">Client Heatmap</div>
+          <div id="mapCount" class="text-xs text-muted ml-auto">0 clients plotted</div>
+          <button id="backfillClientGeoBtn"
+            class="px-3 py-1.5 text-xs rounded-lg border border-line bg-white hover:bg-soft">
+            Backfill Client Geo
+          </button>
+          <button id="fitBoundsBtn"
+            class="px-3 py-1.5 text-xs rounded-lg border border-line bg-white hover:bg-soft">
+            Fit View
+          </button>
+        </div>
+        <div id="clientsMap"
+          class="w-full h-[50vh] min-h-[360px] rounded-xl overflow-hidden"></div>
+      </div>
+    </section>
+
+    <!-- Cards -->
+    <main class="max-w-7xl mx-auto px-4 mt-6 mb-28">
+      <div id="grid"
+        class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+      <div class="flex justify-center mt-6">
+        <button id="loadMore"
+          class="hidden px-4 py-2 rounded-xl bg-panel border border-line hover:bg-soft shadow-card">
+          Load more
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Drawer / Details -->
+  <div id="drawer" class="fixed inset-0 z-[1000] hidden">
+    <div class="absolute inset-0 bg-black/60" data-close></div>
+    <div class="absolute right-0 top-0 h-full w-full max-w-2xl bg-panel border-l border-line shadow-card overflow-hidden flex flex-col">
+      <div class="px-4 sm:px-6 py-4 flex items-center gap-3 border-b border-line">
+        <button class="p-2 rounded-lg hover:bg-soft/60" data-close aria-label="Close">✕</button>
+        <div class="flex items-center gap-3">
+          <img id="dPic" class="h-12 w-12 rounded-xl object-cover border border-line" alt="profile" />
+          <div>
+            <div id="dName" class="font-semibold text-lg leading-tight">–</div>
+            <div id="dMeta" class="text-sm text-muted">–</div>
+          </div>
+        </div>
+        <a id="firestoreLink" target="_blank" class="ml-auto text-sm px-3 py-2 rounded-xl bg-brand/20 border border-brand/30 hover:bg-brand/30">Open in Firestore</a>
+      </div>
+
+      <div class="px-4 sm:px-6 py-3 flex gap-2 border-b border-line text-sm">
+        <button data-tab="profile" class="tab active px-3 py-2 rounded-xl bg-soft/70 border border-line">Profile</button>
+        <button data-tab="notes" class="tab px-3 py-2 rounded-xl border border-line hover:bg-soft/70">Notes & Referrals</button>
+        <button data-tab="actions" class="tab px-3 py-2 rounded-xl border border-line hover:bg-soft/70">Actions</button>
+      </div>
+
+      <!-- Profile tab -->
+      <section id="tab-profile" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 scrollbar-thin">
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-soft/60 border border-line p-4">
+            <div class="text-sm text-muted">Contact</div>
+            <div class="mt-2 space-y-1 text-sm">
+              <div>Email: <a id="dEmail" class="underline" target="_blank"></a></div>
+              <div>Phone: <a id="dPhone" class="underline" target="_blank"></a></div>
+              <div>Preferred Contact: <span id="dPreferred">–</span></div>
+              <div>Address: <span id="dAddr">–</span></div>
+              <div>City: <span id="dCity">–</span></div>
+            </div>
+          </div>
+          <div class="rounded-2xl bg-soft/60 border border-line p-4">
+            <div class="text-sm text-muted">Account</div>
+            <div class="mt-2 grid grid-cols-2 gap-2 text-sm">
+              <div class="chip rounded-xl px-3 py-2">Membership: <span id="dMembership" class="font-semibold">–</span></div>
+              <div class="chip rounded-xl px-3 py-2">Agreed Terms: <span id="dAgree" class="font-semibold">–</span></div>
+              <div class="chip rounded-xl px-3 py-2">Has Welcome: <span id="dWelcome" class="font-semibold">–</span></div>
+              <div class="chip rounded-xl px-3 py-2">Invited: <span id="dInvited" class="font-semibold">–</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-soft/60 border border-line p-4">
+          <div class="text-sm text-muted">Bio</div>
+          <p id="dBio" class="mt-2 text-sm leading-relaxed"></p>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-soft/60 border border-line p-4">
+            <div class="text-sm text-muted">Timestamps</div>
+            <div class="mt-2 text-sm space-y-1">
+              <div>Account Created: <span id="dCreated">–</span></div>
+              <div>Created (raw): <span id="dCreatedRaw">–</span></div>
+            </div>
+          </div>
+          <div class="rounded-2xl bg-soft/60 border border-line p-4">
+            <div class="text-sm text-muted">Client ID</div>
+            <div class="mt-2 text-sm space-y-1">
+              <div>Client ID: <span id="dClientId">–</span></div>
+              <div>Referral Code: <span id="dReferralCode">–</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Notes & Referrals -->
+      <section id="tab-notes" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 scrollbar-thin">
+        <div class="rounded-2xl bg-soft/60 border border-line p-4">
+          <div class="text-sm text-muted mb-2">Notes</div>
+          <p id="dNotes" class="text-sm leading-relaxed"></p>
+        </div>
+
+        <div class="rounded-2xl bg-soft/60 border border-line p-4">
+          <div class="text-sm text-muted mb-2">Referrals</div>
+          <div class="text-sm space-y-1">
+            <div>Referred By: <span id="dReferrerName">–</span></div>
+            <div>Referrer Email: <span id="dReferrerEmail">–</span></div>
+            <div>Referrer Phone: <span id="dReferrerPhone">–</span></div>
+            <div>Referral Link: <a id="dReferralLink" class="underline break-all" target="_blank"></a></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Actions -->
+      <section id="tab-actions" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 scrollbar-thin">
+        <div class="rounded-2xl bg-soft/60 border border-line p-4">
+          <div class="text-sm text-muted mb-3">Quick Actions</div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <button id="actCopyId" class="rounded-xl px-4 py-3 border border-line hover:bg-soft/70 text-left">Copy Doc ID</button>
+            <a id="actEmail" class="rounded-xl px-4 py-3 border border-line hover:bg-soft/70 text-left" target="_blank">Email Client</a>
+            <button id="actToggleMembership" class="rounded-xl px-4 py-3 border border-line hover:bg-soft/70 text-left">
+              Toggle Membership (Basic / Premium)
+            </button>
+          </div>
+          <p class="text-xs text-muted mt-3">
+            Note: these actions run client-side using your Firebase rules. For sensitive ops, prefer Cloud Functions with role checks.
+          </p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"
+    class="fixed bottom-6 inset-x-0 flex justify-center pointer-events-none z-[60]"></div>
+
+  <!-- Firebase (modular) + page logic -->
+  <script type="module">
+    import { db, auth } from './widgets/firebase/firebaseInit.js';
+    import {
+      collection, getDocs, query, orderBy, limit, startAfter,
+      doc, updateDoc, GeoPoint
+    } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+
+    // Shared header
+    if (window.AdminHeader) {
+      AdminHeader.init({
+        title: "Clients",
+        subtitle: "View and manage Handy People clients",
+        showBack: false,      // ✅ kill back row
+        breadcrumb: "",       // ✅ kill breadcrumb
+        activeHref: "clientsList.html"
+      });
+    }
+
+    // Simple auth gate
+    auth.onAuthStateChanged(user => {
+      if (!user) {
+        alert('Please sign in.');
+        location.href = 'adminPortal.html';
+      }
+    });
+
+    // --- Map / heatmap state ---
+    let clientMap;
+    let heatLayer;
+    let mapMoved = false;
+
+    function getLatLngFromClient(c) {
+      const num = v => typeof v === 'number'
+        ? v
+        : (typeof v === 'string' ? parseFloat(v) : NaN);
+      const ok = (a, b) => Number.isFinite(a) && Number.isFinite(b);
+
+      if (c.location && typeof c.location === 'object') {
+        const A = num(c.location.latitude ?? c.location._lat ?? c.location.lat);
+        const B = num(
+          c.location.longitude ??
+          c.location._long ??
+          c.location.lng ??
+          c.location.long
+        );
+        if (ok(A, B)) return [A, B];
+      }
+
+      const shapes = [
+        [c.lat, c.lng],
+        [c.latitude, c.longitude],
+        [c.lat, c.lon],
+        [c.coords?.lat, c.coords?.lng],
+        [c.address?.geo?.lat, c.address?.geo?.lng],
+      ];
+      for (const [a, b] of shapes) {
+        const A = num(a), B = num(b);
+        if (ok(A, B)) return [A, B];
+      }
+
+      return null;
+    }
+
+    function initMap() {
+      if (clientMap) return;
+
+      clientMap = L.map('clientsMap', {
+        zoomControl: true,
+        scrollWheelZoom: true,
+        attributionControl: true,
+      }).setView([34.05, -118.25], 9); // SoCal default
+
+      L.tileLayer(
+        'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+        {
+          maxZoom: 20,
+          attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        }
+      ).addTo(clientMap);
+
+      heatLayer = L.heatLayer([], {
+        radius: 35,
+        blur: 25,
+        maxZoom: 14,
+        gradient: {
+          0.0: '#1d4ed8',  // cool (few clients)
+          0.5: '#10b981',  // medium
+          1.0: '#ef4444',  // hot (many clients)
+        },
+      }).addTo(clientMap);
+
+      clientMap.on('movestart zoomstart dragstart', () => { mapMoved = true; });
+
+      document.getElementById('fitBoundsBtn')
+        ?.addEventListener('click', fitHeatBounds);
+
+      setTimeout(() => clientMap.invalidateSize(), 0);
+    }
+
+    function renderHeat(filtered) {
+      initMap();
+
+      const points = [];
+      for (const c of filtered) {
+        const ll = getLatLngFromClient(c);
+        if (!ll) continue;
+        points.push([ll[0], ll[1], 1]);
+      }
+
+      heatLayer.setLatLngs(points);
+
+      const mapCountEl = document.getElementById('mapCount');
+      if (mapCountEl) {
+        mapCountEl.textContent = `${points.length} clients plotted`;
+      }
+
+      if (points.length && !mapMoved) {
+        const latlngs = points.map(p => [p[0], p[1]]);
+        const bounds = L.latLngBounds(latlngs);
+        clientMap.fitBounds(bounds, { padding: [30, 30] });
+      }
+    }
+
+    function fitHeatBounds() {
+      if (!clientMap || !heatLayer) return;
+      const pts = heatLayer._latlngs || [];
+      if (!pts.length) return;
+      const latlngs = pts.map(p => [p.lat, p.lng]);
+      const bounds = L.latLngBounds(latlngs);
+      clientMap.fitBounds(bounds, { padding: [30, 30] });
+    }
+
+    // --- State ---
+    let page = { cursor: null, atEnd: false };
+    let items = [];
+
+    // --- Elements ---
+    const grid = document.getElementById('grid');
+    const loadMoreBtn = document.getElementById('loadMore');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const totalCount = document.getElementById('totalCount');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearch = document.getElementById('clearSearch');
+    const membershipFilter = document.getElementById('membershipFilter');
+    const contactFilter = document.getElementById('contactFilter');
+    const sortSelect = document.getElementById('sortSelect');
+    const exportCsv = document.getElementById('exportCsv');
+
+    const drawer = document.getElementById('drawer');
+    const tabs = [...document.querySelectorAll('.tab')];
+
+    const fmtDate = (ts) => {
+      if (!ts) return '—';
+      try { return new Date(ts.seconds ? ts.seconds * 1000 : ts).toLocaleString(); } catch { return '—'; }
+    };
+    const toast = (msg) => {
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto bg-panel/95 border border-line rounded-xl shadow-card px-4 py-2 text-sm';
+      el.textContent = msg;
+      document.getElementById('toast').appendChild(el);
+      setTimeout(() => el.remove(), 2400);
+    };
+
+    // --- Fetch page ---
+    async function fetchPage(reset=false) {
+      if (reset) {
+        page = { cursor: null, atEnd: false };
+        items = [];
+        grid.innerHTML = '';
+      }
+      if (page.atEnd) return;
+
+      const base = collection(db, 'clients');
+      const sort = sortSelect.value;
+      let q;
+      if (sort === 'created_at_asc') {
+        q = query(base, orderBy('created_at', 'asc'), limit(30));
+      } else if (sort === 'name_asc') {
+        q = query(base, orderBy('firstName', 'asc'), limit(30));
+      } else {
+        q = query(base, orderBy('created_at', 'desc'), limit(30));
+      }
+
+      if (page.cursor) q = query(q, startAfter(page.cursor));
+      const snap = await getDocs(q);
+      const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      items.push(...docs);
+
+      if (snap.docs.length) page.cursor = snap.docs[snap.docs.length - 1];
+      if (snap.docs.length < 30) page.atEnd = true;
+
+      render();
+      loadMoreBtn.classList.toggle('hidden', page.atEnd);
+    }
+
+    const cardById = new Map();
+
+    function render() {
+      const term = searchInput.value.trim().toLowerCase();
+      const mf = membershipFilter.value;
+      const cf = contactFilter.value;
+
+      const filtered = items.filter(c => {
+        let ok = true;
+
+        if (mf !== 'any') ok = ok && (c.membership || 'Basic') === mf;
+        if (cf !== 'any') ok = ok && (String(c.preferredContact || '').toLowerCase() === cf);
+
+        if (term) {
+          const hay = [
+            c.firstName, c.lastName,
+            c.email, c.lockedEmail,
+            c.lockedPhone,
+            c.city, c.state,
+            c.referrerName, c.referralCode
+          ].join(' ').toLowerCase();
+          ok = ok && hay.includes(term);
+        }
+
+        return ok;
+      });
+
+      totalCount.textContent = `${filtered.length} found`;
+
+      grid.innerHTML = '';
+      cardById.clear();
+      for (const c of filtered) {
+        const el = card(c);
+        grid.appendChild(el);
+        cardById.set(c.id, el);
+      }
+
+      // 🔥 Update heatmap
+      renderHeat(filtered);
+    }
+
+    function card(c) {
+      const fullName = `${c.firstName || ''} ${c.lastName || ''}`.trim() || 'Client';
+      const membership = c.membership || 'Basic';
+      const city = c.city || '—';
+      const state = c.state || '';
+
+      const referred = !!(c.referrerName || c.referralCode);
+
+      const el = document.createElement('button');
+      el.className = 'text-left rounded-2xl bg-panel border border-line hover:border-brand/40 hover:-translate-y-[1px] transition shadow-card overflow-hidden w-full';
+      el.innerHTML = `
+        <div class="p-4 flex items-start gap-3">
+          <div class="h-10 w-10 flex items-center justify-center rounded-xl bg-soft border border-line text-sm font-semibold">
+            ${fullName.charAt(0) || 'C'}
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <div class="font-semibold truncate">${fullName}</div>
+              <span class="text-xs rounded-lg px-2 py-0.5 bg-soft/60 border border-line">${membership}</span>
+              ${referred ? '<span class="text-xs rounded-lg px-2 py-0.5 bg-emerald-50 border border-emerald-200 text-emerald-700">Referral</span>' : ''}
+            </div>
+            <div class="text-sm text-muted truncate">${c.email || c.lockedEmail || 'No email'}</div>
+            <div class="text-xs text-muted mt-1">${city}, ${state}</div>
+          </div>
+          <div class="ml-auto text-right text-xs text-muted">
+            <div>Created</div>
+            <div class="font-medium">${fmtDate(c.created_at || c.accountCreated)}</div>
+          </div>
+        </div>
+      `;
+
+      el.addEventListener('click', () => {
+        openDrawer(c);
+      });
+
+      return el;
+    }
+
+    let current;
+    function openDrawer(c) {
+      current = c;
+      drawer.classList.remove('hidden');
+
+      const fullName = `${c.firstName || ''} ${c.lastName || ''}`.trim() || 'Client';
+      document.getElementById('dPic').src =
+        'https://api.dicebear.com/7.x/identicon/svg?seed=' + encodeURIComponent(fullName || 'client');
+      document.getElementById('dName').textContent = fullName;
+      document.getElementById('dMeta').textContent =
+        `${c.city || '—'}, ${c.state || ''} • ${c.membership || 'Basic'}`;
+      document.getElementById('firestoreLink').href =
+        `https://console.firebase.google.com/project/${'hp24app1'}/firestore/data/~2Fclients~2F${c.id}`;
+
+      const email = c.email || c.lockedEmail || '';
+      const phone = c.lockedPhone || '';
+      const mailto = email ? `mailto:${encodeURIComponent(email)}` : '#';
+      const tel = phone ? `tel:${phone.replace(/[^+\d]/g,'')}` : '#';
+
+      document.getElementById('dEmail').textContent = email || '—';
+      document.getElementById('dEmail').href = mailto;
+      document.getElementById('dPhone').textContent = phone || '—';
+      document.getElementById('dPhone').href = tel;
+
+      document.getElementById('dPreferred').textContent = c.preferredContact || '—';
+
+      const street = c.street || '';
+      const addrStr = [street, c.city, c.state, c.zip].filter(Boolean).join(', ');
+      document.getElementById('dAddr').textContent = addrStr || '—';
+      document.getElementById('dCity').textContent = c.city || '—';
+
+      document.getElementById('dMembership').textContent = c.membership || 'Basic';
+      document.getElementById('dAgree').textContent = c.agreedToTerms ? 'Yes' : 'No';
+      document.getElementById('dWelcome').textContent = c.hasSeenWelcome ? 'Yes' : 'No';
+      document.getElementById('dInvited').textContent = c.invited ? 'Yes' : 'No';
+
+      document.getElementById('dBio').textContent = c.bio || '—';
+
+      document.getElementById('dCreated').textContent = fmtDate(c.accountCreated || c.created_at);
+      document.getElementById('dCreatedRaw').textContent = fmtDate(c.created_at);
+      document.getElementById('dClientId').textContent = c.clientId || c.clientID || '—';
+      document.getElementById('dReferralCode').textContent = c.referralCode || '—';
+
+      document.getElementById('dNotes').textContent = c.notes || '—';
+      document.getElementById('dReferrerName').textContent = c.referrerName || '—';
+      document.getElementById('dReferrerEmail').textContent = c.referrerEmail || '—';
+      document.getElementById('dReferrerPhone').textContent = c.referrerPhone || '—';
+      const linkEl = document.getElementById('dReferralLink');
+      linkEl.textContent = c.referralLink || '';
+      linkEl.href = c.referralLink || '#';
+
+      document.getElementById('actCopyId').onclick = () => {
+        navigator.clipboard.writeText(c.id);
+        toast('Doc ID copied');
+      };
+      document.getElementById('actEmail').href = email ? `mailto:${encodeURIComponent(email)}` : '#';
+
+      const toggleBtn = document.getElementById('actToggleMembership');
+      toggleBtn.onclick = async () => {
+        try {
+          const currentLevel = c.membership || 'Basic';
+          const nextLevel = currentLevel === 'Basic' ? 'Premium' : 'Basic';
+          await updateDoc(doc(db, 'clients', c.id), { membership: nextLevel });
+          c.membership = nextLevel;
+          render();
+          openDrawer(c);
+          toast(`Membership set to ${nextLevel}`);
+        } catch (e) {
+          toast('Update failed: ' + e.message);
+        }
+      };
+
+      switchTab('profile');
+    }
+
+    function closeDrawer() { drawer.classList.add('hidden'); }
+    drawer.addEventListener('click', (e) => { if (e.target.hasAttribute('data-close')) closeDrawer(); });
+
+    function switchTab(name) {
+      tabs.forEach(t => {
+        const active = t.dataset.tab === name;
+        t.classList.toggle('active', active);
+        t.classList.toggle('bg-soft/70', active);
+      });
+      ['profile','notes','actions'].forEach(id => {
+        document.getElementById('tab-'+id).classList.toggle('hidden', id !== name);
+      });
+    }
+    tabs.forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+    // --- Backfill Client Geo (Nominatim) ---
+    document.getElementById('backfillClientGeoBtn')
+      ?.addEventListener('click', backfillClientGeo);
+
+    async function backfillClientGeo() {
+      const targets = items.filter(c => {
+        const hasCoords = !!getLatLngFromClient(c);
+        const hasAddress = !!(c.street || c.city || c.state || c.zip);
+        return !hasCoords && hasAddress;
+      });
+
+      console.group(`🔎 Client geocode targets (${targets.length})`);
+      console.table(targets.map(c => ({
+        id: c.id,
+        street: c.street,
+        city: c.city,
+        state: c.state,
+        zip: c.zip
+      })));
+      console.groupEnd();
+
+      if (!targets.length) {
+        toast('No clients need geocoding.');
+        return;
+      }
+
+      toast(`Geocoding ${targets.length} client(s)…`);
+
+      let success = 0, fail = 0;
+
+      for (const c of targets) {
+        const q = [c.street || '', c.city || '', c.state || '', c.zip || '', 'USA']
+          .filter(Boolean)
+          .join(', ');
+
+        try {
+          await wait(1500); // be polite to Nominatim
+
+          const url = new URL('https://nominatim.openstreetmap.org/search');
+          url.searchParams.set('q', q);
+          url.searchParams.set('format', 'json');
+          url.searchParams.set('limit', '1');
+          url.searchParams.set('addressdetails', '0');
+
+          console.log(`🌐 Geocoding client [${c.id}] →`, q, url.toString());
+
+          const res = await fetch(url.toString(), {
+            headers: {
+              'Accept': 'application/json'
+              // 'User-Agent': 'HandyPeopleAdmin/1.0 (admin@handyppl.com)'
+            }
+          });
+
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+
+          if (!Array.isArray(data) || !data.length) throw new Error('No results');
+
+          const lat = parseFloat(data[0].lat);
+          const lon = parseFloat(data[0].lon);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error('Bad coords');
+
+          await updateDoc(doc(db, 'clients', c.id), {
+            location: new GeoPoint(lat, lon)
+          });
+
+          c.location = new GeoPoint(lat, lon);
+
+          console.log(`✅ Updated client ${c.id} → ${lat}, ${lon}`);
+          success++;
+        } catch (e) {
+          console.warn(`❌ Geocode failed for client ${c.id}:`, e);
+          fail++;
+        }
+      }
+
+      render();        // re-run filters + heatmap
+      if (success) fitHeatBounds();
+
+      toast(`Backfill done: ${success} updated, ${fail} failed.`);
+    }
+
+    function wait(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+    // --- Events ---
+    refreshBtn.addEventListener('click', () => fetchPage(true));
+    loadMoreBtn.addEventListener('click', () => fetchPage(false));
+    for (const el of [searchInput, membershipFilter, contactFilter, sortSelect]) {
+      el.addEventListener('input', () => render());
+    }
+    clearSearch.addEventListener('click', () => { searchInput.value=''; render(); });
+
+    exportCsv.addEventListener('click', () => {
+      if (!items.length) return toast('Nothing to export');
+      const cols = [
+        'id','firstName','lastName','email','lockedEmail','lockedPhone',
+        'city','state','zip','membership','preferredContact',
+        'clientId','referrerName','referrerEmail','referrerPhone',
+        'referralCode','referralLink','created_at','accountCreated'
+      ];
+      const rows = [cols.join(',')];
+      for (const c of items) {
+        const r = cols.map(k => JSON.stringify((c[k] ?? '')).replaceAll('\n',' '));
+        rows.push(r.join(','));
+      }
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'clients.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // --- Kickoff ---
+    fetchPage(true).catch(e => toast('Load failed: ' + e.message));
+  </script>
+</body>
+</html>

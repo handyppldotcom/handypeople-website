@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin • Transactional Email Previews | Handy People</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: #020617;
+      --card: #020617;
+      --border: #111827;
+      --accent: #1E88E5;
+      --text-main: #e5e7eb;
+      --text-sub: #9ca3af;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #0b1120, #020617);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1200px;
+      margin: 24px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(15,23,42,0.9), rgba(2,6,23,0.9));
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #e5e7eb;
+    }
+
+    header span {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .content {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .sidebar {
+      width: 260px;
+      border-right: 1px solid var(--border);
+      padding: 16px 12px 16px 16px;
+      background: radial-gradient(circle at top left, #020617, #020617);
+    }
+
+    .sidebar-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-sub);
+      margin-bottom: 10px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tab-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      color: #cbd5f5;
+      border: 1px solid transparent;
+      transition: all 0.15s ease-out;
+    }
+
+    .tab-label span.badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      background: rgba(15, 118, 110, 0.18);
+      color: #6ee7b7;
+    }
+
+    .tab-label small {
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    .tab-label:hover {
+      background: rgba(30, 136, 229, 0.08);
+      border-color: rgba(30, 136, 229, 0.5);
+    }
+
+    .tab-label strong {
+      display: block;
+      font-weight: 500;
+    }
+
+    .tab-label .icon-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148,163,184,0.4);
+    }
+
+    input[type="radio"] {
+      display: none;
+    }
+
+    main.preview {
+      flex: 1;
+      padding: 16px;
+      background: radial-gradient(circle at top left, #020617, #020617);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow: auto;
+    }
+
+    .preview-inner {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    .preview-header span.subject {
+      color: #e5e7eb;
+      font-weight: 500;
+      font-size: 12px;
+    }
+
+    .preview-frame {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0b1120;
+      padding: 16px;
+    }
+
+    .preview-panel {
+      display: none;
+    }
+
+    /* Tab → panel linking */
+    #tab-welcome:checked ~ .content main .preview-inner #panel-welcome,
+    #tab-payment:checked ~ .content main .preview-inner #panel-payment,
+    #tab-enroute:checked ~ .content main .preview-inner #panel-enroute,
+    #tab-complete:checked ~ .content main .preview-inner #panel-complete {
+      display: block;
+    }
+
+    #tab-welcome:checked ~ .content .sidebar label[for="tab-welcome"],
+    #tab-payment:checked ~ .content .sidebar label[for="tab-payment"],
+    #tab-enroute:checked ~ .content .sidebar label[for="tab-enroute"],
+    #tab-complete:checked ~ .content .sidebar label[for="tab-complete"] {
+      background: rgba(30, 136, 229, 0.14);
+      border-color: rgba(30, 136, 229, 0.85);
+      color: #e5e7eb;
+    }
+
+    #tab-welcome:checked ~ .content .sidebar label[for="tab-welcome"] .icon-dot,
+    #tab-payment:checked ~ .content .sidebar label[for="tab-payment"] .icon-dot,
+    #tab-enroute:checked ~ .content .sidebar label[for="tab-enroute"] .icon-dot,
+    #tab-complete:checked ~ .content .sidebar label[for="tab-complete"] .icon-dot {
+      background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34,197,94,0.25);
+    }
+
+    @media (max-width: 900px) {
+      .shell {
+        margin: 12px;
+      }
+      .content {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+      }
+      .tabs {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .tab-label {
+        flex: 1 1 48%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Transactional Email Previews</h1>
+        <span>Preview how your Firebase-triggered Handy People emails render with sample data.</span>
+      </div>
+      <span>handyppl.com · internal admin</span>
+    </header>
+
+    <!-- Radio controls -->
+    <input type="radio" name="emailType" id="tab-welcome" checked />
+    <input type="radio" name="emailType" id="tab-payment" />
+    <input type="radio" name="emailType" id="tab-enroute" />
+    <input type="radio" name="emailType" id="tab-complete" />
+
+    <div class="content">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-title">Email types</div>
+        <div class="tabs">
+          <label class="tab-label" for="tab-welcome">
+            <div class="icon-dot"></div>
+            <div>
+              <strong>Welcome Email</strong>
+              <small>Triggered when client.verified flips from false → true</small>
+            </div>
+            <span class="badge">Account</span>
+          </label>
+
+          <label class="tab-label" for="tab-payment">
+            <div class="icon-dot"></div>
+            <div>
+              <strong>Payment / Thank You Email</strong>
+              <small>Triggered on clients/{clientId}/payments/{paymentId}</small>
+            </div>
+            <span class="badge">Billing</span>
+          </label>
+
+          <label class="tab-label" for="tab-enroute">
+            <div class="icon-dot"></div>
+            <div>
+              <strong>Pro En Route Email</strong>
+              <small>Triggered when job status → "Professional En Route"</small>
+            </div>
+            <span class="badge">Status</span>
+          </label>
+
+          <label class="tab-label" for="tab-complete">
+            <div class="icon-dot"></div>
+            <div>
+              <strong>Job Completion Email</strong>
+              <small>Triggered when job status → "Completed"</small>
+            </div>
+            <span class="badge">Follow-up</span>
+          </label>
+        </div>
+      </aside>
+
+      <!-- Preview area -->
+      <main class="preview">
+        <div class="preview-inner">
+          <!-- WELCOME EMAIL -->
+          <section id="panel-welcome" class="preview-panel">
+            <div class="preview-header">
+              <div>
+                <span class="subject">Subject: Welcome to Handy People — Your Pro Is Just a Few Taps Away!</span><br />
+                <span>To: alex@example.com</span>
+              </div>
+              <span>clients/{clientId}.verified → true</span>
+            </div>
+            <div class="preview-frame">
+              <!-- This matches the html string from sendWelcomeEmailOnVerified with sample values -->
+              <div style="font-family:Arial,Helvetica,sans-serif;line-height:1.6;color:#222;max-width:640px;margin:0 auto;padding:24px;background:#ffffff;">
+                <h2 style="margin:0 0 12px;color:#1E88E5;">Welcome to Handy People — Your Pro Is Just a Few Taps Away!</h2>
+                <p style="margin:0 0 16px;">Hi <strong>Alex</strong>,</p>
+                <p style="margin:0 0 16px;">Thanks for signing up with <strong>Handy People LLC</strong>!</p>
+
+                <div style="border:1px solid #eee;border-radius:12px;padding:16px;margin:16px 0;">
+                  <p style="margin:0 0 8px;"><strong>With your account, you can now:</strong></p>
+                  <ul style="margin:8px 0 0 18px;padding:0;">
+                    <li><strong>Browse hundreds of services</strong> — from repairs to event help.</li>
+                    <li><strong>Get instant pricing</strong> — answer a few quick questions and see your price on the spot.</li>
+                    <li><strong>Schedule your job</strong> — choose your preferred date, arrival window, and location.</li>
+                    <li><strong>Pay securely</strong> — lock in your booking in seconds.</li>
+                    <li><strong>Get matched fast</strong> — a licensed pro will claim your job, and you'll be notified right away.</li>
+                  </ul>
+                </div>
+
+                <div style="text-align:center;margin:24px 0;">
+                  <a href="https://handyppl.com/app-signin"
+                     style="display:inline-block;padding:12px 20px;border-radius:8px;background:#1E88E5;color:#fff;text-decoration:none;font-weight:600;">
+                    Start Booking Now
+                  </a>
+                </div>
+
+                <p style="margin:16px 0 0;font-size:14px;color:#666;">
+                  Questions? Reply to this email or call
+                  <a href="tel:19513810080" style="color:#1E88E5;text-decoration:none;">951-381-0080</a>.
+                </p>
+
+                <hr style="border:0;border-top:1px solid #eee;margin:20px 0;" />
+                <footer style="font-size:12px;color:#888;text-align:center;">
+                  <p style="margin:0;">Handy People LLC</p>
+                  <p style="margin:0;">1281 N State St Ste A 1005, San Jacinto, CA 92583</p>
+                  <p style="margin:0;">
+                    <a href="mailto:info@handyppl.com" style="color:#1E88E5;text-decoration:none;">info@handyppl.com</a>
+                  </p>
+                </footer>
+              </div>
+            </div>
+          </section>
+
+          <!-- PAYMENT / THANK YOU EMAIL -->
+          <section id="panel-payment" class="preview-panel">
+            <div class="preview-header">
+              <div>
+                <span class="subject">Subject: Thank You for Your Payment — HP24A5K3-001 (Paid in Full)</span><br />
+                <span>To: alex@example.com</span>
+              </div>
+              <span>clients/{clientId}/payments/{paymentId} created</span>
+            </div>
+            <div class="preview-frame">
+              <!-- This mirrors the html from sendThankYouEmail with sample values -->
+              <div style="margin:0;padding:0;background-color:#020617;">
+                <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#020617;">
+                  <tr>
+                    <td align="center" style="padding:24px 12px;">
+                      <table width="600" cellpadding="0" cellspacing="0" border="0"
+                             style="max-width:600px;border-radius:18px;overflow:hidden;background:#020617;border:1px solid #111827;">
+                        <tr>
+                          <td style="padding:20px 22px 14px;background:linear-gradient(135deg,#0f172a,#020617);">
+                            <div style="font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#9ca3af;margin-bottom:6px;">
+                              Payment confirmation
+                            </div>
+                            <div style="font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:22px;font-weight:800;color:#f9fafb;margin-bottom:4px;">
+                              Thank you for your payment
+                            </div>
+                            <div style="font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;color:#e5e7eb;opacity:0.9;">
+                              We’ve recorded your payment of <strong>$149.00</strong> for job <strong>HP24A5K3-001</strong>.
+                            </div>
+                          </td>
+                        </tr>
+
+                        <tr>
+                          <td style="padding:18px 22px 10px;background:#020617;">
+                            <p style="margin:0 0 10px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;color:#e5e7eb;line-height:1.5;">
+                              Hi <strong>Alex</strong>,
+                            </p>
+                            <p style="margin:0 0 10px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;color:#e5e7eb;line-height:1.5;">
+                              Thanks again for choosing Handy People. Your payment has been applied to your booking and your visit details are below.
+                            </p>
+
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:14px;">
+                              <tr>
+                                <td style="border-radius:14px;border:1px solid #111827;background:radial-gradient(circle at top left,#0b1120,#020617);padding:14px 16px;">
+                                  <!-- Confirmation -->
+                                  <div style="font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#e5e7eb;font-size:13px;margin-bottom:8px;">
+                                    <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.12em;color:#9ca3af;margin-bottom:2px;">
+                                      Confirmation #
+                                    </div>
+                                    <div style="font-size:14px;font-weight:600;color:#f9fafb;">
+                                      HP24A5K3-001
+                                    </div>
+                                  </div>
+
+                                  <!-- Appointment -->
+                                  <div style="margin-top:10px;margin-bottom:6px;">
+                                    <div style="font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;text-transform:uppercase;letter-spacing:0.12em;color:#9ca3af;margin-bottom:4px;">
+                                      Appointment
+                                    </div>
+                                    <div style="font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;color:#e5e7eb;">
+                                      <div><strong>Date:</strong> March 18, 2025</div>
+                                      <div><strong>Time:</strong> 10:00 AM – 12:00 PM</div>
+                                    </div>
+                                  </div>
+
+                                  <!-- Payment summary -->
+                                  <div style="margin-top:12px;">
+                                    <div style="font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;text-transform:uppercase;letter-spacing:0.12em;color:#9ca3af;margin-bottom:4px;">
+                                      Payment summary
+                                    </div>
+                                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                                      <tbody>
+                                        <tr>
+                                          <td style="padding:4px 0;color:#9ca3af;font-size:13px;">Plan</td>
+                                          <td style="padding:4px 0;text-align:right;color:#e5e7eb;font-size:13px;">Paid in Full</td>
+                                        </tr>
+                                        <tr>
+                                          <td style="padding:4px 0;color:#9ca3af;font-size:13px;">Payment Type</td>
+                                          <td style="padding:4px 0;text-align:right;color:#e5e7eb;font-size:13px;">Paid in Full</td>
+                                        </tr>
+                                        <tr>
+                                          <td style="padding:4px 0;color:#9ca3af;font-size:13px;">Normal Price</td>
+                                          <td style="padding:4px 0;text-align:right;color:#e5e7eb;font-size:13px;">$199.00</td>
+                                        </tr>
+                                        <tr>
+                                          <td style="padding:4px 0;color:#9ca3af;font-size:13px;">Paid in Full Discount</td>
+                                          <td style="padding:4px 0;text-align:right;color:#bbf7d0;font-size:13px;">25% (-$50.00)</td>
+                                        </tr>
+                                        <tr>
+                                          <td style="padding:4px 0;color:#e5e7eb;font-size:13px;">Your Price (Paid in Full)</td>
+                                          <td style="padding:4px 0;text-align:right;color:#e5e7eb;font-size:13px;">$149.00</td>
+                                        </tr>
+                                        <tr>
+                                          <td style="padding:6px 0;color:#e5e7eb;font-size:14px;"><strong>This Payment</strong></td>
+                                          <td style="padding:6px 0;text-align:right;color:#f9fafb;font-size:14px;"><strong>$149.00</strong></td>
+                                        </tr>
+                                        <tr>
+                                          <td style="padding:4px 0;color:#9ca3af;font-size:13px;">Remaining Balance</td>
+                                          <td style="padding:4px 0;text-align:right;color:#e5e7eb;font-size:13px;">$0.00</td>
+                                        </tr>
+                                        <tr>
+                                          <td colspan="2" style="padding:6px 0;color:#22c55e;font-size:13px;font-weight:600;">
+                                            Status: PAID IN FULL
+                                          </td>
+                                        </tr>
+                                        <tr>
+                                          <td colspan="2" style="padding:4px 0;color:#4ade80;font-size:12px;">
+                                            By paying in full today, you saved $50.00 off the normal price of $199.00.
+                                          </td>
+                                        </tr>
+                                      </tbody>
+                                    </table>
+                                  </div>
+
+                                  <!-- Services list -->
+                                  <div style="margin-top:12px;">
+                                    <div style="font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;text-transform:uppercase;letter-spacing:0.12em;color:#9ca3af;margin-bottom:4px;">
+                                      Services
+                                    </div>
+                                    <ul style="margin:0;padding-left:18px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;color:#e5e7eb;line-height:1.5;">
+                                      <li>1 × TV Wall Mount Installation</li>
+                                      <li>1 × Hide Wires in Wall</li>
+                                    </ul>
+                                  </div>
+                                </td>
+                              </tr>
+                            </table>
+
+                            <p style="margin:16px 0 14px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;color:#9ca3af;line-height:1.5;">
+                              Need a receipt? Access your account via internet browser you prefer:
+                              <br/>
+                              In the left hand tool bar select <strong>My Payments</strong>.
+                            </p>
+
+                            <p style="margin:0 0 16px;">
+                              <a href="https://handyppl.com/myPayments"
+                                 style="display:inline-block;padding:9px 22px;border-radius:999px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#f9fafb;text-decoration:none;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;font-weight:600;">
+                                Go to My Payments
+                              </a>
+                            </p>
+                          </td>
+                        </tr>
+
+                        <tr>
+                          <td style="padding:12px 22px 16px;background:#020617;border-top:1px solid #111827;">
+                            <div style="font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:11px;color:#6b7280;line-height:1.5;">
+                              If something doesn’t look right with this payment, reply to this email or contact
+                              <a href="mailto:info@handyppl.com" style="color:#a5b4fc;text-decoration:underline;">info@handyppl.com</a>.
+                              <br/><br/>
+                              Handy People LLC · handyppl.com
+                            </div>
+                          </td>
+                        </tr>
+                      </table>
+                      <div style="height:16px;line-height:16px;font-size:1px;">&nbsp;</div>
+                    </td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- PRO EN ROUTE EMAIL -->
+          <section id="panel-enroute" class="preview-panel">
+            <div class="preview-header">
+              <div>
+                <span class="subject">Subject: Your Pro is On the Way — HP24A5K3-001</span><br />
+                <span>To: alex@example.com</span>
+              </div>
+              <span>jobs/{jobId}.status → "Professional En Route"</span>
+            </div>
+            <div class="preview-frame">
+              <!-- This matches the html from sendProEnRouteEmail with sample values -->
+              <div style="font-family:Arial,Helvetica,sans-serif;line-height:1.6;color:#222;max-width:640px;margin:0 auto;padding:24px;background:#ffffff;">
+                <h2 style="margin:0 0 12px;color:#1E88E5;">Your Pro is On the Way</h2>
+                <p>Hi <strong>Alex</strong>,</p>
+                <p>
+                  Good news — <strong>Chris (Handy Pro)</strong> is en route for your
+                  <strong>"TV Wall Mount Installation"</strong> appointment.
+                </p>
+
+                <div style="border:1px solid #eee;border-radius:12px;padding:16px;margin:16px 0;">
+                  <p style="margin:0 0 8px;"><strong>Appointment</strong></p>
+                  <ul style="margin:8px 0 0 18px;padding:0;">
+                    <li><strong>Confirmation #:</strong> HP24A5K3-001</li>
+                    <li><strong>Date:</strong> March 18, 2025</li>
+                    <li><strong>Arrival Window / Time:</strong> 10:00 AM – 12:00 PM</li>
+                    <li><strong>Location:</strong> 123 Main St, Riverside, CA 92501</li>
+                    <li><strong>Your Pro's phone:</strong> (951) 555-1234</li>
+                  </ul>
+                </div>
+
+                <p style="margin:16px 0 0;">Track updates anytime in your Handy People account.</p>
+
+                <hr style="border:0;border-top:1px solid #eee;margin:20px 0;" />
+                <footer style="font-size:12px;color:#888;text-align:center;">
+                  <p style="margin:0;">Handy People LLC</p>
+                  <p style="margin:0;">1281 N State St Ste A 1005, San Jacinto, CA 92583</p>
+                  <p style="margin:0;">
+                    <a href="mailto:info@handyppl.com" style="color:#1E88E5;text-decoration:none;">info@handyppl.com</a>
+                  </p>
+                </footer>
+              </div>
+            </div>
+          </section>
+
+          <!-- JOB COMPLETION EMAIL -->
+          <section id="panel-complete" class="preview-panel">
+            <div class="preview-header">
+              <div>
+                <span class="subject">Subject: Your Job is Complete - Handy People LLC</span><br />
+                <span>To: alex@example.com</span>
+              </div>
+              <span>jobs/{jobId}.status → "Completed"</span>
+            </div>
+            <div class="preview-frame">
+              <!-- This matches the html from sendJobCompletionEmail with sample values -->
+              <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: auto; padding: 20px; background:#ffffff;">
+                <h2 style="text-align: center; color: #1E88E5;">Handy People LLC</h2>
+                <p style="font-size: 16px;">Hi <strong>Alex</strong>,</p>
+                <p style="font-size: 16px;">
+                  We’re excited to let you know that your recent job has been completed!
+                </p>
+                <hr style="border: 1px solid #eee; margin: 20px 0;" />
+                <p style="font-size: 16px;"><strong>Job Summary:</strong></p>
+                <ul style="font-size: 16px; list-style-type: none; padding: 0; margin: 0;">
+                  <li><strong>Job Title:</strong> TV Wall Mount Installation</li>
+                  <li><strong>Date:</strong> March 18, 2025</li>
+                  <li><strong>Time:</strong> 10:00 AM – 12:00 PM</li>
+                  <li><strong>Location:</strong> 123 Main St, Riverside, CA 92501</li>
+                </ul>
+                <hr style="border: 1px solid #eee; margin: 20px 0;" />
+                <p style="font-size: 16px;">
+                  Thank you for trusting Handy People LLC with your service needs. If you have any questions or require
+                  further assistance, please don't hesitate to contact us.
+                </p>
+                <footer style="font-size: 14px; color: #888; margin-top: 30px; text-align: center;">
+                  <p>Handy People LLC</p>
+                  <p>1281 N State St Ste A 1005, San Jacinto, CA 92583</p>
+                  <p>
+                    <a href="mailto:info@handyppl.com" style="color: #1E88E5; text-decoration: none;">
+                      info@handyppl.com
+                    </a>
+                  </p>
+                </footer>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

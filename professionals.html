@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin • Professionals</title>
+
+  <!-- Inter font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet + MarkerCluster -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bg: '#f8fafc',
+            panel: '#ffffff',
+            soft: '#f1f5f9',
+            line: '#e2e8f0',
+            brand: '#10b981',
+            ok: '#22c55e',
+            warn: '#f59e0b',
+            danger: '#ef4444',
+            text: '#0f172a',
+            muted: '#64748b',
+          },
+          boxShadow: {
+            card: '0 10px 28px rgba(15,23,42,0.08)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html, body { height: 100%; }
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, 'Helvetica Neue', Arial;
+      background-color:#f8fafc;
+      color:#0f172a;
+    }
+
+    .scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5f5; border-radius: 8px; }
+
+    .glass {
+      background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.96));
+      backdrop-filter: blur(10px);
+    }
+    .chip {
+      border: 1px solid rgba(148,163,253,.16);
+      background-color: rgba(248,250,252,0.9);
+    }
+
+    /* Map sizing helpers */
+    #mapPanel, #prosMap, #prosMap.leaflet-container {
+      width: 100% !important;
+      max-width: none !important;
+      display: block !important;
+    }
+
+    /* marker pulse */
+    @keyframes hp-wave {
+      0%   { transform: scale(0.6); opacity: .35; }
+      70%  { transform: scale(1.8); opacity: 0; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+    .hp-wave {
+      animation: hp-wave 1.6s ease-out infinite;
+      transform-origin: 14px 14px;
+    }
+
+    /* Card highlight when linked from map */
+    .marker-focus {
+      box-shadow: 0 0 0 2px #bbf7d0, 0 10px 26px rgba(15,23,42,0.14) !important;
+      transform: translateY(-1px);
+      transition: box-shadow .2s ease, transform .2s ease;
+    }
+
+    /* Drawer overlay (keep consistent with light theme) */
+    #drawer .bg-panel {
+      background-color:#ffffff;
+    }
+
+    @media (prefers-color-scheme: dark){
+      body { background-color:#0b1220; color:#e5e7eb; }
+      .glass {
+        background: linear-gradient(180deg, rgba(11,18,32,0.98), rgba(11,18,32,0.98));
+      }
+      .chip {
+        background-color: rgba(15,23,42,0.98);
+        border-color:#1f2937;
+      }
+    }
+  </style>
+
+  <!-- Firebase Compat for shared AdminHeader (Sign Out, email chip) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-check-compat.js"></script>
+  <!-- Your compat initializer (used by AdminHeader) -->
+  <script src="/widgets/firebase/firebaseinit-compat.js?v=2025-09-05"></script>
+
+  <!-- Shared Admin Header -->
+  <script src="/widgets/adminHeader.js"></script>
+</head>
+<body class="bg-bg text-text">
+  <!-- Shared top nav -->
+  <div id="admin-header"></div>
+
+  <!-- Page -->
+  <div class="min-h-screen flex flex-col">
+    <!-- Filters + Map -->
+    <section class="max-w-7xl mx-auto px-4 mt-4 space-y-6">
+      <!-- Top row -->
+      <div class="flex items-center gap-3 mb-1">
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Professionals</h1>
+        <span id="totalCount" class="ml-auto text-sm text-muted">0 found</span>
+        <button id="refreshBtn" class="ml-2 px-3 py-2 text-sm rounded-xl bg-brand text-white hover:bg-emerald-700 shadow-card">
+          Refresh
+        </button>
+      </div>
+
+      <!-- Filters -->
+      <div class="grid gap-3 sm:grid-cols-6">
+        <div class="sm:col-span-3">
+          <label class="text-xs text-muted uppercase tracking-wide">Search</label>
+          <div class="mt-1 flex items-center gap-2">
+            <input id="searchInput" type="text"
+              placeholder="Name, email, phone, city…"
+              class="w-full rounded-xl bg-soft border border-line px-3 py-2 outline-none focus:ring-2 focus:ring-brand/40" />
+            <button id="clearSearch"
+              class="px-3 py-2 text-sm rounded-xl border border-line bg-white hover:bg-soft">
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-muted uppercase tracking-wide">Verified</label>
+          <select id="verifiedFilter"
+            class="mt-1 w-full rounded-xl bg-soft border border-line px-3 py-2 text-sm">
+            <option value="any">Any</option>
+            <option value="true">Verified</option>
+            <option value="false">Unverified</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="text-xs text-muted uppercase tracking-wide">Checkr</label>
+          <select id="checkrFilter"
+            class="mt-1 w-full rounded-xl bg-soft border border-line px-3 py-2 text-sm">
+            <option value="any">Any</option>
+            <option value="Approved">Approved</option>
+            <option value="Pending">Pending</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="text-xs text-muted uppercase tracking-wide">Sort</label>
+          <select id="sortSelect"
+            class="mt-1 w-full rounded-xl bg-soft border border-line px-3 py-2 text-sm">
+            <option value="created_at_desc">Newest</option>
+            <option value="created_at_asc">Oldest</option>
+            <option value="updated_at_desc">Recently Updated</option>
+            <option value="name_asc">Name A→Z</option>
+          </select>
+        </div>
+
+        <div class="flex items-end">
+          <button id="exportCsv"
+            class="w-full px-3 py-2 text-sm rounded-xl border border-line bg-white hover:bg-soft">
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Map -->
+      <div id="mapPanel"
+        class="rounded-2xl bg-panel border border-line p-4 shadow-card">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="text-sm text-muted">Map</div>
+          <div id="mapCount" class="text-xs text-muted ml-auto">0 pinned</div>
+          <button id="backfillGeoBtn"
+            class="px-3 py-1.5 text-xs rounded-lg border border-line bg-white hover:bg-soft">
+            Backfill Geo
+          </button>
+          <button id="fitBoundsBtn"
+            class="px-3 py-1.5 text-xs rounded-lg border border-line bg-white hover:bg-soft">
+            Fit Pins
+          </button>
+          <button id="liveBtn"
+            class="px-3 py-1.5 text-xs rounded-lg border border-line bg-white hover:bg-soft">
+            Live: Off
+          </button>
+        </div>
+        <div id="prosMap"
+          class="w-full h-[50vh] min-h-[380px] rounded-xl overflow-hidden"></div>
+      </div>
+    </section>
+
+    <!-- Cards -->
+    <main class="max-w-7xl mx-auto px-4 mt-6 mb-28">
+      <div id="grid"
+        class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+      <div class="flex justify-center mt-6">
+        <button id="loadMore"
+          class="hidden px-4 py-2 rounded-xl bg-panel border border-line hover:bg-soft shadow-card">
+          Load more
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Drawer / Details (unchanged markup, still styled by Tailwind + chip/glass) -->
+  <div id="drawer" class="fixed inset-0 z-[1000] hidden">
+    <div class="absolute inset-0 bg-black/60" data-close></div>
+    <div class="absolute right-0 top-0 h-full w-full max-w-2xl bg-panel border-l border-line shadow-card overflow-hidden flex flex-col">
+      <div class="px-4 sm:px-6 py-4 flex items-center gap-3 border-b border-line">
+        <button class="p-2 rounded-lg hover:bg-soft/60" data-close aria-label="Close">✕</button>
+        <div class="flex items-center gap-3">
+          <img id="dPic" class="h-12 w-12 rounded-xl object-cover border border-line" alt="profile" />
+          <div>
+            <div id="dName" class="font-semibold text-lg leading-tight">–</div>
+            <div id="dMeta" class="text-sm text-muted">–</div>
+          </div>
+        </div>
+        <a id="firestoreLink" target="_blank" class="ml-auto text-sm px-3 py-2 rounded-xl bg-brand/20 border border-brand/30 hover:bg-brand/30">Open in Firestore</a>
+      </div>
+
+      <div class="px-4 sm:px-6 py-3 flex gap-2 border-b border-line text-sm">
+        <button data-tab="profile" class="tab active px-3 py-2 rounded-xl bg-soft/70 border border-line">Profile</button>
+        <button data-tab="documents" class="tab px-3 py-2 rounded-xl border border-line hover:bg-soft/70">Documents</button>
+        <button data-tab="performance" class="tab px-3 py-2 rounded-xl border border-line hover:bg-soft/70">Performance</button>
+        <button data-tab="payouts" class="tab px-3 py-2 rounded-xl border border-line hover:bg-soft/70">Payouts</button>
+        <button data-tab="actions" class="tab px-3 py-2 rounded-xl border border-line hover:bg-soft/70">Actions</button>
+      </div>
+
+      <section id="tab-profile" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 scrollbar-thin">
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-soft/60 border border-line p-4">
+            <div class="text-sm text-muted">Contact</div>
+            <div class="mt-2 space-y-1 text-sm">
+              <div>Email: <a id="dEmail" class="underline" target="_blank"></a></div>
+              <div>Phone: <a id="dPhone" class="underline" target="_blank"></a></div>
+              <div>Company: <span id="dCompany">–</span></div>
+              <div>Address: <span id="dAddr">–</span></div>
+            </div>
+          </div>
+          <div class="rounded-2xl bg-soft/60 border border-line p-4">
+            <div class="text-sm text-muted">Status</div>
+            <div class="mt-2 grid grid-cols-2 gap-2 text-sm">
+              <div class="chip rounded-xl px-3 py-2">Verified: <span id="dVerified" class="font-semibold">–</span></div>
+              <div class="chip rounded-xl px-3 py-2">Checkr: <span id="dCheckr" class="font-semibold">–</span></div>
+              <div class="chip rounded-xl px-3 py-2">Profile Complete: <span id="dComplete" class="font-semibold">–</span></div>
+              <div class="chip rounded-xl px-3 py-2">Jobs Total: <span id="dJobs" class="font-semibold">0</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-soft/60 border border-line p-4">
+          <div class="text-sm text-muted">About</div>
+          <p id="dBio" class="mt-2 text-sm leading-relaxed"></p>
+          <div id="dSkills" class="mt-3 flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-soft/60 border border-line p-4">
+            <div class="text-sm text-muted">Timestamps</div>
+            <div class="mt-2 text-sm space-y-1">
+              <div>Account Created: <span id="dCreated">–</span></div>
+              <div>Updated: <span id="dUpdated">–</span></div>
+              <div>FCM Updated: <span id="dFcmUpdated">–</span></div>
+            </div>
+          </div>
+          <div class="rounded-2xl bg-soft/60 border border-line p-4">
+            <div class="text-sm text-muted">Legal</div>
+            <div class="mt-2 text-sm space-y-1">
+              <div>Terms Version: <span id="dTerms">–</span></div>
+              <div>Privacy Version: <span id="dPrivacy">–</span></div>
+              <div>SMS Consent: <span id="dSms" class="font-semibold">–</span></div>
+              <div>Agreed To Terms: <span id="dAgree" class="font-semibold">–</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-documents" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 scrollbar-thin">
+        <div class="rounded-2xl bg-soft/60 border border-line p-4">
+          <div class="text-sm text-muted mb-3">Licenses</div>
+          <div id="dLicenses" class="grid gap-3"></div>
+        </div>
+      </section>
+
+      <section id="tab-performance" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 scrollbar-thin">
+        <div class="rounded-2xl bg-soft/60 border border-line p-4">
+          <div class="text-sm text-muted">Overview</div>
+          <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div class="rounded-xl chip px-3 py-4"><div class="text-xs text-muted">Jobs</div><div id="mJobs" class="text-xl font-bold">0</div></div>
+            <div class="rounded-xl chip px-3 py-4"><div class="text-xs text-muted">Rating</div><div id="mRating" class="text-xl font-bold">–</div></div>
+            <div class="rounded-xl chip px-3 py-4"><div class="text-xs text-muted">Last 30d</div><div id="m30" class="text-xl font-bold">–</div></div>
+            <div class="rounded-xl chip px-3 py-4"><div class="text-xs text-muted">Cancellations</div><div id="mCancel" class="text-xl font-bold">–</div></div>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-soft/60 border border-line p-4">
+          <div class="text-sm text-muted mb-2">Recent Reviews</div>
+          <div id="dReviews" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <section id="tab-payouts" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 scrollbar-thin">
+        <div class="rounded-2xl bg-soft/60 border border-line p-4">
+          <div class="text-sm text-muted">Stripe</div>
+          <div class="mt-2 text-sm space-y-1">
+            <div>Account ID: <code id="dStripeId" class="text-muted"></code></div>
+            <div>Onboarding: <a id="dStripeLink" target="_blank" class="underline">Open link</a></div>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-soft/60 border border-line p-4">
+          <div class="text-sm text-muted mb-2">Queued Transfers</div>
+          <div id="dTransfers" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <section id="tab-actions" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 scrollbar-thin">
+        <div class="rounded-2xl bg-soft/60 border border-line p-4">
+          <div class="text-sm text-muted mb-3">Quick Actions</div>
+         <div class="grid sm:grid-cols-2 gap-3">
+  <button id="actCopyId" class="rounded-xl px-4 py-3 border border-line hover:bg-soft/70 text-left">Copy Doc ID</button>
+  <a id="actEmail" class="rounded-xl px-4 py-3 border border-line hover:bg-soft/70 text-left" target="_blank">Email Professional</a>
+  <button id="actNotify" class="rounded-xl px-4 py-3 border border-line hover:bg-soft/70 text-left">Send Push (FCM)</button>
+  <button id="actToggleVerify" class="rounded-xl px-4 py-3 border border-line hover:bg-soft/70 text-left">Toggle Verified</button>
+  <!-- ⭐ New button -->
+  <button id="actApproveCheckr" class="rounded-xl px-4 py-3 border border-line hover:bg-soft/70 text-left">
+    Mark Checkr Approved
+  </button>
+</div>
+
+          <p class="text-xs text-muted mt-3">Note: these actions run client‑side using your Firebase rules. For sensitive ops, prefer Cloud Functions with role checks.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+   <!-- Toast -->
+  <div id="toast"
+    class="fixed bottom-6 inset-x-0 flex justify-center pointer-events-none z-[60]"></div>
+
+  <!-- Firebase (modular) + page logic -->
+  <script type="module">
+    import { db, auth } from './widgets/firebase/firebaseInit.js';
+    import {
+      collection, getDocs, query, orderBy, limit, startAfter,
+      doc, updateDoc, GeoPoint, onSnapshot
+    } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+
+    // Shared header
+    if (window.AdminHeader) {
+      AdminHeader.init({
+        title: "Professionals",
+        subtitle: "Find, vet & support Handy People",
+        showBack: false,      // ✅ kill back row
+        breadcrumb: "",       // ✅ kill breadcrumb
+        activeHref: "professionals.html"
+      });
+    }
+
+    // Simple auth gate
+    auth.onAuthStateChanged(user => {
+      if (!user) {
+        alert('Please sign in.');
+        location.href = 'adminPortal.html';
+      }
+    });
+
+
+// --- Live tracking (single listener; no races) ---
+let liveOn = false;
+let liveUnsub = null;
+let firstLiveBatchFit = true;
+
+// Small debouncer so we don't refit too often
+const defer = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+const refreshClustersSoon = defer(() => clusterLayer.refreshClusters(), 150);
+
+// Build a nice online/offline SVG marker
+function markerIcon({ online = true } = {}) {
+  const color = online ? '#22c55e' : '#93a4c7';  // online green vs muted
+  const svg = `
+    <svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="hpShadow" x="0" y="0" width="28" height="28">
+          <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="rgba(0,0,0,.35)"/>
+        </filter>
+      </defs>
+
+      <!-- soft ring background -->
+      <circle cx="14" cy="14" r="10" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.15)"/>
+
+      <!-- animated ripple (stroke only, very transparent) -->
+      <g filter="url(#hpShadow)">
+        <circle class="hp-wave" cx="14" cy="14" r="8"
+          fill="none" stroke="${color}" stroke-width="3" opacity="0.35"></circle>
+
+        <!-- solid core, no pulsing -->
+        <circle cx="14" cy="14" r="6" fill="${color}"></circle>
+      </g>
+    </svg>
+  `;
+
+  return L.divIcon({
+    className: 'hp-pro-icon',
+    html: svg,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    popupAnchor: [0, -12],
+  });
+}
+
+// Always update exactly ONE field on a professional document
+async function updateProField(proId, fieldPath, value) {
+  const payload = {};
+  payload[fieldPath] = value; // dynamic key: "verified", "checkrStatus", "location", etc.
+  await updateDoc(doc(db, 'professionals', proId), payload);
+}
+
+function lastSeenText(ts) {
+  if (!ts) return '—';
+  const ms = (ts.seconds ? ts.seconds * 1000 : ts);
+  const mins = Math.max(0, Math.round((Date.now() - ms) / 60000));
+  return mins === 0 ? 'just now' : `${mins} min ago`;
+}
+
+
+
+async function startLive() {
+  if (liveOn) return;
+  liveOn = true;
+  document.getElementById('liveBtn').textContent = 'Live: On';
+
+  const mod = window.__fs10 || (window.__fs10 = await import('https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js'));
+  const { collection, onSnapshot } = mod;
+
+  const base = collection(db, 'professionals');
+
+  // Single listener; filter online client-side to avoid OR-query races
+  // Single listener; filter online client-side
+liveUnsub = onSnapshot(base, (snap) => {
+  snap.docChanges().forEach((ch) => {
+  const p = { id: ch.doc.id, ...ch.doc.data() };
+  const isOnline = !!(p.online || p.onDuty || p.isOnDuty);
+
+  if (ch.type === 'removed') {
+    onlineIds.delete(p.id);
+    removeOnlineOverlay(p.id);
+    const base = markerById.get(p.id);
+    if (base) { try { clusterLayer.removeLayer(base); } catch {} markerById.delete(p.id); refreshClustersSoon(); }
+    return;
+  }
+
+  if (isOnline) {
+    // Show live circle + remove fat pin
+    onlineIds.add(p.id);
+    upsertOnlineOverlay(p);
+    const base = markerById.get(p.id);
+    if (base) { try { clusterLayer.removeLayer(base); } catch {} markerById.delete(p.id); refreshClustersSoon(); }
+  } else {
+    // Hide live circle + restore fat pin if it matches current filters
+    onlineIds.delete(p.id);
+    removeOnlineOverlay(p.id);
+
+    // Re-add base marker only if it would be visible under current filters
+    const term = searchInput.value.trim().toLowerCase();
+    const vf = verifiedFilter.value;
+    const cf = checkrFilter.value;
+    let ok = true;
+    if (vf !== 'any') ok = ok && String(!!p.verified) === vf;
+    if (cf !== 'any') ok = ok && (p.checkrStatus || 'Pending') === cf;
+    if (term) {
+      const hay = [p.firstName, p.lastName, p.companyName, p.email, p.phoneNumber, p.city, p.state].join(' ').toLowerCase();
+      ok = ok && hay.includes(term);
+    }
+    if (ok) addBaseMarker(p);
+  }
+});
+
+if (firstLiveBatchFit && !userMoved) {
+  firstLiveBatchFit = false;
+  fitPins();
+}
+}, (err) => {
+  toast('Live tracking failed: ' + err.message);
+  stopLive();
+});
+}
+
+function stopLive() {
+  if (liveUnsub) {
+    try { liveUnsub(); } catch {}
+    liveUnsub = null;
+  }
+  liveOn = false;
+  firstLiveBatchFit = true;
+  document.getElementById('liveBtn').textContent = 'Live: Off';
+}
+
+// Wire the button
+document.getElementById('liveBtn')?.addEventListener('click', () => {
+  if (liveOn) stopLive(); else startLive();
+});
+
+
+
+  // --- Map state (must be before render/card use) ---
+  let map, clusterLayer;
+  let userMoved = false;                 // 👈 track whether user touched the map
+  const markerById = new Map();          // id -> Leaflet marker
+  const cardById   = new Map();          // id -> card DOM
+  const onlineIds = new Set();
+  
+
+  // Overlay for online pros (pulsing circles)
+let liveLayer;                 // L.layerGroup()
+const liveById = new Map();    // id -> Leaflet marker (overlay)
+
+
+
+  function initMap() {
+  if (map) return;
+
+  map = L.map('prosMap', {
+    zoomControl: true,
+    scrollWheelZoom: true,
+    attributionControl: true,
+  }).setView([34.05, -118.25], 9);
+
+  L.tileLayer(
+    'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    { maxZoom: 20, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' }
+  ).addTo(map);
+
+  clusterLayer = L.markerClusterGroup({
+    showCoverageOnHover: false,
+    spiderfyOnEveryZoom: false,
+    removeOutsideVisibleBounds: true,
+  });
+  map.addLayer(clusterLayer);
+  liveLayer = L.layerGroup();
+map.addLayer(liveLayer);
+
+  map.on('dragstart zoomstart movestart', () => { userMoved = true; });
+
+// One global delegation for any Leaflet popup's "Open Profile" button
+// Works for both base (fat) pins and online overlay dots.
+if (!window.__hpPopupDelegated) {
+  window.__hpPopupDelegated = true;
+
+  const attachOpenProfile = (e) => {
+  const root = e?.popup?.getElement?.() || e?.popup?._container || null;
+  if (!root) return;
+
+  const btn = root.querySelector('.hp-open-profile');
+  if (!btn) {
+    console.warn('❌ popupopen: no .hp-open-profile found');
+    return;
+  }
+
+  const id = btn.getAttribute('data-pro');
+  console.log('🧷 popupopen for pro id:', id);
+
+  // ensure a clean button
+  btn.replaceWith(btn.cloneNode(true));
+  const freshBtn = root.querySelector('.hp-open-profile');
+
+  freshBtn.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+
+    console.log('🟢 Open Profile clicked:', id);
+
+    // Try from grid list first
+    let p = (Array.isArray(items) ? items.find(x => x.id === id) : null);
+    // Fallback to online marker storage
+    if (!p && liveById && liveById.has(id)) {
+      p = liveById.get(id)?.__pro;
+      if (!p) console.warn('⚠️ liveById had marker but no __pro for id:', id);
+    }
+
+    if (p) {
+      console.log('📂 Opening drawer for:', p);
+      openDrawer(p);
+    } else {
+      console.warn('⚠️ No pro object found for id:', id);
+    }
+  }, { once: true });
+};
+
+
+  setTimeout(() => { map && map.on('popupopen', attachOpenProfile); }, 0);
+}
+
+
+  // 🔧 make sure the map knows its (now wide) size
+  setTimeout(() => map.invalidateSize(), 0);
+  const el = document.getElementById('prosMap');
+  if (el && 'ResizeObserver' in window) {
+    new ResizeObserver(() => map.invalidateSize()).observe(el);
+  }
+
+  document.getElementById('fitBoundsBtn').addEventListener('click', fitPins);
+}
+
+// ✅ Global delegation for Open Profile buttons (works for online & offline pins)
+if (!window.__hpPopupDocDelegated) {
+  window.__hpPopupDocDelegated = true;
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.leaflet-popup .hp-open-profile');
+    if (!btn) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    const id = btn.getAttribute('data-pro');
+    console.log('🟢 [delegated] Open Profile clicked:', id);
+
+    let p = (Array.isArray(items) ? items.find(x => x.id === id) : null);
+    if (!p && window.liveById && liveById.has(id)) p = liveById.get(id)?.__pro;
+
+    if (p) {
+      console.log('📂 [delegated] Found pro:', p);
+      openDrawer(p);
+    } else {
+      console.warn('⚠️ [delegated] No pro found for id:', id);
+    }
+  });
+}
+
+
+function highlightCard(pId) {
+  const card = cardById.get(pId);
+  if (!card) return;
+
+  // just pulse highlight
+  card.classList.add('marker-focus');
+  setTimeout(() => card.classList.remove('marker-focus'), 1200);
+}
+
+
+
+function addBaseMarker(p) {
+  const ll = getLatLngFromPro(p);
+  if (!ll) return;
+  if (markerById.has(p.id)) return;
+
+  const m = L.marker(ll, {
+    title: `${(p.firstName || '') + ' ' + (p.lastName || '')}`.trim()
+  });
+
+  m.bindPopup(`
+    <div style="min-width:180px;">
+      <div style="font-weight:600;">${(p.firstName||'') + ' ' + (p.lastName||'')}</div>
+      <div style="font-size:12px;color:#93a4c7;">${p.companyName || '—'}</div>
+      <div style="font-size:12px;color:#93a4c7;margin-top:4px;">${p.city || '—'}, ${p.state || ''}</div>
+      <div style="font-size:12px;color:#93a4c7;margin-top:4px;">
+        Last seen: <span>${lastSeenText(p.locationUpdatedAt || p.updatedAt)}</span>
+      </div>
+      <button class="hp-open-profile" data-pro="${p.id}" style="
+        margin-top:8px;padding:6px 10px;border:1px solid #1e2a42;border-radius:10px;
+        background:#0f172a;color:#E7EFFF;cursor:pointer;">Open Profile</button>
+    </div>
+  `);
+
+ // Optional card pulse (no scroll)
+m.on('popupopen', () => {
+  const card = cardById.get(p.id);
+  if (card) {
+    card.classList.add('marker-focus');
+    setTimeout(() => card.classList.remove('marker-focus'), 1200);
+  }
+});
+
+
+  clusterLayer.addLayer(m);
+  markerById.set(p.id, m);
+}
+
+
+function upsertOnlineOverlay(p) {
+  const ll = getLatLngFromPro(p);
+  if (!ll) return;
+
+  let m = liveById.get(p.id);
+  if (!m) {
+    m = L.marker(ll, {
+  icon: markerIcon({ online: true }),
+  interactive: true,
+  zIndexOffset: 1000,
+  riseOnHover: true
+});
+
+// 👇 add this so we can fetch the pro from the marker later
+m.__pro = p;
+
+    // Same popup content as fat pins
+    m.bindPopup(`
+  <div style="min-width:180px;">
+    <div style="font-weight:600;">${(p.firstName||'') + ' ' + (p.lastName||'')}</div>
+    <div style="font-size:12px;color:#93a4c7;">${p.companyName || '—'}</div>
+    <div style="font-size:12px;color:#93a4c7;margin-top:4px;">${p.city || '—'}, ${p.state || ''}</div>
+    <div style="font-size:12px;color:#93a4c7;margin-top:4px;">
+      Last seen: <span>${lastSeenText(p.locationUpdatedAt || p.updatedAt)}</span>
+    </div>
+    <button class="hp-open-profile" data-pro="${p.id}" style="
+      margin-top:8px;padding:6px 10px;border:1px solid #1e2a42;border-radius:10px;
+      background:#0f172a;color:#E7EFFF;cursor:pointer;">Open Profile</button>
+  </div>
+`);
+
+
+
+    // Open drawer & pulse card on popup open
+m.on('popupopen', (e) => {
+  const root = e?.popup?.getElement?.() || null;
+  if (!root) return;
+
+  const btn = root.querySelector('.hp-open-profile');
+  if (btn) {
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openDrawer(p);  // 👈 opens the profile
+    }, { once: true }); // avoid duplicate bindings
+  }
+
+  // Just pulse the card, no scrolling
+  const card = cardById.get(p.id);
+  if (card) {
+    card.classList.add('marker-focus');
+    setTimeout(() => card.classList.remove('marker-focus'), 1200);
+  }
+});
+
+
+
+    // Also allow click on the dot itself to pop the popup
+    m.on('click', () => {
+      m.openPopup();
+      map && map.setView(m.getLatLng(), Math.max(map.getZoom(), 10), { animate: true });
+    });
+
+    liveLayer.addLayer(m);
+    liveById.set(p.id, m);
+  } else {
+    try { m.setLatLng(ll); } catch {}
+  }
+}
+
+
+function removeOnlineOverlay(id) {
+  const m = liveById.get(id);
+  if (!m) return;
+  try { liveLayer.removeLayer(m); } catch {}
+  liveById.delete(id);
+}
+
+
+function sizeMapToContainer() {
+  const container = document.querySelector('section.max-w-7xl');
+  const mapEl = document.getElementById('prosMap');
+  if (!container || !mapEl) return;
+
+  mapEl.style.width = container.clientWidth + 'px';
+
+  // ✅ was #mapCard before – use #mapPanel or drop it entirely
+  const panel = document.getElementById('mapPanel');
+  if (panel) panel.style.width = container.clientWidth + 'px';
+
+  if (map) map.invalidateSize();
+}
+
+
+window.addEventListener('load', sizeMapToContainer);
+window.addEventListener('resize', sizeMapToContainer);
+setTimeout(sizeMapToContainer, 0); // once more after layout
+
+
+// make Leaflet recalc when layout settles or window resizes
+window.addEventListener('load', () => map && map.invalidateSize());
+window.addEventListener('resize', () => map && map.invalidateSize());
+
+// quick sanity log (open devtools > Console once)
+setTimeout(() => {
+  const w = getComputedStyle(document.getElementById('prosMap')).width;
+  console.log('prosMap width:', w);
+}, 50);
+
+
+
+
+
+  // --- replace this whole function ---
+function getLatLngFromPro(p) {
+  const num = v => typeof v === 'number' ? v : (typeof v === 'string' ? parseFloat(v) : NaN);
+  const ok  = (a,b) => Number.isFinite(a) && Number.isFinite(b);
+
+  // A. Firestore GeoPoint (live object)
+  if (p.location && typeof p.location === 'object') {
+    const A = num(p.location.latitude), B = num(p.location.longitude);
+    if (ok(A,B)) return [A,B];
+    const C = num(p.location._lat), D = num(p.location._long);
+    if (ok(C,D)) return [C,D];
+    const E = num(p.location.lat), F = num(p.location.lng);
+    if (ok(E,F)) return [E,F];
+    const G = num(p.location.latitude), H = num(p.location.long);
+    if (ok(G,H)) return [G,H];
+  }
+
+  // B. Common alternates
+  const shapes = [
+    [p.lat, p.lng],
+    [p.latitude, p.longitude],
+    [p.lat, p.lon],
+    [p.coords?.lat, p.coords?.lng],
+    [p.coords?.latitude, p.coords?.longitude],
+    [p.geo?.lat, p.geo?.lng],
+    [p.address?.geo?.lat, p.address?.geo?.lng],
+    [p.address?.location?.lat, p.address?.location?.lng],
+  ];
+  for (const [a,b] of shapes) {
+    const A = num(a), B = num(b);
+    if (ok(A,B)) return [A,B];
+  }
+
+  return null;
+}
+
+
+  function clearMarkers(){
+    clusterLayer.clearLayers();
+    markerById.clear();
+  }
+
+  function renderMarkers(filtered) {
+  initMap();
+  clearMarkers(); // clears clusterLayer + markerById (not the live overlay)
+
+  // Debug: who lacks coords?
+  const missing = filtered
+    .filter(p => !getLatLngFromPro(p))
+    .map(p => ({
+      id: p.id, location: p.location, lat: p.lat, lng: p.lng,
+      street: p.street, city: p.city, state: p.state, zip: p.zip
+    }));
+  console.groupCollapsed(`🧭 Pros missing coords: ${missing.length}`);
+  console.table(missing);
+  console.groupEnd();
+
+  let pinned = 0;
+
+  for (const p of filtered) {
+    const ll = getLatLngFromPro(p);
+    if (!ll) continue;
+
+    // online if any flag is true OR we already know from live snapshot
+    const isOnline = !!(p.online || p.onDuty || p.isOnDuty || (typeof onlineIds !== 'undefined' && onlineIds.has(p.id)));
+
+    // ONLINE → no fat pin; show/refresh overlay dot (if live is currently on)
+    if (isOnline) {
+      if (typeof liveOn !== 'undefined' && liveOn && typeof upsertOnlineOverlay === 'function') {
+        upsertOnlineOverlay(p);
+      }
+      continue;
+    }
+
+    // OFFLINE → render normal fat pin (clustered)
+    const m = L.marker(ll, {
+      title: `${(p.firstName || '') + ' ' + (p.lastName || '')}`.trim()
+    });
+
+    // Use class + data attr so we can safely bind inside popupopen
+    m.bindPopup(`
+  <div style="min-width:180px;">
+    <div style="font-weight:600;">${(p.firstName||'') + ' ' + (p.lastName||'')}</div>
+    <div style="font-size:12px;color:#93a4c7;">${p.companyName || '—'}</div>
+    <div style="font-size:12px;color:#93a4c7;margin-top:4px;">${p.city || '—'}, ${p.state || ''}</div>
+    <div style="font-size:12px;color:#93a4c7;margin-top:4px;">
+      Last seen: <span>${lastSeenText(p.locationUpdatedAt || p.updatedAt)}</span>
+    </div>
+    <button class="hp-open-profile" data-pro="${p.id}" style="
+      margin-top:8px;padding:6px 10px;border:1px solid #1e2a42;border-radius:10px;
+      background:#0f172a;color:#E7EFFF;cursor:pointer;">Open Profile</button>
+  </div>
+`);
+
+
+    m.on('popupopen', (e) => {
+  const root = e?.popup?.getElement?.();
+  if (root) {
+    const btn = root.querySelector('.hp-open-profile');
+    if (btn) {
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openDrawer(p);
+      }, { once: true });
+    }
+  }
+
+  // Pulse the card only, no scroll
+  const card = cardById.get(p.id);
+  if (card) {
+    card.classList.add('marker-focus');
+    setTimeout(() => card.classList.remove('marker-focus'), 1200);
+  }
+});
+
+    clusterLayer.addLayer(m);
+    markerById.set(p.id, m);
+    pinned++;
+  }
+
+  // UI count
+  const mapCountEl = document.getElementById('mapCount');
+  if (mapCountEl) mapCountEl.textContent = `${pinned} pinned`;
+
+  // Auto-fit to visible base pins once (unless user moved map)
+  if (pinned > 0 && !userMoved) {
+    const layers = clusterLayer.getLayers();
+    const bounds = L.latLngBounds(layers.map(l => l.getLatLng()));
+    map.fitBounds(bounds, { padding: [30, 30] });
+  }
+}
+
+
+  function fitPins(){
+    const group = clusterLayer.getLayers();
+    if (!group.length) return;
+    const bounds = L.latLngBounds(group.map(l => l.getLatLng()));
+    map.fitBounds(bounds, { padding: [30, 30] });
+  }
+
+  // --- State ---
+  let page = { cursor: null, atEnd: false };
+  let items = [];
+
+  // --- Elements ---
+  const grid = document.getElementById('grid');
+  const loadMoreBtn = document.getElementById('loadMore');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const totalCount = document.getElementById('totalCount');
+  const searchInput = document.getElementById('searchInput');
+  const clearSearch = document.getElementById('clearSearch');
+  const verifiedFilter = document.getElementById('verifiedFilter');
+  const checkrFilter = document.getElementById('checkrFilter');
+  const sortSelect = document.getElementById('sortSelect');
+  const exportCsv = document.getElementById('exportCsv');
+
+  // Drawer refs
+  const drawer = document.getElementById('drawer');
+  const tabs = [...document.querySelectorAll('.tab')];
+
+  // --- Utils ---
+  const fmtDate = (ts) => {
+    if (!ts) return '—';
+    try { return new Date(ts.seconds ? ts.seconds * 1000 : ts).toLocaleString(); } catch { return '—'; }
+  };
+  const toast = (msg) => {
+    const el = document.createElement('div');
+    el.className = 'pointer-events-auto bg-panel/95 border border-line rounded-xl shadow-card px-4 py-2 text-sm';
+    el.textContent = msg;
+    document.getElementById('toast').appendChild(el);
+    setTimeout(() => el.remove(), 2400);
+  };
+
+  // --- Fetch page ---
+  async function fetchPage(reset=false) {
+    if (reset) { page = { cursor: null, atEnd: false }; items = []; grid.innerHTML = ''; }
+    if (page.atEnd) return;
+
+    const base = collection(db, 'professionals');
+    const sort = sortSelect.value;
+    let q;
+    if (sort === 'created_at_asc') q = query(base, orderBy('created_at', 'asc'), limit(24));
+    else if (sort === 'updated_at_desc') q = query(base, orderBy('updatedAt', 'desc'), limit(24));
+    else if (sort === 'name_asc') q = query(base, orderBy('firstName', 'asc'), limit(24));
+    else q = query(base, orderBy('created_at', 'desc'), limit(24));
+
+    if (page.cursor) q = query(q, startAfter(page.cursor));
+    const snap = await getDocs(q);
+    const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    items.push(...docs);
+    if (snap.docs.length) page.cursor = snap.docs[snap.docs.length - 1];
+    if (snap.docs.length < 24) page.atEnd = true;
+    render();
+    loadMoreBtn.classList.toggle('hidden', page.atEnd);
+  }
+
+  // --- Render grid ---
+  function render() {
+    const term = searchInput.value.trim().toLowerCase();
+    const vf = verifiedFilter.value;
+    const cf = checkrFilter.value;
+
+    const filtered = items.filter(p => {
+      let ok = true;
+      if (vf !== 'any') ok = ok && String(!!p.verified) === vf;
+      if (cf !== 'any') ok = ok && (p.checkrStatus || 'Pending') === cf;
+      if (term) {
+        const hay = [p.firstName, p.lastName, p.companyName, p.email, p.phoneNumber, p.city, p.state].join(' ').toLowerCase();
+        ok = ok && hay.includes(term);
+      }
+      return ok;
+    });
+
+    totalCount.textContent = `${filtered.length} found`;
+
+    grid.innerHTML = '';
+    cardById.clear();
+    for (const p of filtered) {
+      const c = card(p);
+      grid.appendChild(c);
+      cardById.set(p.id, c);
+    }
+
+    // 🔗 update map pins to match filters
+    renderMarkers(filtered);
+  }
+
+  // --- Card ---
+  function card(p) {
+    const el = document.createElement('button');
+    el.className = 'text-left rounded-2xl bg-panel border border-line hover:border-brand/40 hover:-translate-y-[1px] transition shadow-card overflow-hidden';
+    el.innerHTML = `
+      <div class="p-4 flex items-start gap-3">
+        <img src="${p.profilePic || 'https://api.dicebear.com/7.x/identicon/svg?seed=' + (p.firstName||'pro')}" class="h-14 w-14 rounded-xl object-cover border border-line" alt="pic"/>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <div class="font-semibold truncate">${p.firstName || ''} ${p.lastName || ''}</div>
+            ${p.verified ? '<span class="text-xs rounded-lg px-2 py-0.5 bg-ok/20 border border-ok/30">Verified</span>' : ''}
+            ${p.checkrStatus ? `<span class="text-xs rounded-lg px-2 py-0.5 bg-soft/60 border border-line">${p.checkrStatus}</span>` : ''}
+          </div>
+          <div class="text-sm text-muted truncate">${p.companyName || '—'}</div>
+          <div class="text-xs text-muted mt-1">${p.city || '—'}, ${p.state || ''}</div>
+        </div>
+        <div class="ml-auto text-right text-sm">
+          <div class="text-muted">Jobs</div>
+          <div class="font-bold">${p.jobTotal ?? 0}</div>
+        </div>
+      </div>`;
+
+    el.addEventListener('click', () => {
+      const m = markerById.get(p.id);
+      if (m && map) {
+        map.setView(m.getLatLng(), Math.max(map.getZoom(), 10), { animate: true });
+        m.openPopup();
+      }
+      openDrawer(p);
+    });
+
+    return el;
+  }
+
+  // --- Drawer ---
+  let current;
+  function openDrawer(p) {
+    current = p;
+    drawer.classList.remove('hidden');
+
+    document.getElementById('dPic').src = p.profilePic || 'https://api.dicebear.com/7.x/identicon/svg?seed=' + (p.firstName||'pro');
+    document.getElementById('dName').textContent = `${p.firstName||''} ${p.lastName||''}`.trim() || 'Professional';
+    document.getElementById('dMeta').textContent = `${p.companyName||'—'} • ${p.city||'—'}, ${p.state||''}`;
+    document.getElementById('firestoreLink').href = `https://console.firebase.google.com/project/${'hp24app1'}/firestore/data/~2Fprofessionals~2F${p.id}`;
+
+    const mailto = `mailto:${encodeURIComponent(p.email||'')}`;
+    document.getElementById('dEmail').textContent = p.email || '—';
+    document.getElementById('dEmail').href = mailto;
+    const tel = `tel:${(p.phoneNumber||'').replace(/[^+\d]/g,'')}`;
+    document.getElementById('dPhone').textContent = p.phoneNumber || '—';
+    document.getElementById('dPhone').href = tel;
+    document.getElementById('dCompany').textContent = p.companyName || '—';
+    document.getElementById('dAddr').textContent = `${p.street||''}, ${p.city||''}, ${p.state||''} ${p.zip||''}`;
+    document.getElementById('dVerified').textContent = p.verified ? 'Yes' : 'No';
+    document.getElementById('dCheckr').textContent = p.checkrStatus || '—';
+    document.getElementById('dComplete').textContent = p.profileComplete ? 'Yes' : 'No';
+    document.getElementById('dJobs').textContent = p.jobTotal ?? 0;
+    document.getElementById('dBio').textContent = p.bio || '—';
+    const skills = (p.skills || []).map(s => `<span class="chip rounded-xl px-2.5 py-1 text-xs">${s}</span>`).join('');
+    document.getElementById('dSkills').innerHTML = skills || '<span class="text-sm text-muted">No skills listed.</span>';
+
+    document.getElementById('dCreated').textContent = fmtDate(p.accountCreated || p.created_at);
+    document.getElementById('dUpdated').textContent = fmtDate(p.updatedAt);
+    document.getElementById('dFcmUpdated').textContent = fmtDate(p.fcmUpdatedAt);
+    document.getElementById('dTerms').textContent = p.termsVersion || '—';
+    document.getElementById('dPrivacy').textContent = p.privacyVersion || '—';
+    document.getElementById('dSms').textContent = p.SmsConsent ? 'Yes' : 'No';
+    document.getElementById('dAgree').textContent = p.agreedToTerms ? 'Yes' : 'No';
+
+    // Documents
+    const licWrap = document.getElementById('dLicenses');
+    licWrap.innerHTML = '';
+    const licenses = Array.isArray(p.licenses) ? p.licenses : [];
+    if (!licenses.length) {
+      licWrap.innerHTML = '<div class="text-sm text-muted">No licenses on file.</div>';
+    } else {
+      for (const lic of licenses) {
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-5 gap-2 items-center rounded-xl chip px-3 py-3 text-sm';
+        row.innerHTML = `
+          <div class="col-span-2 truncate">#${lic.number || '—'}</div>
+          <div class="">Exp: ${lic.expiration || '—'}</div>
+          <div class="truncate">${lic.type || '—'}</div>
+          <div class="text-right">
+            ${lic.pdfUrl ? `<a class="underline" target="_blank" href="${lic.pdfUrl}">PDF</a>` : '<span class="text-muted">No file</span>'}
+          </div>`;
+        licWrap.appendChild(row);
+      }
+    }
+
+    // Performance (placeholder)
+    document.getElementById('mJobs').textContent = p.jobTotal ?? 0;
+    document.getElementById('mRating').textContent = p.avgRating ?? '—';
+    document.getElementById('m30').textContent = p.jobs30d ?? '—';
+    document.getElementById('mCancel').textContent = p.cancels ?? '—';
+    document.getElementById('dReviews').innerHTML = '<div class="text-sm text-muted">Wire this to /professionals/{id}/reviews if available.</div>';
+
+    // Payouts
+    document.getElementById('dStripeId').textContent = p.stripeAccountId || '—';
+    const link = p.stripeOnboardingLink || '#';
+    const a = document.getElementById('dStripeLink');
+    a.textContent = link === '#' ? '—' : 'Open link';
+    a.href = link;
+    document.getElementById('dTransfers').innerHTML = '<div class="text-sm text-muted">Display queued transfers from subcollection when needed.</div>';
+
+    // Actions
+    document.getElementById('actCopyId').onclick = () => { navigator.clipboard.writeText(p.id); toast('Doc ID copied'); };
+    document.getElementById('actEmail').href = `mailto:${encodeURIComponent(p.email||'')}`;
+    document.getElementById('actNotify').onclick = () => toast('Implement FCM send via callable function.');
+    document.getElementById('actToggleVerify').onclick = async () => {
+      try {
+        await updateDoc(doc(db, 'professionals', p.id), { verified: !p.verified });
+        p.verified = !p.verified;
+        render();
+        openDrawer(p);
+        toast('Verified toggled');
+      } catch(e){
+        toast('Update failed: ' + e.message);
+      }
+    };
+
+        // New: Mark Checkr Approved
+    const approveBtn = document.getElementById('actApproveCheckr');
+
+    // If already approved, make the button look disabled
+    const isApproved = p.checkrStatus === 'Approved';
+    approveBtn.disabled = isApproved;
+    approveBtn.textContent = isApproved ? 'Checkr Approved' : 'Mark Checkr Approved';
+    approveBtn.classList.toggle('opacity-50', isApproved);
+    approveBtn.classList.toggle('cursor-not-allowed', isApproved);
+
+    approveBtn.onclick = async () => {
+      if (approveBtn.disabled) return;
+
+      try {
+        await updateDoc(doc(db, 'professionals', p.id), { checkrStatus: 'Approved' });
+
+        // update local object so UI refresh matches Firestore
+        p.checkrStatus = 'Approved';
+
+        // re-render grid + drawer so chips + cards update
+        render();
+        openDrawer(p);
+        toast('Checkr marked as Approved');
+      } catch (e) {
+        toast('Update failed: ' + e.message);
+      }
+    };
+
+
+    switchTab('profile');
+  }
+
+  function closeDrawer(){ drawer.classList.add('hidden'); }
+  drawer.addEventListener('click', (e) => { if (e.target.hasAttribute('data-close')) closeDrawer(); });
+
+  function switchTab(name){
+    tabs.forEach(t => { t.classList.toggle('active', t.dataset.tab===name); t.classList.toggle('bg-soft/70', t.dataset.tab===name); });
+    ['profile','documents','performance','payouts','actions'].forEach(id => {
+      document.getElementById('tab-'+id).classList.toggle('hidden', id!==name);
+    });
+  }
+  tabs.forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+  // --- Events ---
+  refreshBtn.addEventListener('click', () => fetchPage(true));
+  loadMoreBtn.addEventListener('click', () => fetchPage(false));
+  for (const el of [searchInput, verifiedFilter, checkrFilter, sortSelect]) el.addEventListener('input', () => render());
+  clearSearch.addEventListener('click', () => { searchInput.value=''; render(); });
+
+  exportCsv.addEventListener('click', () => {
+    if (!items.length) return toast('Nothing to export');
+    const cols = ['id','firstName','lastName','email','phoneNumber','companyName','city','state','zip','verified','checkrStatus','jobTotal','accountCreated'];
+    const rows = [cols.join(',')];
+    for (const p of items) {
+      const r = cols.map(k => JSON.stringify((p[k]??'')).replaceAll('\n',' '));
+      rows.push(r.join(','));
+    }
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'professionals.csv'; a.click(); URL.revokeObjectURL(url);
+  });
+
+  // --- Geocoder Backfill (Nominatim) ---
+  const backfillBtn = document.getElementById('backfillGeoBtn');
+  if (backfillBtn) backfillBtn.addEventListener('click', backfillMissingCoords);
+
+  async function backfillMissingCoords() {
+  // Which docs qualify for geocoding right now?
+  const targets = items.filter(p => {
+    const hasCoords = !!getLatLngFromPro(p);
+    const hasAddress = !!(p.street || p.city || p.state || p.zip);
+    return !hasCoords && hasAddress;
+  });
+
+  console.group(`🔎 Backfill targets (${targets.length})`);
+  console.table(targets.map(p => ({ id: p.id, street: p.street, city: p.city, state: p.state, zip: p.zip })));
+  console.groupEnd();
+
+  if (!targets.length) { toast('No professionals need geocoding.'); return; }
+  toast(`Geocoding ${targets.length} professional(s)…`);
+
+  let success = 0, fail = 0;
+
+  for (const p of targets) {
+    const q = [p.street||'', p.city||'', p.state||'', p.zip||'', 'USA'].filter(Boolean).join(', ');
+    try {
+      // Be polite to Nominatim (>=1 req/sec)
+      await wait(1500);
+
+      const url = new URL('https://nominatim.openstreetmap.org/search');
+      url.searchParams.set('q', q);
+      url.searchParams.set('format', 'json');
+      url.searchParams.set('limit', '1');
+      url.searchParams.set('addressdetails', '0');
+
+      console.log(`🌐 Geocoding [${p.id}] →`, q, url.toString());
+
+      const res = await fetch(url.toString(), {
+        headers: {
+          'Accept': 'application/json',
+          // 'User-Agent': 'HandyPeopleAdmin/1.0 (admin@yourdomain.com)' // optional but recommended
+        }
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      if (!Array.isArray(data) || !data.length) throw new Error('No results');
+
+      const lat = parseFloat(data[0].lat);
+      const lon = parseFloat(data[0].lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error('Bad coords');
+
+      // Write GeoPoint to the doc
+      await updateDoc(doc(db, 'professionals', p.id), { location: new GeoPoint(lat, lon) });
+      // Update local cache so UI updates immediately
+      p.location = new GeoPoint(lat, lon);
+
+      console.log(`✅ Updated ${p.id} → ${lat}, ${lon}`);
+      success++;
+    } catch (e) {
+      console.warn(`❌ Geocode failed for ${p.id}:`, e);
+      fail++;
+    }
+  }
+
+  render(); // re-pin with the new coords
+  if (success) fitPins();
+
+  toast(`Backfill done: ${success} updated, ${fail} failed.`);
+}
+
+
+  function wait(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+  // --- Kickoff (keep last) ---
+  initMap();                         // SoCal default first
+  fetchPage(true).catch(e => toast('Load failed: ' + e.message));
+</script>
+</body>
+</html>

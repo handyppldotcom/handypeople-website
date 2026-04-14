@@ -1,0 +1,104 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>About Handy People LLC</title>
+
+  <!-- Favicon & Fonts -->
+  <link rel="icon" type="image/png" href="images/HPICON.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet" />
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"/>
+  <link rel="stylesheet" href="styles/header.css" />
+  <link rel="stylesheet" href="styles/footer.css" />
+  <link rel="stylesheet" href="styles/about.css" />
+
+  <!-- Firebase init (matches the rest of the site) -->
+  <script type="module" src="./widgets/firebase/firebaseInit.js"></script>
+
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+</head>
+<body>
+
+  <!-- Header loaded by JavaScript -->
+  <div id="header-container"></div>
+
+  <!-- About Section -->
+  <section class="about-section">
+    <div class="container">
+      <h1>About Handy People LLC</h1>
+      <p class="intro-text">
+        Handy People LLC is not your average handyman business &mdash; we are a full‑scale <strong>platform</strong> that connects homeowners, renters, and businesses with trusted local professionals ready to handle a wide range of services &mdash; from home repairs and furniture assembly to event setups and more.
+      </p>
+
+      <div class="about-columns">
+        <div class="about-image">
+          <!-- Prefer renaming the file to avoid spaces -->
+          <img src="images/our-story.jpg" alt="Handy People team at work" />
+        </div>
+        <div class="about-details">
+          <h2>What We Do</h2>
+          <p>
+            Our platform streamlines the process of finding skilled professionals. Whether you're a homeowner needing help with repairs or a pro looking for steady work, Handy People LLC is your bridge to opportunity and convenience.
+          </p>
+
+          <h2>For Clients</h2>
+          <ul>
+            <li>Request services in minutes</li>
+            <li>Get matched with vetted professionals</li>
+            <li>Receive estimates, confirm jobs, and track progress from your account</li>
+          </ul>
+
+          <h2>For Professionals</h2>
+          <ul>
+            <li>Gain access to job opportunities based on your skills</li>
+            <li>Build your reputation with verified reviews</li>
+            <li>Manage your schedule and earnings from one place</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="platform-values">
+        <h2>Our Mission &amp; Values</h2>
+        <div class="value-cards">
+          <div class="value-card">
+            <h3>Empowerment</h3>
+            <p>We empower professionals by providing tools to grow their business while offering clients reliable, on‑demand help.</p>
+          </div>
+          <div class="value-card">
+            <h3>Trust</h3>
+            <p>Every pro on our platform is vetted to ensure peace of mind and job satisfaction for clients.</p>
+          </div>
+          <div class="value-card">
+            <h3>Transparency</h3>
+            <p>No surprises &mdash; just clear communication, fair pricing, and honest service every time.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="closing">
+        <p>
+          Whether you're booking help or offering it, Handy People LLC makes it easier than ever to get things done. Welcome to the future of trusted service.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer loaded by JavaScript -->
+  <div id="footer"></div>
+
+  <!-- Scripts -->
+  <script type="module" src="widgets/header.js"></script>
+  <script type="module" src="widgets/footer.js"></script>
+</body>
+</html>

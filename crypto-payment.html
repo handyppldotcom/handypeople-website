@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pay with Crypto | Handy People LLC</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="styles/payment.css" />
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-LK3WNDDVZG');
+  </script>
+
+  <style>
+    .crypto-page {
+      max-width: 480px;
+      margin: 40px auto;
+      padding: 24px;
+      border-radius: 16px;
+      background: #ffffff;
+      box-shadow: 0 10px 30px rgba(15,23,42,0.08);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+    }
+    .crypto-page h2 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      font-size: 22px;
+    }
+    .crypto-page p {
+      margin: 6px 0;
+      font-size: 15px;
+      color: #4b5563;
+    }
+    .crypto-spinner {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: 3px solid #e5e7eb;
+      border-top-color: #10b981;
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .crypto-row {
+      display: flex;
+      align-items: center;
+      margin-top: 16px;
+      gap: 8px;
+    }
+    .error {
+      color: #b91c1c;
+      margin-top: 12px;
+      font-size: 14px;
+      white-space: pre-line;
+    }
+
+    /* === coin picker styles === */
+    .coin-picker { margin-top: 16px; }
+    .coin-picker-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #111827;
+      margin-bottom: 6px;
+    }
+    .coin-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .coin-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .coin-pill input { display: none; }
+    .coin-pill span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      border-radius: 999px;
+      padding: 6px 12px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #374151;
+      transition: all 0.16s ease;
+    }
+    .coin-pill input:checked + span {
+      border-color: #10b981;
+      background: #10b981;
+      color: #ecfdf5;
+    }
+    .coin-icon {
+      width: 16px;
+      height: 16px;
+      object-fit: contain;
+    }
+    .coin-note {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+
+    .retry-btn {
+      margin-top: 16px;
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: none;
+      background: #047857;
+      color: #f9fafb;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .retry-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    .crypto-footer {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #6b7280;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .crypto-footer a {
+      color: #047857;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="crypto-page">
+    <h2>Pay with Crypto</h2>
+
+    <p><strong>Order:</strong> <span id="jobCode">Loading…</span></p>
+    <p><strong>Amount (USD):</strong> $<span id="amount">0.00</span></p>
+
+    <p>
+      We’ll open a secure crypto invoice where you can pay with BTC, ETH, XRP, USDC and more.
+      <span id="urgentNote" style="display:none;">This is an urgent dispatch fee.</span>
+    </p>
+
+    <!-- 🔹 Coin picker with logos -->
+    <div class="coin-picker">
+      <div class="coin-picker-label">Choose your coin</div>
+      <div class="coin-options">
+        <label class="coin-pill">
+          <input type="radio" name="payCoin" value="auto" checked />
+          <span>I’ll choose on next screen</span>
+        </label>
+
+        <label class="coin-pill">
+          <input type="radio" name="payCoin" value="btc" />
+          <span>
+            <img src="images/BTC_logo.png" alt="BTC" class="coin-icon" />
+            BTC
+          </span>
+        </label>
+
+        <label class="coin-pill">
+          <input type="radio" name="payCoin" value="eth" />
+          <span>
+            <img src="images/ETH_logo.png" alt="ETH" class="coin-icon" />
+            ETH
+          </span>
+        </label>
+
+        <label class="coin-pill">
+          <input type="radio" name="payCoin" value="xrp" />
+          <span>
+            <img src="images/XRP_logo.png" alt="XRP" class="coin-icon" />
+            XRP
+          </span>
+        </label>
+
+        <label class="coin-pill">
+          <input type="radio" name="payCoin" value="usdc" />
+          <span>
+            <img src="images/USDC_logo.png" alt="USDC" class="coin-icon" />
+            USDC
+          </span>
+        </label>
+      </div>
+
+      <div class="coin-note">
+        Pick a coin to lock the invoice, or leave the first option to choose on the NOWPayments screen.
+      </div>
+    </div>
+
+    <div class="crypto-row" id="loadingRow" style="display:none;">
+      <div class="crypto-spinner"></div>
+      <div id="statusText">Creating your crypto invoice…</div>
+    </div>
+
+    <button id="continueBtn" class="retry-btn">Continue to Crypto Checkout</button>
+
+    <p class="error" id="errorText" style="display:none;"></p>
+
+    <div class="crypto-footer">
+      <span>Use Coinbase, MetaMask, Ledger, or any compatible wallet.</span>
+      <a href="myjobs.html">Back to My Jobs</a>
+    </div>
+  </div>
+
+  <script type="module">
+    // ✅ Your NOWPayments invoice creator URL (Gen2/Cloud Run)
+    const CREATE_INVOICE_URL = "https://createnowpaymentsinvoice-z4qyl76lqq-uc.a.run.app";
+
+    const qs = new URLSearchParams(location.search);
+
+    // ✅ Option 2: server decides amount for urgent
+    const type = qs.get("type") || "job";          // 'job' | 'urgent'
+    const plan = qs.get("plan") || "full";         // 'deposit' | 'full' (kept for job flow)
+    const isUrgent = type === "urgent";
+
+    // job flow params (existing)
+    const jobId   = qs.get("jobId");
+    const jobCode = qs.get("jobCode") || jobId || "N/A";
+    const amountFromUrl = parseFloat(qs.get("amount") || "0");
+
+    // urgent flow params (new)
+    const requestId = qs.get("requestId");
+    const proId = qs.get("proId");
+
+    const jobCodeEl = document.getElementById("jobCode");
+    const amountEl  = document.getElementById("amount");
+    const urgentNoteEl = document.getElementById("urgentNote");
+
+    const statusText  = document.getElementById("statusText");
+    const errorText   = document.getElementById("errorText");
+    const loadingRow  = document.getElementById("loadingRow");
+    const continueBtn = document.getElementById("continueBtn");
+
+    function getSelectedCoin() {
+      const input = document.querySelector('input[name="payCoin"]:checked');
+      return input ? input.value : "auto";
+    }
+
+    function showError(msg) {
+      loadingRow.style.display = "none";
+      errorText.style.display = "block";
+      errorText.textContent = msg;
+    }
+
+    function setReadyState() {
+      loadingRow.style.display = "none";
+      statusText.textContent = "Choose your coin and continue.";
+      continueBtn.disabled = false;
+    }
+
+    function setLoadingState(msg) {
+      loadingRow.style.display = "flex";
+      statusText.textContent = msg || "Creating your crypto invoice…";
+      continueBtn.disabled = true;
+      errorText.style.display = "none";
+    }
+
+    // ✅ Header UI + default amount display
+    if (isUrgent) {
+      urgentNoteEl.style.display = "inline";
+      jobCodeEl.textContent = `Urgent Dispatch (${(requestId || "").slice(-6) || "—"})`;
+      // UI display only (server enforces real amount)
+      amountEl.textContent = "19.99";
+    } else {
+      jobCodeEl.textContent = jobCode || "N/A";
+      amountEl.textContent = (amountFromUrl || 0).toFixed(2);
+    }
+
+    async function createCryptoInvoice() {
+      const selectedCoin = getSelectedCoin();
+      const preferredPayCurrency =
+        selectedCoin && selectedCoin !== "auto" ? selectedCoin : null;
+
+      const loadingMsg =
+        preferredPayCurrency
+          ? `Creating your ${preferredPayCurrency.toUpperCase()} invoice…`
+          : "Creating your crypto invoice…";
+
+      setLoadingState(loadingMsg);
+
+      const payload = {
+        type,                 // 'urgent' or 'job'
+        plan,                 // 'deposit' or 'full'
+        preferredPayCurrency, // optional hint
+
+        // urgent-only
+        requestId,
+        proId,
+
+        // job-only
+        jobId,
+        jobCode,
+      };
+
+      const res = await fetch(CREATE_INVOICE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const txt = await res.text().catch(() => "");
+        console.error("createNowPaymentsInvoice failed", res.status, txt);
+        throw new Error(`Backend error (${res.status})`);
+      }
+
+      const data = await res.json();
+      const url = data.invoiceUrl;
+
+      if (!url) {
+        console.error("No invoiceUrl in response", data);
+        throw new Error("Missing invoice url");
+      }
+
+      setLoadingState("Opening secure crypto checkout…");
+      window.location.href = url;
+    }
+
+    // ✅ Validate upfront
+    continueBtn.disabled = true;
+
+    if (isUrgent) {
+      if (!requestId || !proId) {
+        showError(
+          "Missing urgent request details.\n\n" +
+          "Please go back and try again."
+        );
+      } else {
+        setReadyState();
+      }
+    } else {
+      const amount = amountFromUrl;
+      if (!jobId || !amount || amount <= 0) {
+        showError(
+          "We could not find your booking or amount.\n\n" +
+          "Please go back and try again."
+        );
+      } else {
+        setReadyState();
+      }
+    }
+
+    continueBtn.addEventListener("click", () => {
+      createCryptoInvoice().catch((err) => {
+        console.error(err);
+        continueBtn.disabled = false;
+        loadingRow.style.display = "none";
+        statusText.textContent = "Unable to create crypto invoice.";
+        showError(
+          "Please try again or contact support if this continues."
+        );
+      });
+    });
+  </script>
+</body>
+</html>

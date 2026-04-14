@@ -1,0 +1,1427 @@
+body {
+font-family: 'Inter', sans-serif;
+background-color: #f0fdf4;
+margin: 0;
+padding: 0;
+overflow-x: hidden;
+}
+/* === Fixed Tabs (Desktop) === */
+.tabs-container {
+  position: fixed;
+  top: 55px; /* Match header height */
+  left: 200px; /* Match your sidebar width */
+  right: 0;
+  height: 48px;
+  background-color: #ecfdf5;
+  z-index: 1000; /* Still above most content but below .accountHeader */
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  display: flex;
+  align-items: center;
+}
+  
+ .tabs {
+  display: flex;
+  flex-grow: 1;
+  justify-content: space-evenly; /* Even spacing across the container */
+  width: 100%;                   /* Force full width */
+}
+
+  
+ .tab {
+  flex-grow: 1;                  /* Each tab takes equal space */
+  text-align: center;            /* Center text */
+  padding: 14px 0;               /* Adjust side padding */
+  background-color: #d1fae5;
+  border-radius: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #065f46;
+  border-right: 1px solid #b2f5ea;
+}
+
+  
+  .tab:last-child {
+    border-right: none;
+  }
+  
+  .tab.active {
+    background-color: #10b981;
+    color: white;
+  }
+  
+.hidden {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}
+
+
+.job-details {
+  flex: 1;
+}
+
+.job-title {
+font-size: 18px;
+font-weight: 700;
+margin-bottom: 16px;
+color: #0f172a;
+}
+
+.job-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  color: #37414e;
+}
+
+.info-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.info-icon {
+  font-size: 16px;
+  color: #6b7280;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-left: 20px;
+}
+
+.actions button {
+width: 160px; /* Same width for all buttons */
+padding: 10px 16px;
+font-size: 14px;
+font-weight: 600;
+border-radius: 8px;
+border: none;
+cursor: pointer;
+transition: background 0.2s ease;
+letter-spacing: 0.5px;
+text-align: center;
+}
+
+/* Default: equal shrinkable buttons side-by-side */
+.info-button-row button,
+.actions button {
+  flex: 1 1 auto;
+  width: clamp(80px, 40vw, 160px); /* shrink as screen narrows */
+  min-width: 0;                   /* allow shrinking below content size */
+  white-space: nowrap;
+  text-align: center;
+  padding: 8px 10px;
+}
+
+
+
+.job-card {
+    border: 2px solid #10b981;
+    background: linear-gradient(to bottom right, #ffffff, #f0fdf4);
+    }
+    
+    
+    .job-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+    }
+
+
+/* ==== 1 CONTAINER ==== */
+.grid-container.single {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .grid-container.single .job-card {
+    width: 750px;
+    max-width: 100%;
+    padding: 24px;
+    font-size: 1.05rem;
+    min-height: 75px; /* ⬅️ Adjust this value to control height */
+  }
+  
+  
+  /* ==== 2 CONTAINERS ==== */
+  .grid-container.double {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    column-gap: 0px;   /* horizontal gap – tighter */
+    row-gap: 40px;      /* vertical gap – keeps clean spacing */
+    justify-items: center;
+    align-items: start;
+    padding: 0 10px;    /* optional: slight padding for edge balance */
+    margin-top: 15px; /* enough space to clear fixed tabs + some buffer */
+  }
+  
+  .grid-container.double .job-card {
+    width: 80%;         /* adaptive size within each column */
+    max-width: 450px;   /* prevent overflow on smaller screens */
+    padding: 20px;
+    font-size: 1rem;
+  }
+  
+ /* ==== 3 OR MORE CONTAINERS ==== */
+.grid-container.multi {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  column-gap: 0px;
+  row-gap: 40px;
+  justify-items: center;
+  align-items: stretch; /* ensures equal height cards */
+  padding: 0 10px;
+  margin-top: 75px;
+}
+
+.grid-container.multi .job-card {
+  display: flex;             /* let content control spacing */
+  flex-direction: column;    /* stack content vertically */
+  width: 80%;
+  max-width: 450px;
+  padding: 18px;
+  font-size: 0.96rem;
+  min-height: 320px;         /* consistent height for all cards */
+  box-sizing: border-box;
+}
+
+.grid-container.multi .job-bottom {
+  margin-top: auto;          /* push bottom content down */
+  padding-top: 10px;         /* tighter padding */
+  border-top: 1px solid #e5e7eb;
+}
+
+  
+  
+
+
+.edit-btn { background-color: #3b82f6; color: white; }
+.edit-btn:hover { background-color: #2563eb; }
+
+.cancel-btn { background-color: #ef4444; color: white; }
+.cancel-btn:hover { background-color: #dc2626; }
+
+.complete-btn { background-color: #10b981; color: white; }
+.complete-btn:hover { background-color: #059669; }
+
+.review-btn { background-color: #4cbaff; color: white; }
+.review-btn:hover { background-color: #419ed8; }
+
+
+.modal {
+position: fixed;
+top: 50%;
+left: 50%;
+transform: translate(-50%, -50%);
+background: white;
+padding: 30px;
+border-radius: 10px;
+box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+width: 400px;
+max-width: 90%;
+animation: fadeZoomIn 0.4s ease forwards;
+z-index: 9999;
+}
+
+/* Add this animation at the bottom of your CSS */
+@keyframes fadeZoomIn {
+0% {
+opacity: 0;
+transform: scale(0.9);
+}
+100% {
+opacity: 1;
+transform: scale(1);
+}
+}
+
+
+.modal-buttons {
+display: flex;
+justify-content: space-between;
+gap: 10px;
+margin-top: 10px;
+}
+
+.modal-buttons button {
+flex: 1;
+padding: 12px;
+font-size: 14px;
+font-weight: 700;
+border: none;
+border-radius: 8px;
+cursor: pointer;
+transition: background-color 0.2s ease;
+}
+
+#saveEditBtn {
+background-color: #10b981;
+color: white;
+}
+
+#saveEditBtn:hover {
+background-color: #059669;
+}
+
+#cancelEditBtn {
+background-color: #ef4444;
+color: white;
+}
+
+#cancelEditBtn:hover {
+background-color: #dc2626;
+}
+
+#editModalContent .form-group {
+display: flex;
+flex-direction: column;
+align-items: center; /* <-- center-align everything inside */
+margin-bottom: 20px;
+}
+
+#editModalContent .form-group label {
+font-size: 16px;
+font-weight: 700;
+margin-bottom: 10px;
+color: #0f172a;
+text-align: center; /* <-- center text */
+}
+
+#editModalContent .form-group input {
+width: 100%;
+max-width: 300px; /* Control input width */
+padding: 12px 16px;
+font-size: 15px;
+background: #f9fafb;
+border: 1px solid #d1d5db;
+border-radius: 10px;
+outline: none;
+transition: box-shadow 0.2s ease;
+}
+
+#editModalContent .form-group input:focus {
+border-color: #10b981;
+box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.3);
+}
+
+
+
+.modal-buttons {
+display: flex;
+justify-content: center;
+gap: 12px;
+margin-top: 20px;
+}
+
+.modal-buttons button {
+flex: 1;
+padding: 12px;
+font-size: 16px;
+font-weight: 700;
+border: none;
+border-radius: 12px;
+cursor: pointer;
+transition: background-color 0.3s, transform 0.2s;
+}
+
+#saveEditBtn {
+background-color: #10b981;
+color: white;
+}
+
+#saveEditBtn:hover {
+background-color: #059669;
+transform: translateY(-2px);
+}
+
+#cancelEditBtn {
+background-color: #ef4444;
+color: white;
+}
+
+#cancelEditBtn:hover {
+background-color: #dc2626;
+transform: translateY(-2px);
+}
+
+#cancelModal {
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background: rgba(0, 0, 0, 0.5);
+display: none;
+align-items: center;
+justify-content: center;
+z-index: 999;
+}
+
+#cancelModalContent {
+background: white;
+padding: 32px;
+border-radius: 12px;
+text-align: center;
+width: 90%;
+max-width: 400px;
+box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+animation: popupSlide 0.3s ease;
+}
+
+#cancelModalContent h3 {
+font-size: 22px;
+color: #0f172a;
+font-weight: 700;
+margin-bottom: 20px;
+}
+
+#cancelModalContent p {
+font-size: 16px;
+color: #475569;
+margin-bottom: 24px;
+}
+
+#confirmCancelBtn {
+background-color: #ef4444;
+color: white;
+}
+
+#confirmCancelBtn:hover {
+background-color: #dc2626;
+}
+
+#denyCancelBtn {
+background-color: #10b981;
+color: white;
+}
+
+#denyCancelBtn:hover {
+background-color: #059669;
+}
+
+#completeModal {
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background: rgba(0, 0, 0, 0.5);
+display: none;
+align-items: center;
+justify-content: center;
+z-index: 999;
+}
+
+#completeModalContent {
+background: white;
+padding: 32px;
+border-radius: 12px;
+text-align: center;
+width: 90%;
+max-width: 400px;
+box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+animation: popupSlide 0.3s ease;
+}
+
+#completeModalContent h3 {
+font-size: 22px;
+color: #0f172a;
+font-weight: 700;
+margin-bottom: 20px;
+}
+
+#completeModalContent p {
+font-size: 16px;
+color: #475569;
+margin-bottom: 24px;
+}
+
+#confirmCompleteBtn {
+background-color: #10b981;
+color: white;
+}
+
+#confirmCompleteBtn:hover {
+background-color: #059669;
+}
+
+#denyCompleteBtn {
+background-color: #ef4444;
+color: white;
+}
+
+#denyCompleteBtn:hover {
+background-color: #dc2626;
+}
+
+
+.button-link {
+  display: inline-block;
+  text-decoration: none;
+  text-align: center;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
+  background-color: #4cbaff;
+  color: rgb(255, 255, 255) !important; /* Enforces white font */
+  width: 160px;
+  transition: background-color 0.2s ease;
+  letter-spacing: 0.5px;
+}
+
+
+.button-link:hover {
+background-color: #419ed8; /* Same hover as review-btn */
+}
+
+
+/* Add this below your other styles */
+.success-popup {
+position: fixed;
+top: 30%;
+left: 50%;
+transform: translate(-50%, -50%) scale(0.8);
+background: linear-gradient(to right, #10b981, #34d399);
+color: white;
+padding: 20px 30px;
+border-radius: 16px;
+font-size: 18px;
+font-weight: bold;
+box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+text-align: center;
+opacity: 0;
+animation: popFadeInOut 3s forwards;
+z-index: 9999;
+}
+
+@keyframes popFadeInOut {
+0% { opacity: 0; transform: translate(-50%, -60%) scale(0.8); }
+10% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+90% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+100% { opacity: 0; transform: translate(-50%, -40%) scale(0.8); }
+
+}
+
+
+.row-wrapper {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 12px 0;
+border-bottom: 1px solid #e2e8f0;
+}
+
+.row-wrapper:last-child {
+border-bottom: none;
+}
+
+.actions button {
+width: 150px;
+padding: 10px 18px;
+font-size: 14px;
+font-weight: 600;
+border-radius: 50px; /* <-- fully rounded buttons */
+border: none;
+cursor: pointer;
+transition: background-color 0.3s ease, transform 0.2s ease;
+text-align: center;
+}
+
+.actions button:hover {
+transform: translateY(-2px);
+}
+
+.edit-btn { background: linear-gradient(to right, #3b82f6, #60a5fa); color: white; }
+.edit-btn:hover { background: linear-gradient(to right, #2563eb, #3b82f6); }
+
+.cancel-btn { background: linear-gradient(to right, #ef4444, #f87171); color: white; }
+.cancel-btn:hover { background: linear-gradient(to right, #dc2626, #ef4444); }
+
+.complete-btn { background: linear-gradient(to right, #10b981, #34d399); color: white; }
+.complete-btn:hover { background: linear-gradient(to right, #059669, #10b981); }
+
+
+.info-button-row {
+display: flex;
+justify-content: space-between;
+align-items: center;
+width: 100%;
+padding: 12px 0;
+}
+
+.info-item {
+flex: 1;
+font-size: 15px;
+color: #475569;
+display: flex;
+align-items: center;
+gap: 10px;
+font-weight: 0 /* <<< NOT bold now */
+}
+
+
+.info-button-row button {
+flex-shrink: 0; /* <-- this forces button to STAY its size */
+width: 140px;
+padding: 10px 16px;
+font-size: 13px;
+font-weight: 600;
+border: none;
+border-radius: 50px;
+text-align: center;
+cursor: pointer;
+transition: background-color 0.3s, transform 0.2s;
+}
+
+
+
+.divider {
+border: none;
+border-top: 1px solid #e5e7eb; /* Light gray */
+margin: 20px 0 10px 0; /* space above and below */
+}
+
+.job-code {
+font-size: 15px;
+color: #64748b;
+text-align: right;
+}
+
+
+
+
+.info-button-row {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 14px 0; /* <-- more vertical breathing space */
+width: 100%;
+}
+
+
+
+.info-button-row button {
+width: 140px; /* <-- same width for ALL buttons */
+padding: 10px 16px;
+font-size: 13px;
+font-weight: 600;
+border: none;
+border-radius: 50px; /* <-- rounded edges */
+text-align: center;
+cursor: pointer;
+transition: background-color 0.3s, transform 0.2s;
+}
+
+.info-button-row button:hover {
+transform: translateY(-2px);
+}
+
+
+.job-bottom {
+display: flex;
+justify-content: space-between;
+align-items: center;
+width: 100%;
+margin-top: 20px;
+padding-top: 12px;
+border-top: 1px solid #e5e7eb;
+}
+
+.status-text {
+font-weight: 700;
+color: #10b981;
+font-size: 16px;
+}
+
+.job-code-wrapper {
+display: flex;
+align-items: center;
+justify-content: flex-end;
+gap: 4px;
+width: 180px; /* Match button width zone */
+text-align: right;
+}
+
+.job-code-label {
+font-weight: 600;
+font-size: 14px;
+color: #64748b;
+}
+
+.job-code-value {
+font-weight: 600;
+font-size: 14px;
+color: #94a3b8;
+}
+
+.complete-btn.disabled {
+background: grey;
+cursor: not-allowed;
+opacity: 0.6;
+}
+
+.complete-btn,
+.review-btn,
+.button-link {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+width: 140px;
+height: 38px;
+padding: 0 16px;
+font-size: 13px;
+font-weight: 600;
+border-radius: 50px;
+text-align: center;
+text-decoration: none;
+box-sizing: border-box;
+}
+
+.complete-btn.disabled {
+background: #9CA3AF;
+color: white;
+cursor: not-allowed;
+opacity: 0.9;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+}
+
+
+.review-btn:disabled {
+background-color: #9CA3AF;
+color: white;
+opacity: 0.9;
+cursor: not-allowed;
+}
+
+.main-content {
+margin-left: 220px;
+margin-top: 60px;
+height: calc(100vh - 60px);
+padding: 20px;
+display: flex;
+flex-direction: column;
+}
+
+
+.main-container {
+flex: 1;
+display: flex;
+flex-direction: column;
+justify-content: center;
+}
+
+
+#jobsContent {
+opacity: 0;
+transition: opacity 0.5s ease;
+}
+
+#jobsContent.loaded {
+opacity: 1;
+}
+
+.empty-state {
+text-align: center;
+padding: 60px 20px;
+max-width: 600px;
+margin: 0 auto;
+color: #475569;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+height: 60vh;
+}
+
+.empty-icon {
+font-size: 64px;
+color: #10b981;
+opacity: 0.8;
+margin-bottom: 24px;
+}
+
+
+
+.empty-state .empty-icon {
+width: 120px;
+opacity: 0.8;
+margin-bottom: 24px;
+}
+
+.empty-state h2 {
+font-size: 26px;
+font-weight: 700;
+margin-bottom: 12px;
+color: #0f172a;
+}
+
+.empty-state p {
+font-size: 16px;
+margin-bottom: 24px;
+color: #64748b;
+}
+
+.empty-state .empty-cta {
+display: inline-block;
+padding: 12px 24px;
+background-color: #10b981;
+color: white;
+border-radius: 999px;
+font-weight: 600;
+text-decoration: none;
+transition: background-color 0.3s ease;
+}
+
+.empty-state .empty-cta:hover {
+background-color: #059669;
+}
+
+
+.no-jobs {
+text-align: center;
+margin-top: 50px;
+padding: 30px;
+background-color: #ecfdf5;
+border-radius: 12px;
+color: #1f2937;
+}
+
+.no-jobs h2 {
+font-weight: 60;
+margin-top: 20px;
+}
+
+.book-now {
+margin-top: 15px;
+padding: 10px 24px;
+background-color: #10b981;
+border: none;
+color: white;
+border-radius: 6px;
+cursor: pointer;
+}
+.book-now:hover {
+background-color: #059669;
+}
+
+.empty-state {
+  text-align: center;
+  color: #6b7280;
+  padding: 100px 20px;
+}
+.empty-state .empty-icon {
+  font-size: 60px;
+  color: #10b981;
+}
+.empty-state h2 {
+  margin-top: 20px;
+  font-size: 20px;
+  color: #374151;
+}
+.empty-state p {
+  font-size: 15px;
+  max-width: 400px;
+  margin: 10px auto 0;
+  line-height: 1.5;
+}
+.empty-cta {
+  display: inline-block;
+  margin-top: 20px;
+  padding: 10px 20px;
+  background-color: #1e88e5;
+  color: white;
+  text-decoration: none;
+  border-radius: 5px;
+}
+
+/* === MODAL CONTAINERS === */
+#editModal,
+#cancelModal,
+#completeModal,
+#reviewModal {
+  position: fixed;
+  z-index: 9999;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background-color: rgba(0, 0, 0, 0.65);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* === MODAL CONTENT WRAPPER === */
+#editModalContent,
+#cancelModalContent,
+#completeModalContent,
+#reviewModalContent {
+  background-color: #ffffff;
+  border-radius: 12px;
+  padding: 24px;
+  width: 100%;
+  max-width: 460px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  text-align: center;
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+/* === HEADER TEXT === */
+#editModalContent h3,
+#cancelModalContent h3,
+#completeModalContent h3,
+#reviewModalContent h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 16px;
+}
+
+/* === FORM FIELDS === */
+.form-group {
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.form-group label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+  font-size: 0.95rem;
+  color: #374151;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  box-sizing: border-box;
+}
+
+/* === MODAL BUTTONS === */
+.modal-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.modal-buttons button {
+  padding: 10px 16px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out;
+}
+
+/* === BUTTON COLORS === */
+#saveEditBtn,
+#submitReviewBtn {
+  background-color: #10b981;
+  color: white;
+}
+
+
+
+#confirmCompleteBtn .fa-spinner {
+  font-size: 14px;
+  vertical-align: middle;
+}
+
+/* === REVIEW TEXTAREA === */
+#reviewText {
+  width: 100%;
+  height: 120px;
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  box-sizing: border-box;
+}
+
+
+
+
+/* === ANIMATIONS === */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+#toast-root{
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 9999;
+  pointer-events: none;
+}
+.toast{
+  --accent:#3b82f6;
+  background:#0B1220; /* dark slate */
+  color:#fff;
+  border-radius:14px;
+  box-shadow: 0 8px 24px rgba(2,6,23,.25);
+  padding:12px 14px;
+  min-width: 260px;
+  max-width: 360px;
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  border-left: 4px solid var(--accent);
+  opacity:0;
+  transform: translateY(6px) scale(.98);
+  transition: opacity .2s ease, transform .2s ease;
+  pointer-events: auto;
+}
+.toast.show{ opacity:1; transform: translateY(0) scale(1); }
+.toast.hide{ opacity:0; transform: translateY(6px) scale(.98); }
+
+.toast__icon{ font-size:18px; line-height:1; margin-top:2px; }
+.toast__body{ flex:1; font-size:14px; }
+.toast__close{
+  background:transparent; border:0; color:#9CA3AF; cursor:pointer;
+  font-size:16px; padding:2px; margin-left:4px;
+}
+.toast__close:hover{ color:#E5E7EB; }
+
+.toast__progress{
+  height:2px; width:100%; background:linear-gradient(90deg,var(--accent),var(--accent));
+  border-bottom-left-radius:14px; border-bottom-right-radius:14px;
+  margin-top:8px;
+  animation: toast-progress linear forwards;
+}
+@keyframes toast-progress{ from{width:100%} to{width:0%} }
+
+/* Variants */
+.toast--success{ --accent:#10b981; }
+.toast--error{ --accent:#ef4444; }
+.toast--warning{ --accent:#f59e0b; }
+.toast--info{ --accent:#3b82f6; }
+
+#saveEditBtn[disabled]{
+  background: #9CA3AF !important;
+  cursor: not-allowed !important;
+  opacity: .8;
+}
+
+/* Uniform input styling for date (Flatpickr alt input) + time (select) */
+#editModalContent .hp-input,
+#editModalContent input.flatpickr-input[readonly] {
+  width: 50% !important;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Make the native <select> look consistent and not overflow */
+#editModalContent select.hp-input {
+  -moz-appearance: none;
+  -webkit-appearance: none;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #6b7280 50%),
+    linear-gradient(135deg, #6b7280 50%, transparent 50%),
+    linear-gradient(to right, transparent, transparent);
+  background-position:
+    calc(100% - 18px) 16px,
+    calc(100% - 12px) 16px,
+    calc(100% - 42px) 0;
+  background-size: 6px 6px, 6px 6px, 1px 40px;
+  background-repeat: no-repeat;
+  padding-right: 36px;
+}
+
+/* Default (desktop/tablet) → equal width side-by-side */
+.info-button-row button,
+.actions button {
+  min-width: 140px;
+  width: 140px;
+  text-align: center;
+}
+
+
+
+
+/* ========= MODALS (overlay + content) ========= */
+
+/* Overlay: centered with guaranteed side gutters (never touches edges) */
+#editModal,
+#cancelModal,
+#completeModal,
+#reviewModal {
+  position: fixed;
+  inset: 0;
+  display: none;                 /* closed by default */
+  align-items: center;
+  justify-content: center;
+  padding-inline: 16px;          /* 16px gutter on both sides */
+  padding-block: clamp(8px, 3vh, 16px);
+  background: rgba(0,0,0,0.5);
+  z-index: 9999;
+  box-sizing: border-box;
+}
+
+/* Optional open state if you prefer class toggling */
+#editModal.is-open,
+#cancelModal.is-open,
+#completeModal.is-open,
+#reviewModal.is-open { display: flex; }
+
+/* Edit modal: 600px card that shrinks with gutters on small screens */
+#editModalContent {
+  width: min(600px, calc(100vw - 32px)) !important;  /* 16px gutters */
+  max-width: 600px !important;
+  margin: 0 auto !important;
+  padding: clamp(16px, 3.5vw, 28px) !important;
+  border-radius: 12px;
+  background: #fff;
+  box-sizing: border-box !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  text-align: center;
+}
+
+/* Other modals: slightly narrower default */
+#cancelModalContent,
+#completeModalContent,
+#reviewModalContent {
+  width: min(480px, calc(100vw - 32px)) !important;
+  max-width: 480px !important;
+  margin: 0 auto !important;
+  padding: clamp(16px, 3.5vw, 24px) !important;
+  border-radius: 12px;
+  background: #fff;
+  box-sizing: border-box !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  text-align: center;
+}
+
+/* Lock page scroll while any modal is open (toggle .modal-open on <body>) */
+body.modal-open { overflow: hidden; }
+
+
+/* PAYMENT MODAL */
+#paymentModal {
+  position: fixed;           /* sit on top of everything */
+  inset: 0;                  /* top:0 right:0 bottom:0 left:0 */
+  display: none;             /* you already toggle this in JS */
+  align-items: center;       /* center the card vertically */
+  justify-content: center;   /* center the card horizontally */
+  background: rgba(15, 23, 42, 0.45); /* dim backdrop */
+  z-index: 10000;            /* above headers/sidebars */
+  padding: 16px;             /* breathing room on small screens */
+}
+
+#paymentModal.show { display: flex; } /* optional helper */
+
+/* was #paymentModalContent.modal */
+#paymentModalContent {
+  width: 100%;
+  max-width: 520px;
+  background: #fff;                 /* ← this is what you’re missing */
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(2, 6, 23, 0.25);
+  overflow: auto;
+  max-height: calc(100vh - 40px);
+  padding: 18px;
+}
+
+
+#paymentModalContent .pi-summary {
+  margin: 6px 0 12px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+
+/* Make the Stripe element area resilient */
+#payment-element {
+  min-height: 220px;         /* prevents tiny containers from clipping */
+}
+
+/* Buttons row stays visible on small screens */
+#paymentModalContent .modal-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  padding-top: 8px;
+}
+
+/* Optional: prevent background scroll when any modal is open */
+body.modal-open {
+  overflow: hidden;
+}
+
+.crypto-btn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid #0f766e;
+  background: #ecfdf3;
+  color: #065f46;
+  font-weight: 600;
+  cursor: pointer;
+}
+.crypto-btn:hover {
+  background: #d1fae5;
+}
+
+.crypto-btn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #0f766e;
+  background: #ecfdf3;
+  color: #065f46;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.crypto-btn:hover {
+  background: #d1fae5;
+}
+
+
+/* ========= RESPONSIVE (site layout) ========= */
+
+/* When sidebar collapses */
+@media (max-width: 1024px) {
+  .tabs-container {
+    top: 55px;
+    left: 0;
+    right: 0;
+    width: 100vw;
+    overflow-x: auto;
+    white-space: nowrap;
+    padding: 0;
+    z-index: 900;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  }
+
+  .tabs { display: flex; gap: 0; width: max-content; }
+
+  .tab {
+    flex-shrink: 0;
+    padding: 14px 18px;
+    background-color: #d1fae5;
+    border-radius: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #065f46;
+    border-right: 1px solid #b2f5ea;
+    white-space: nowrap;
+  }
+
+  .tab.active { background-color: #10b981; color: #fff; }
+
+  .main-content {
+    margin-left: 0 !important;
+    padding: 20px 16px !important;
+  }
+
+  #noJobsMessage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 60vh;
+    padding: 40px 16px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  #noJobsMessage svg { width: 64px; height: 64px; margin-bottom: 16px; }
+
+  #noJobsMessage p { font-size: 16px; color: #555; margin-bottom: 12px; }
+
+  #noJobsMessage button {
+    font-size: 15px;
+    padding: 10px 20px;
+    border-radius: 25px;
+    background-color: #10b981;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+  }
+
+  /* Grid container override only on small screens */
+  .grid-container {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    margin-top: 70px;
+    padding: 0 12px;
+  }
+
+  .grid-container .job-card {
+    width: 100% !important;
+    max-width: 95% !important;
+    padding: 16px;
+    font-size: 0.95rem;
+  }
+
+  .info-button-row { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .info-button-row button { width: 100%; }
+
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 12px;
+    margin-left: 0;
+  }
+
+  .actions button { width: 100% !important; }
+
+  .job-bottom { flex-direction: column; align-items: flex-start; gap: 12px; }
+
+  .job-code-wrapper { width: 100%; justify-content: flex-start; }
+
+  /* Keep lower area tidy */
+  .job-bottom,
+  .info-button-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-left: auto;
+    width: auto;
+  }
+
+  .job-bottom .meta,
+  .info-button-row .meta,
+  .job-start,
+  .job-date,
+  .job-time { order: 0; }
+
+  .job-bottom .actions,
+  .info-button-row .actions,
+  .leave-review-btn,
+  .response { order: 1; }
+}
+
+/* Tighter side gutters that scale with screen */
+@media (max-width: 600px) {
+  .grid-container .job-card,
+  .grid-container .job-card.show {
+    box-sizing: border-box;
+    margin: 0 clamp(8px, 3.5vw, 12px) 12px;
+    width: calc(100% - (2 * clamp(8px, 3.5vw, 12px))) !important;
+    padding: 14px clamp(8px, 3vw, 12px);
+    border-radius: 12px;
+  }
+}
+
+/* Container padding also eased a bit */
+@media (max-width: 480px) {
+  .grid-container.single,
+  .grid-container.double,
+  .grid-container.multi {
+    padding: 0 clamp(8px, 3vw, 12px);
+  }
+}
+
+/* At very narrow widths (≤330px), force even tighter buttons */
+@media (max-width: 330px) {
+  .info-button-row { display: flex; gap: 6px; }
+  .info-button-row button,
+  .actions button {
+    width: clamp(70px, 45vw, 120px);
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+}
+
+
+
+:root{
+  --jobBtnW: 140px;  /* keep in sync with Leave Review */
+  --jobBtnH: 38px;
+}
+
+/* Canonical pill sizing */
+.complete-btn,
+.review-btn,
+.button-link,
+.status-pill {                    /* <- new utility for non-button pills */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--jobBtnW);
+  height: var(--jobBtnH);
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 50px;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+/* If those top chips are inside .grid-container.multi, keep override */
+.grid-container.multi .complete-btn,
+.grid-container.multi .review-btn,
+.grid-container.multi .button-link,
+.grid-container.multi .status-pill {
+  width: var(--jobBtnW) !important;
+  height: var(--jobBtnH) !important;
+  padding: 0 16px !important;
+  font-size: 13px !important;
+}
+
+/* Optional: visual styles for the grey chips (if they’re spans/divs) */
+.status-pill.completed { background:#cbd5e1; color:#111827; }
+.status-pill.reviewed  { background:#9ca3af; color:#fff; }
+
+
+.job-top-chips{
+  display:flex;
+  gap:8px;
+  justify-content:flex-end;
+  align-items:center;
+  margin-bottom:8px; /* gives a little space above the title */
+}

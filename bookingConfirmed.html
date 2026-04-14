@@ -1,0 +1,89 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Booking Confirmed | Handy People</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="styles/bookingConfirmed.css" />
+  <script type="module" src="./widgets/firebase/firebaseInit.js"></script>
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+</head>
+<body>
+
+  <div class="confirmation-wrapper">
+    <div class="confirmation-box">
+      <h1>Booking Confirmed!</h1>
+      <p>
+        Thank you for booking with <span>Handy People</span>!<br>
+        We're already searching for the right pro for your job.
+      </p>
+
+      <!-- Optional space to show warnings if crypto confirm has issues -->
+      <p id="paymentWarning"
+         style="display:none;color:#b91c1c;font-size:14px;margin-top:8px;"></p>
+
+      <div class="confirmation-actions">
+        <button onclick="window.location.href='account.html'" class="btn-primary">
+          Go to My Account
+        </button>
+        <button onclick="window.location.href='index.html'" class="btn-secondary">
+          Back to Home
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (async () => {
+      const qs = new URLSearchParams(window.location.search);
+      const source  = qs.get("source");
+      const jobCode = qs.get("jobCode");
+
+      // Only auto-run for crypto flow.
+      // Stripe card flow already called confirmWebPayment BEFORE redirecting here.
+      if (source !== "crypto" || !jobCode) return;
+
+      try {
+        const res = await fetch(
+          "https://us-central1-hp24app1.cloudfunctions.net/confirmWebPayment",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jobCode })
+          }
+        );
+
+        if (!res.ok) {
+          const txt = await res.text().catch(() => "");
+          console.error("confirmWebPayment (crypto) failed", res.status, txt);
+          const warn = document.getElementById("paymentWarning");
+          if (warn) {
+            warn.textContent =
+              "Your crypto payment went through, but we couldn't finalize the booking automatically. " +
+              "Please contact support with your Job Code: " + jobCode;
+            warn.style.display = "block";
+          }
+        }
+      } catch (err) {
+        console.error("confirmWebPayment (crypto) error", err);
+        const warn = document.getElementById("paymentWarning");
+        if (warn) {
+          warn.textContent =
+            "Something went wrong finalizing your crypto payment. " +
+            "Please contact support with your Job Code: " + jobCode;
+          warn.style.display = "block";
+        }
+      }
+    })();
+  </script>
+
+</body>
+</html>

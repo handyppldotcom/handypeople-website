@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Admin • Quick Paste → Firestore</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg:#f8fafc;
+      --card:#ffffff;
+      --line:#e2e8f0;
+      --muted:#64748b;
+      --text:#0f172a;
+      --accent:#10b981;
+      --accent-strong:#0f766e;
+      --accent-soft:#d1fae5;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background:var(--bg);
+      color:var(--text);
+    }
+
+    .wrap {
+      max-width:1100px;
+      margin:18px auto 24px;
+      padding:0 16px 24px;
+    }
+
+    .row {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:16px;
+    }
+    @media (max-width: 900px) {
+      .row { grid-template-columns:1fr; }
+    }
+
+    .card {
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:16px;
+      box-shadow:0 10px 26px rgba(15,23,42,0.04);
+    }
+
+    label {
+      display:block;
+      font-size:11px;
+      font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:.06em;
+      color:var(--muted);
+      margin-bottom:6px;
+    }
+
+    input[type="text"],
+    select {
+      width:100%;
+      background:#f9fafb;
+      border:1px solid var(--line);
+      color:var(--text);
+      padding:9px 11px;
+      border-radius:10px;
+      font-size:13px;
+      outline:none;
+    }
+
+    textarea {
+      width:100%;
+      min-height:260px;
+      background:#f9fafb;
+      border:1px solid var(--line);
+      color:var(--text);
+      padding:11px;
+      border-radius:10px;
+      resize:vertical;
+      font-size:13px;
+      line-height:1.5;
+    }
+
+    pre {
+      margin:0;
+      font-size:12px;
+      line-height:1.45;
+      background:#f9fafb;
+      border:1px solid var(--line);
+      color:#111827;
+      padding:11px;
+      border-radius:10px;
+      max-height:520px;
+      overflow:auto;
+      font-family:SFMono-Regular, ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    .btns {
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-top:10px;
+      align-items:center;
+    }
+
+    button {
+      border:0;
+      border-radius:10px;
+      padding:9px 13px;
+      cursor:pointer;
+      font-weight:700;
+      font-size:12px;
+      background:var(--accent);
+      color:white;
+      box-shadow:0 6px 18px rgba(16,185,129,.25);
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      transition: all .15s ease;
+    }
+    button:hover {
+      background:var(--accent-strong);
+      box-shadow:0 8px 22px rgba(15,118,110,.28);
+      transform:translateY(-1px);
+    }
+
+    .btn-ghost {
+      background:#ffffff;
+      color:var(--accent-strong);
+      border:1px solid var(--accent-soft);
+      box-shadow:none;
+    }
+    .btn-ghost:hover {
+      background:var(--accent-soft);
+      transform:translateY(-1px);
+    }
+
+    .muted { color:var(--muted); font-size:11px; }
+    .ok { color:#16a34a; font-weight:700; }
+    .err { color:#dc2626; font-weight:700; }
+
+    /* Top hourly bar */
+    .hourly-bar {
+      display:flex;
+      align-items:flex-end;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    .hourly-bar .field {
+      min-width:180px;
+      flex:1;
+    }
+
+    /* Category modal */
+    .modal-overlay{
+      position:fixed; inset:0;
+      display:none;
+      align-items:center; justify-content:center;
+      background:rgba(15,23,42,.4);
+      z-index:9999; padding:16px;
+    }
+    .modal-card{
+      width:min(100%,1100px);
+      background:#ffffff;
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:16px;
+      color:var(--text);
+      max-height:92vh;
+      overflow:auto;
+      box-shadow:0 18px 40px rgba(15,23,42,0.16);
+    }
+    .modal-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:10px;
+      gap:8px;
+    }
+    .modal-close{
+      background:#ffffff;
+      color:var(--accent-strong);
+      border:1px solid var(--accent-soft);
+      border-radius:8px;
+      padding:6px 10px;
+      cursor:pointer;
+      font-size:11px;
+    }
+    .modal-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:16px;
+      margin-top:12px;
+    }
+    @media (max-width:900px){
+      .modal-grid{ grid-template-columns:1fr; }
+    }
+
+    #cat_combined_raw,
+    #cat_preview_consult,
+    #cat_preview_service {
+      width:100%;
+      background:#f9fafb;
+      border:1px solid var(--line);
+      color:var(--text);
+      padding:11px;
+      border-radius:10px;
+      font-size:12px;
+      line-height:1.45;
+    }
+    #cat_combined_raw {
+      min-height:220px;
+      resize:vertical;
+    }
+    #cat_preview_consult,
+    #cat_preview_service {
+      max-height:340px;
+      overflow:auto;
+      white-space:pre-wrap;
+    }
+
+    code { font-size:11px; background:rgba(148,163,253,.12); padding:1px 4px; border-radius:4px; }
+
+    @media (prefers-color-scheme: dark){
+      :root{
+        --bg:#0b1220;
+        --card:#0f172a;
+        --line:#1f2937;
+        --muted:#94a3b8;
+        --text:#e5e7eb;
+        --accent:#10b981;
+        --accent-strong:#34d399;
+        --accent-soft:#064e3b;
+      }
+      body{ background:var(--bg); color:var(--text); }
+      .card{ box-shadow:none; }
+      textarea, input[type="text"], select, pre {
+        background:#0b1324;
+        border-color:var(--line);
+        color:var(--text);
+      }
+      .modal-card{ background:#0f172a; color:#e5e7eb; }
+    }
+  </style>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-check-compat.js"></script>
+
+  <!-- Firebase compat init -->
+  <script src="/widgets/firebase/firebaseinit-compat.js?v=2025-09-05"></script>
+
+  <!-- Shared Admin Header -->
+  <script src="/widgets/adminHeader.js"></script>
+</head>
+<body>
+  <!-- Shared header -->
+  <div id="admin-header"></div>
+
+  <div class="wrap">
+    <!-- Page intro -->
+    <div class="card" style="margin-bottom:14px;">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:baseline;">
+        <h1 style="margin:0; font-size:18px; font-weight:800; color:var(--text);">
+          Quick Paste → Firestore
+        </h1>
+        <span class="muted">Paste spec → Parse → Save services & jobDetails fast.</span>
+      </div>
+    </div>
+
+    <!-- TOP HOURLY BAR -->
+    <div class="card" id="hourlyBar" style="margin-bottom:16px;">
+      <div class="hourly-bar">
+        <div class="field">
+          <label>Category (Firestore doc: <code>services/{category}</code>)</label>
+          <select id="hourly_cat_select">
+            <option value="" disabled selected>Loading categories…</option>
+          </select>
+        </div>
+
+        <div class="field" style="max-width:160px;">
+          <label>Hourly</label>
+          <input id="hourly_input" type="text" placeholder="e.g., 36" />
+        </div>
+
+        <div class="btns" style="margin:0;">
+          <button type="button" id="btnHourlyLoad" class="btn-ghost">Load</button>
+          <button type="button" id="btnHourlySave">Save</button>
+          <span id="hourly_status" class="muted"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- FIRST ROW: Main Job Document -->
+    <div class="row">
+      <div class="card">
+        <label>Category (Firestore path: <code>services/{category}/Jobs/{docId}</code>)</label>
+        <input id="category" type="text" value="Entertainment & Music" />
+
+        <div style="height:8px"></div>
+        <label>Optional: Override Document ID (defaults to parsed title)</label>
+        <input id="docId" type="text" placeholder="e.g., Karaoke Rental" />
+
+        <div style="height:8px"></div>
+        <label>Paste Input</label>
+        <textarea id="raw" placeholder="Paste your spec block here…"></textarea>
+
+        <div class="btns">
+          <button type="button" id="btnParse">Parse & Preview</button>
+          <button type="button" id="btnSave" class="btn-ghost">Save to Firestore</button>
+          <span id="status" class="muted"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <label>Preview (JSON to write)</label>
+        <pre id="preview">{}</pre>
+        <div style="height:6px"></div>
+        <div class="muted">
+          Writes core fields like <code>title</code>, <code>averagePrice</code>, descriptions,
+          options, flags (<code>consultation</code>, <code>isPopular</code>), <code>timeLimit</code>,
+          <code>fireSale</code>, <code>availableOptions</code>, <code>image</code>, and
+          <code>categoryName</code>.
+        </div>
+      </div>
+    </div>
+
+    <!-- SECOND ROW: jobDetails builder -->
+    <div class="row" style="margin-top:16px;">
+      <div class="card">
+        <label>jobDetails paste (detailsForm + pricingParameters)</label>
+        <textarea id="rawDetails" placeholder="Paste the Pricing Setup / questions block here…"></textarea>
+
+        <div class="btns">
+          <button type="button" id="btnParseDetails">Parse jobDetails</button>
+          <button type="button" id="btnSaveDetails" class="btn-ghost">Save jobDetails</button>
+          <span id="statusDetails" class="muted"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <label>Preview (jobDetails JSON)</label>
+        <pre id="previewDetails">{}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category modal content (uses existing JS hooks; show via #openCategoryModal if you add a trigger) -->
+  <div id="categoryModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 style="margin:0; font-size:16px; font-weight:700;">Category Descriptions Builder</h2>
+        <button id="closeCategoryModal" class="modal-close">Close</button>
+      </div>
+
+      <label>Category (Firestore doc in <code>services/{category}</code>)</label>
+      <input id="cat_name" type="text" placeholder="e.g., Food & Catering" />
+
+      <div class="modal-grid">
+        <div style="grid-column:1 / -1;">
+          <label>Paste combined content (Consultation + Service)</label>
+          <textarea id="cat_combined_raw"
+            placeholder="Paste the full block starting with Consultation Description then Service Description…"></textarea>
+        </div>
+      </div>
+
+      <div class="btns">
+        <button id="btnCatParse">Parse & Preview</button>
+        <button id="btnCatSave" class="btn-ghost">Save to Firestore</button>
+        <span id="cat_status" class="muted"></span>
+      </div>
+
+      <div class="modal-grid">
+        <div>
+          <label>Preview → <code>consultationDescription</code></label>
+          <pre id="cat_preview_consult">{}</pre>
+        </div>
+        <div>
+          <label>Preview → <code>serviceDescription</code></label>
+          <pre id="cat_preview_service">{}</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main logic (unchanged, just runs under new header) -->
+  <script>
+  (function () {
+    const $ = (id) => document.getElementById(id);
+    const say = (msg, cls="muted") => { const s = $("status"); if (s){ s.className = cls; s.textContent = msg; } };
+
+    function makeSafeDocId(str) {
+      let s = (str || "").trim().replace(/\s+/g, " ");
+      s = s.replace(/[\/\u0000-\u001F\u007F]/g, "");
+      if (s.length > 80) s = s.slice(0, 80).trim();
+      return s;
+    }
+
+    const FIELDS = {
+      "average price":        { key: "averagePrice", type: "string" },
+      "long description":     { key: "longDescription", type: "string" },
+      "short description":    { key: "shortDescription", type: "string" },
+      "price":                { key: "price", type: "string" },
+      "special notes":        { key: "specialNotes", type: "string" },
+      "duration":             { key: "duration", type: "string" },
+      "warranty":             { key: "warranty", type: "string" },
+      "service frequency":    { key: "serviceFrequency", type: "string" },
+      "tools":                { key: "tools", type: "string" },
+      "materials":            { key: "materials", type: "string" },
+      "pre-service requirements": { key: "preServiceRequirements", type: "string" },
+      "post-service recommendations": { key: "postServiceRecommendations", type: "string" },
+      "customer responsibility": { key: "customerResponsibility", type: "string" },
+      "urgency level":        { key: "urgencyLevel", type: "string" },
+      "service tags":         { key: "serviceTags", type: "array" },
+      "safety notes":         { key: "safetyNotes", type: "string" },
+      "consultation":         { key: "consultation", type: "boolean" },
+      "ispopular":            { key: "isPopular", type: "boolean" },
+      "timelimit":            { key: "timeLimit", type: "number" },
+      "firesale":             { key: "fireSale", type: "number" },
+      "availableoptions":     { key: "availableOptions", type: "array" },
+      "title":                { key: "title", type: "string" },
+      "image":                { key: "image", type: "string" },
+      "categoryname":         { key: "categoryName", type: "string" }
+    };
+
+    const LABELS = Object.keys(FIELDS)
+      .sort((a,b)=>b.length-a.length)
+      .map(l => l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const LABEL_RE = new RegExp("^\\s*(" + LABELS.join("|") + ")\\s*:\\s*(.*)$", "i");
+
+    function readStr(arr){ return (arr || []).join("\n").trim(); }
+    function readArray(arr, fallback=[]){
+      const raw = readStr(arr);
+      if (!raw) return fallback.slice();
+      const out = raw.split(/[,|\n]/).map(s => s.trim()).filter(Boolean);
+      return out.length ? out : fallback.slice();
+    }
+    function readBool(arr, fallback=false){
+      const raw = readStr(arr).toLowerCase();
+      if (raw === "true") return true;
+      if (raw === "false") return false;
+      return fallback;
+    }
+    function readNumber(arr, fallback=0){
+      const raw = readStr(arr).replace(/[^\d.\-]/g, "");
+      const n = raw ? Number(raw) : NaN;
+      return Number.isFinite(n) ? n : fallback;
+    }
+    function stripLeadingLabel(s, label){
+      if (!s) return s;
+      const re = new RegExp("^\\s*" + label.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&") + "\\s*[:\\-–]\\s*", "i");
+      return s.replace(re, "").trim();
+    }
+    function normalizeImage(s){
+      if (!s) return "";
+      if (/leave\s+blank/i.test(s)) return "";
+      return s;
+    }
+
+    function parseBlock(text) {
+      const lines = (text || "").replace(/\r/g, "").split("\n");
+      let rawTitle = "";
+      let idx = 0;
+      while (idx < lines.length && !rawTitle) {
+        const t = lines[idx].trim();
+        if (t && !LABEL_RE.test(t)) rawTitle = t;
+        idx++;
+      }
+      const title = rawTitle || "Untitled";
+
+      let current = null;
+      const store = {};
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const m = line.match(LABEL_RE);
+        if (m) {
+          const label = m[1].toLowerCase();
+          const val = m[2] || "";
+          const def = FIELDS[label];
+          current = def ? def.key : null;
+          if (current) {
+            if (!store[current]) store[current] = [];
+            if (val) store[current].push(val);
+          } else current = null;
+        } else if (current) {
+          store[current].push(line);
+        }
+      }
+
+      const doc = {
+        averagePrice: readStr(store.averagePrice),
+        longDescription: readStr(store.longDescription),
+        shortDescription: readStr(store.shortDescription),
+        price: readStr(store.price) || "0",
+        specialNotes: readStr(store.specialNotes),
+        duration: readStr(store.duration),
+        warranty: readStr(store.warranty),
+        serviceFrequency: readStr(store.serviceFrequency),
+        tools: readStr(store.tools),
+        materials: readStr(store.materials),
+        preServiceRequirements: readStr(store.preServiceRequirements),
+        postServiceRecommendations: readStr(store.postServiceRecommendations),
+        customerResponsibility: readStr(store.customerResponsibility),
+        urgencyLevel: readStr(store.urgencyLevel),
+        safetyNotes: readStr(store.safetyNotes),
+        serviceTags: readArray(store.serviceTags),
+        consultation: readBool(store.consultation, false),
+        isPopular: readBool(store.isPopular, false),
+        timeLimit: readNumber(store.timeLimit, 120),
+        fireSale: readNumber(store.fireSale, 0),
+        availableOptions: readArray(store.availableOptions, ["Standard Service","Express Service"]),
+        title: readStr(store.title) || title,
+        image: normalizeImage(readStr(store.image)),
+        categoryName: readStr(store.categoryName)
+      };
+
+      doc.averagePrice = stripLeadingLabel(doc.averagePrice, "Average Price");
+      return doc;
+    }
+
+    // jobDetails parser (kept same as your version)
+    function parseJobDetailsBlock(text) {
+      const lines = (text || "").replace(/\r/g, "").split("\n");
+      let basePrice = null, maxPrice = null;
+
+      for (const ln of lines) {
+        const m1 = ln.match(/Base Price.*?([0-9]+(?:\.[0-9]+)?)/i);
+        const m2 = ln.match(/Maximum Price.*?([0-9]+(?:\.[0-9]+)?)/i);
+        if (m1 && basePrice == null) basePrice = Number(m1[1]);
+        if (m2 && maxPrice == null) maxPrice = Number(m2[1]);
+      }
+
+      let pricingJSON = "{}";
+      let inFence = false, buf = [];
+      for (const ln of lines) {
+        if (/^```json\s*$/i.test(ln.trim())) { inFence = true; buf = []; continue; }
+        if (/^```\s*$/.test(ln.trim()) && inFence) { inFence = false; break; }
+        if (inFence) buf.push(ln);
+      }
+      if (buf.length) pricingJSON = buf.join("\n");
+
+      let pricingMaps = {};
+      try { pricingMaps = JSON.parse(pricingJSON); } catch {}
+
+      const questions = [];
+      let i = 0;
+      while (i < lines.length) {
+        const qMatch = lines[i].match(/^\s*\*\s*\*\*(.+?)\*\*\s*$/);
+        if (qMatch) {
+          const questionText = qMatch[1].trim();
+          const options = [];
+          let type = "dropdown";
+          i++;
+          while (i < lines.length) {
+            const line = lines[i];
+            if (/^\s*\*\s*\*\*(.+?)\*\*\s*$/.test(line)) break;
+            const tMatch = line.match(/^\s*\*\s*\*\*Type\*\*\s*:\s*(.+)\s*$/i);
+            if (tMatch) {
+              type = tMatch[1].trim().toLowerCase();
+              if (type.includes("multiple")) type = "multiple_choice";
+              if (type.includes("drop")) type = "dropdown";
+              i++;
+              break;
+            }
+            const oMatch = line.match(/^\s*\*\s*(.+?)\s*$/);
+            if (oMatch) {
+              const opt = oMatch[1].trim();
+              if (opt) options.push(opt);
+            }
+            i++;
+          }
+          questions.push({ question: questionText, options, type });
+          continue;
+        }
+        i++;
+      }
+
+      return {
+        detailsForm: { questions },
+        pricingParameters: {
+          ...pricingMaps,
+          basePrice: basePrice ?? 0,
+          maxPrice:  maxPrice  ?? 0
+        }
+      };
+    }
+
+    // MAIN Parse
+    $("btnParse").addEventListener("click", (e) => {
+      e.preventDefault();
+      const raw = $("raw").value;
+      if (!raw.trim()) { say("Paste box is empty.", "err"); return; }
+      const parsed = parseBlock(raw);
+      parsed.categoryName = $("category").value.trim();
+      $("preview").textContent = JSON.stringify(parsed, null, 2);
+      say("Parsed. Review preview, then Save.", "ok");
+    });
+
+    // MAIN Save
+    $("btnSave").addEventListener("click", async (e) => {
+      e.preventDefault();
+      try {
+        say("Saving…");
+        const cat = $("category").value.trim();
+        if (!cat) return say("Category is required.", "err");
+
+        const previewText = $("preview").textContent.trim();
+        if (!previewText || previewText === "{}") return say("Click Parse & Preview first.", "err");
+        const data = JSON.parse(previewText);
+
+        let docId = $("docId").value.trim();
+        if (!docId) {
+          const firstLine = ($("raw").value || "").replace(/\r/g, "").split("\n").find(l => l.trim()) || "";
+          docId = makeSafeDocId(firstLine.trim() || data.title || "untitled");
+        } else {
+          docId = makeSafeDocId(docId);
+        }
+        if (!docId) return say("Missing document ID.", "err");
+
+        data.categoryName = cat;
+
+        await firebase.firestore()
+          .collection("services").doc(cat)
+          .collection("Jobs").doc(docId)
+          .set(data, { merge: true });
+
+        say(`Saved ✓ → services/${cat}/Jobs/${docId}`, "ok");
+      } catch (err) {
+        console.error(err);
+        say(`Save failed: ${err.message}`, "err");
+      }
+    });
+
+    // jobDetails helpers
+    const sayDetails = (msg, cls="muted") => {
+      const s = $("statusDetails"); if (s){ s.className = cls; s.textContent = msg; }
+    };
+
+    $("btnParseDetails").addEventListener("click", (e) => {
+      e.preventDefault();
+      const raw = $("rawDetails").value;
+      if (!raw.trim()) return sayDetails("jobDetails box is empty.", "err");
+      const parsed = parseJobDetailsBlock(raw);
+      $("previewDetails").textContent = JSON.stringify(parsed, null, 2);
+      sayDetails("Parsed. Review preview, then Save jobDetails.", "ok");
+    });
+
+    $("btnSaveDetails").addEventListener("click", async (e) => {
+      e.preventDefault();
+      try {
+        sayDetails("Saving jobDetails…");
+        const cat = $("category").value.trim();
+        if (!cat) return sayDetails("Category is required.", "err");
+
+        let docId = $("docId").value.trim();
+        if (!docId) {
+          const mainText = $("preview").textContent.trim();
+          if (!mainText || mainText === "{}")
+            return sayDetails("Parse & save main job first or set Document ID.", "err");
+          const mainData = JSON.parse(mainText);
+          docId = makeSafeDocId(mainData.title || "");
+        } else {
+          docId = makeSafeDocId(docId);
+        }
+        if (!docId) return sayDetails("Missing document ID.", "err");
+
+        const detailsText = $("previewDetails").textContent.trim();
+        if (!detailsText || detailsText === "{}")
+          return sayDetails("Click Parse jobDetails first.", "err");
+
+        const details = JSON.parse(detailsText);
+        const ref = firebase.firestore()
+          .collection("services").doc(cat)
+          .collection("Jobs").doc(docId)
+          .collection("jobDetails");
+
+        await ref.doc("detailsForm").set(details.detailsForm, { merge: true });
+        await ref.doc("pricingParameters").set(details.pricingParameters, { merge: true });
+
+        sayDetails(`Saved ✓ → services/${cat}/Jobs/${docId}/jobDetails/(detailsForm + pricingParameters)`, "ok");
+      } catch (err) {
+        console.error(err);
+        sayDetails(`Save jobDetails failed: ${err.message}`, "err");
+      }
+    });
+  })();
+  </script>
+
+  <!-- Category modal + hourly bar logic (unchanged, just styled differently) -->
+  <script>
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const catSay = (msg, cls="muted") => { const s = $("cat_status"); if (s){ s.className = cls; s.textContent = msg; } };
+
+    $("openCategoryModal")?.addEventListener("click", () => {
+      const mainCat = $("category")?.value?.trim() || "";
+      if ($("cat_name")) $("cat_name").value = mainCat;
+      $("categoryModal").style.display = "flex";
+    });
+    $("closeCategoryModal")?.addEventListener("click", () => { $("categoryModal").style.display = "none"; });
+    $("categoryModal")?.addEventListener("click", (e) => {
+      if (e.target.id === "categoryModal") $("categoryModal").style.display = "none";
+    });
+
+    const norm = (s) => (s || "")
+      .replace(/\r/g, "")
+      .replace(/\u00A0/g, " ")
+      .replace(/[’]/g, "'")
+      .replace(/[“”]/g, '"')
+      .trim();
+    const linesOf = (s) => norm(s).split("\n");
+
+    function toParagraphArray(text) {
+      const L = linesOf(text);
+      const out = [];
+      let buf = [];
+      const flush = () => { const p = buf.join(" ").trim(); if (p) out.push(p); buf = []; };
+      for (const raw of L) {
+        const ln = raw.trim();
+        if (!ln) { flush(); continue; }
+        const bullet = ln.replace(/^\s*(?:[-*]\s+)/, "");
+        if (bullet !== ln) { flush(); out.push(bullet.trim()); }
+        else buf.push(ln);
+      }
+      flush();
+      return out;
+    }
+
+    function splitCombined(rawAll) {
+      const raw = norm(rawAll);
+      const m = raw.match(/^#{1,6}\s*service\s+description\s*:/im);
+      if (!m) return { consultRaw: raw, serviceRaw: "" };
+      return { consultRaw: raw.slice(0, m.index).trim(), serviceRaw: raw.slice(m.index).trim() };
+    }
+
+    function sliceBoldSection(allLines, labelName) {
+      const labelRe = new RegExp("^\\s*\\*\\*" + labelName + "\\s*:?\\*\\*\\s*(.*)$", "i");
+      const nextStopRe = /^\s*\*\*[^*].*?\*\*\s*:?.*$|^#{1,6}\s+/;
+      let i = -1, firstBody = "";
+      for (let idx = 0; idx < allLines.length; idx++) {
+        const ln = allLines[idx].trim();
+        const m = ln.match(labelRe);
+        if (m) { i = idx; if (m[1]) firstBody = m[1].trim(); break; }
+      }
+      if (i === -1) return { body: "" };
+      const bodyLines = [];
+      if (firstBody) bodyLines.push(firstBody);
+      for (let j = i + 1; j < allLines.length; j++) {
+        const ln = allLines[j];
+        if (nextStopRe.test(ln)) break;
+        if (/^\s*([-*_]\s*){3,}$/.test(ln)) continue;
+        bodyLines.push(ln);
+      }
+      return { body: bodyLines.join("\n").trim() };
+    }
+
+    function parseH3Title(lines, kind) {
+      const re = new RegExp("^\\s*#{1,6}\\s*" + kind + "\\s+description\\s*:\\s*(.+)\\s*$", "i");
+      for (const ln of lines) {
+        const m = ln.match(re);
+        if (m) return m[1].trim();
+      }
+      return "";
+    }
+
+    function parseConsultation(raw) {
+      const L = linesOf(raw);
+      return {
+        title: parseH3Title(L, "Consultation"),
+        overview:              sliceBoldSection(L, "Overview").body,
+        communicationStandard: sliceBoldSection(L, "Communication\\s*Standard").body,
+        consultationPurpose:   toParagraphArray(sliceBoldSection(L, "Consultation\\s*Purpose").body),
+        expectedOutcome:       toParagraphArray(sliceBoldSection(L, "Expected\\s*Outcome").body),
+        keySkills:             toParagraphArray(sliceBoldSection(L, "Key\\s*Skills").body),
+        proFlexibility:        sliceBoldSection(L, "ProFlexibility").body,
+        responsibilities:      toParagraphArray(sliceBoldSection(L, "Responsibilities").body)
+      };
+    }
+
+    function parseService(raw) {
+      const L = linesOf(raw);
+      return {
+        title: parseH3Title(L, "Service"),
+        overview:        sliceBoldSection(L, "Overview").body,
+        additionalNotes: sliceBoldSection(L, "Additional\\s*Notes").body,
+        keyPoints:       toParagraphArray(sliceBoldSection(L, "Key\\s*Points").body),
+        whatsExpected:   toParagraphArray(sliceBoldSection(L, "(?:What’s|What's)\\s*Expected").body)
+      };
+    }
+
+    $("btnCatParse")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      const all = $("cat_combined_raw")?.value || "";
+      if (!all.trim()) return catSay("Paste box is empty.", "err");
+
+      const { consultRaw, serviceRaw } = splitCombined(all);
+      const consultationDescription = consultRaw ? parseConsultation(consultRaw) : null;
+      const serviceDescription      = serviceRaw ? parseService(serviceRaw)       : null;
+
+      $("cat_preview_consult").textContent = JSON.stringify(consultationDescription || {}, null, 2);
+      $("cat_preview_service").textContent = JSON.stringify(serviceDescription || {}, null, 2);
+      catSay("Parsed. Review previews, then Save.", "ok");
+    });
+
+    $("btnCatSave")?.addEventListener("click", async (e) => {
+      e.preventDefault();
+      try {
+        catSay("Saving…");
+        const cat = ($("cat_name")?.value || "").trim();
+        if (!cat) return catSay("Category is required.", "err");
+
+        const consultText = $("cat_preview_consult").textContent.trim();
+        const serviceText = $("cat_preview_service").textContent.trim();
+        if ((!consultText || consultText === "{}") && (!serviceText || serviceText === "{}"))
+          return catSay("Click Parse & Preview first.", "err");
+
+        const payload = {};
+        if (consultText && consultText !== "{}") payload.consultationDescription = JSON.parse(consultText);
+        if (serviceText && serviceText !== "{}") payload.serviceDescription      = JSON.parse(serviceText);
+
+        await firebase.firestore().collection("services").doc(cat).set(payload, { merge: true });
+        catSay(`Saved ✓ → services/${cat} (consultationDescription + serviceDescription)`, "ok");
+      } catch (err) {
+        console.error(err);
+        catSay(`Save failed: ${err.message}`, "err");
+      }
+    });
+  })();
+  </script>
+
+  <!-- Hourly bar Firestore wiring -->
+  <script>
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const hSay = (msg, cls="muted") => { const s = $("hourly_status"); if (s){ s.className = cls; s.textContent = msg; } };
+
+    const sel = $("hourly_cat_select");
+    let hourlyCatTouched = false;
+
+    async function loadCategoriesIntoSelect() {
+      try {
+        const qs = await firebase.firestore().collection("services").get();
+        const names = [];
+        qs.forEach(d => names.push(d.id));
+        names.sort((a,b)=>a.localeCompare(b, undefined, {sensitivity:"base"}));
+
+        sel.innerHTML = "";
+        const opt = new Option("Select a category…", "", true, false);
+        opt.disabled = true;
+        sel.appendChild(opt);
+        names.forEach(name => sel.appendChild(new Option(name, name)));
+
+        const mainCat = ($("category")?.value || "").trim();
+        if (mainCat && names.includes(mainCat)) sel.value = mainCat;
+      } catch (err) {
+        console.error(err);
+        sel.innerHTML = "";
+        const o = new Option("Failed to load categories", "", true, false);
+        o.disabled = true;
+        sel.appendChild(o);
+      }
+    }
+
+    sel?.addEventListener("change", ()=>{ hourlyCatTouched = true; });
+
+    const mainCatInput = $("category");
+    if (mainCatInput) {
+      const sync = () => {
+        if (!hourlyCatTouched && sel && sel.querySelector(`option[value="${mainCatInput.value}"]`)) {
+          sel.value = mainCatInput.value;
+        }
+      };
+      mainCatInput.addEventListener("input", sync);
+    }
+
+    function getChosenCategoryForHourly() {
+      const v = sel?.value?.trim() || "";
+      return v || (mainCatInput?.value || "").trim();
+    }
+
+    function parseHourly(val) {
+      const n = Number(String(val).replace(/[^\d.-]/g, ""));
+      if (!Number.isFinite(n)) return null;
+      return Math.round(n);
+    }
+
+    $("btnHourlyLoad")?.addEventListener("click", async (e) => {
+      e.preventDefault();
+      try {
+        hSay("Loading…");
+        const cat = getChosenCategoryForHourly();
+        if (!cat) return hSay("Select a category first.", "err");
+
+        const snap = await firebase.firestore().collection("services").doc(cat).get();
+        if (!snap.exists) return hSay(`services/${cat} does not exist yet.`, "err");
+
+        const data = snap.data() || {};
+        if (typeof data.hourly === "number") {
+          $("hourly_input").value = String(data.hourly);
+          hSay(`Loaded ✓ hourly = ${data.hourly}`, "ok");
+        } else {
+          hSay("No hourly set yet — enter a value and Save.", "muted");
+        }
+      } catch (err) {
+        console.error(err);
+        hSay(`Load failed: ${err.message}`, "err");
+      }
+    });
+
+    $("btnHourlySave")?.addEventListener("click", async (e) => {
+      e.preventDefault();
+      try {
+        hSay("Saving…");
+        const cat = getChosenCategoryForHourly();
+        if (!cat) return hSay("Select a category first.", "err");
+
+        const n = parseHourly($("hourly_input")?.value ?? "");
+        if (n === null || n < 0) return hSay("Enter a valid non-negative number.", "err");
+
+        await firebase.firestore().collection("services").doc(cat).set({ hourly: n }, { merge: true });
+        hSay(`Saved ✓ → services/${cat} (hourly: ${n})`, "ok");
+      } catch (err) {
+        console.error(err);
+        hSay(`Save failed: ${err.message}`, "err");
+      }
+    });
+
+    loadCategoriesIntoSelect();
+  })();
+  </script>
+
+  <!-- Auth gate + shared header init -->
+  <script>
+    // Shared header (after script load)
+    if (window.AdminHeader) {
+      window.AdminHeader.init({
+        title: "Add a Service",
+        subtitle: "Turn specs into structured services in seconds",
+        showBack: false,      // ✅ kill back row
+        breadcrumb: "",       // ✅ kill breadcrumb
+        activeHref: "adminQuick.html"
+      });
+    }
+
+    // Simple auth guard
+    firebase.auth().onAuthStateChanged((user) => {
+      if (!user) {
+        window.location.href = "adminLogin.html";
+      }
+    });
+  </script>
+</body>
+</html>

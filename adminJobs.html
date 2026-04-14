@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin • Jobs Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+
+  <style>
+    :root {
+      /* Light admin theme (HandyPPL) */
+      --bg:#f8fafc;
+      --panel:#ffffff;
+      --muted:#64748b;
+      --text:#0f172a;
+      --brand:#10b981;
+      --brand-deep:#0f766e;
+      --border:#e2e8f0;
+      --danger:#ef4444;
+      --ok:#22c55e;
+    }
+
+    * { box-sizing:border-box; }
+    body {
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+
+    /* Page container sits under shared AdminHeader */
+    .container{
+      max-width:1200px;
+      margin:16px auto 24px;
+      padding:0 16px;
+    }
+
+    .card{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:14px;
+      box-shadow:0 10px 30px rgba(15,23,42,0.04);
+    }
+
+    .toolbar{
+      display:grid;
+      gap:12px;
+      grid-template-columns:1fr;
+      padding:16px;
+    }
+    @media (min-width:1020px){
+      .toolbar{
+        grid-template-columns: 2fr 1.2fr 1.2fr 1.2fr 1.2fr 1.4fr 1fr;
+        align-items:flex-end;
+      }
+    }
+
+    label{
+      display:block;
+      font-size:11px;
+      color:var(--muted);
+      margin-bottom:4px;
+      text-transform:uppercase;
+      letter-spacing:.06em;
+    }
+
+    input, select, textarea{
+      width:100%;
+      background:#f9fafb;
+      border:1px solid var(--border);
+      color:var(--text);
+      padding:9px 10px;
+      border-radius:10px;
+      outline:none;
+      font-size:13px;
+    }
+    input::placeholder,
+    textarea::placeholder{
+      color:#9ca3af;
+    }
+    textarea{ min-height:80px; }
+
+    .btn{
+      display:inline-flex;
+      gap:6px;
+      align-items:center;
+      border-radius:10px;
+      padding:9px 12px;
+      font-size:12px;
+      font-weight:600;
+      cursor:pointer;
+      border:1px solid transparent;
+      background:#e5e7eb;
+      color:#111827;
+      transition:all .15s ease;
+    }
+    .btn:hover{
+      background:#d1d5db;
+    }
+    .btn.brand{
+      background:var(--brand);
+      color:#ffffff;
+      box-shadow:0 6px 16px rgba(16,185,129,.22);
+    }
+    .btn.brand:hover{
+      background:var(--brand-deep);
+      box-shadow:0 8px 20px rgba(15,118,110,.28);
+    }
+    .btn.ghost{
+      background:transparent;
+      color:var(--brand-deep);
+      border-color:#bbf7d0;
+    }
+    .btn.ghost:hover{
+      background:#ecfdf5;
+    }
+    .btn.danger{
+      background:#fef2f2;
+      color:#b91c1c;
+      border-color:#fecaca;
+    }
+
+    .row{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+
+    .table-wrap{
+      overflow:auto;
+      border-top:1px solid var(--border);
+    }
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:12px;
+    }
+    th, td{
+      padding:10px 9px;
+      border-bottom:1px solid var(--border);
+      white-space:nowrap;
+    }
+    th{
+      text-align:left;
+      font-size:11px;
+      color:var(--muted);
+      font-weight:600;
+      background:#f9fafb;
+      position:sticky;
+      top:0;
+      z-index:1;
+    }
+    tr:hover td{
+      background:#f9fafb;
+    }
+
+    .pill{
+      padding:3px 8px;
+      border-radius:999px;
+      font-size:10px;
+      border:1px solid #e5e7eb;
+      color:#6b7280;
+      display:inline-block;
+      max-width:160px;
+      text-overflow:ellipsis;
+      overflow:hidden;
+    }
+    .pill.ok{
+      background:#ecfdf5;
+      border-color:#bbf7d0;
+      color:#15803d;
+    }
+    .pill.warn{
+      background:#fef2f2;
+      border-color:#fecaca;
+      color:#b91c1c;
+    }
+
+    .pagination{
+      display:flex;
+      justify-content:space-between;
+      padding:10px 14px 12px;
+      align-items:center;
+      font-size:11px;
+      color:var(--muted);
+    }
+
+    .muted{ color:var(--muted); }
+    .checkbox{ width:16px; height:16px; }
+
+    /* Drawer */
+    .drawer{
+      position:fixed;
+      top:0;
+      right:-820px;
+      width:820px;
+      max-width:100vw;
+      height:100%;
+      background:#ffffff;
+      border-left:1px solid var(--border);
+      box-shadow:-18px 0 40px rgba(15,23,42,.14);
+      transition:right .25s ease;
+      z-index:50;
+      display:flex;
+      flex-direction:column;
+    }
+    .drawer.open{ right:0; }
+    .drawer header{
+      padding:14px 16px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid var(--border);
+      background:#f9fafb;
+    }
+    .drawer .content{
+      padding:14px 16px 18px;
+      overflow:auto;
+      flex:1;
+      font-size:12px;
+    }
+
+    .field{ margin-bottom:10px; }
+    .grid2{ display:grid; gap:10px; grid-template-columns:1fr 1fr; }
+    .grid3{ display:grid; gap:10px; grid-template-columns:1fr 1fr 1fr; }
+
+    .section{
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:10px 10px 12px;
+      margin:10px 0;
+      background:#f9fafb;
+    }
+    .section h3{
+      margin:0 0 6px;
+      font-size:13px;
+      font-weight:600;
+      color:#111827;
+    }
+
+    .list{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .rowline{
+      display:flex;
+      gap:6px;
+      align-items:center;
+    }
+    .rowline input{
+      flex:1;
+    }
+    .danger-link{
+      color:#b91c1c;
+      cursor:pointer;
+      font-size:10px;
+    }
+
+    .empty{
+      text-align:center;
+      padding:16px 0;
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    @media (prefers-color-scheme: dark){
+      /* If user forces dark mode, gently shift */
+      :root{
+        --bg:#0b1220;
+        --panel:#0f172a;
+        --border:#1f2937;
+        --text:#e5e7eb;
+        --muted:#9ca3af;
+      }
+      .card{ box-shadow:none; }
+      .drawer{
+        background:#0f172a;
+        border-color:#1f2937;
+      }
+      .section{ background:#111827; }
+      th{ background:#111827; }
+      tr:hover td{ background:#111827; }
+    }
+  </style>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-check-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-storage-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-functions-compat.js"></script>
+
+  <!-- Your compat initializer (once) -->
+  <script src="/widgets/firebase/firebaseinit-compat.js?v=2025-09-05"></script>
+
+  <!-- Shared Admin Header -->
+  <script src="/widgets/adminHeader.js"></script>
+</head>
+<body>
+  <!-- Shared header mounts here -->
+  <div id="admin-header"></div>
+
+  <div class="container">
+    <div class="card">
+      <div class="toolbar">
+        <div>
+          <label>Search</label>
+          <input id="q" placeholder="Job code, client name, category…" />
+        </div>
+        <div>
+          <label>Status</label>
+          <select id="status">
+            <option value="">Any</option>
+            <option>Finding Professional</option>
+            <option>Found Professional</option>
+            <option>Professional On Their Way</option>
+            <option>Job In Progress</option>
+            <option>Job Completed</option>
+            <option>Cancelled</option>
+            <option>Processed</option>
+          </select>
+        </div>
+        <div>
+          <label>Funds Transferred</label>
+          <select id="funds">
+            <option value="">Any</option>
+            <option value="true">Yes</option>
+            <option value="false">No</option>
+          </select>
+        </div>
+        <div>
+          <label>Date From</label>
+          <input id="from" type="date"/>
+        </div>
+        <div>
+          <label>Date To</label>
+          <input id="to" type="date"/>
+        </div>
+        <div>
+          <label>Date Field</label>
+          <select id="dateField">
+            <option value="statusLastUpdated">statusLastUpdated</option>
+            <option value="completedAt">completedAt</option>
+            <option value="updatedAt">updatedAt</option>
+            <option value="timeStart">timeStart</option>
+            <option value="timeEnd">timeEnd</option>
+            <option value="timeClosed">timeClosed</option>
+          </select>
+        </div>
+        <div class="row">
+          <button id="btnSearch" class="btn brand">Search</button>
+          <button id="btnReset" class="btn ghost">Reset</button>
+        </div>
+      </div>
+
+      <div class="row" style="padding:0 16px 10px; justify-content:space-between;">
+        <div class="row">
+          <button id="btnBatchStatus" class="btn">Update Status (Selected)</button>
+          <button id="btnExport" class="btn">Export CSV</button>
+        </div>
+        <div class="muted" id="resultCount"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="jobsTable">
+          <thead>
+            <tr>
+              <th><input class="checkbox" type="checkbox" id="checkAll"/></th>
+              <th>Job Code</th>
+              <th>Client</th>
+              <th>Category</th>
+              <th>Location</th>
+              <th>Status</th>
+              <th>Funds</th>
+              <th id="dateHeader">statusLastUpdated</th>
+              <th>Completed</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="jobsBody">
+            <tr><td colspan="10" class="empty">Use the filters then click <b>Search</b>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <button id="prevPage" class="btn" disabled>◀ Prev</button>
+        <div id="pageInfo">Page 1</div>
+        <button id="nextPage" class="btn" disabled>Next ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer -->
+  <aside id="drawer" class="drawer" aria-hidden="true">
+    <header>
+      <h1 style="font-size:15px; margin:0;">Edit Job</h1>
+      <button class="btn danger" id="closeDrawer">Close</button>
+    </header>
+    <div class="content" id="drawerContent">
+      <!-- (forms unchanged - your existing sections go here) -->
+    </div>
+  </aside>
+
+  <script>
+  // Init shared header for this page
+  AdminHeader.init({
+    title: "Jobs Dashboard",
+    subtitle: "Search, inspect & update bookings",
+    showBack: false,      // ✅ kill back row
+    breadcrumb: "",       // ✅ kill breadcrumb
+    activeHref: "adminJobs.html"
+  });
+
+  // ---- auth gate ----
+  firebase.auth().onAuthStateChanged(user => {
+    if (!user) {
+      alert("Please sign in.");
+      location.href = "adminPortal.html";
+    }
+  });
+
+  // ---- state ----
+  const db = firebase.firestore();
+
+  // Server fetch size (bigger than PAGE_SIZE so client-side filters still find stuff)
+  const PAGE_SIZE = 25;
+  const FETCH_LIMIT = 250; // increase if you want broader searches
+
+  let currentPage = 1;
+  let currentResults = [];   // filtered results (all pages)
+  let currentPageRows = [];  // current page slice
+  let currentDateField = "statusLastUpdated";
+
+  let activeJobId = null;
+  let activeJobOriginal = null;  // original job snapshot
+  let activeMetaOriginal = null; // original cart_info/metadata snapshot
+  let activeJobSource = "jobs";
+
+  // ---- helpers ----
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs = {}) => Object.assign(document.createElement(tag), attrs);
+
+  function tsToDate(ts) {
+    if (!ts) return null;
+    if (ts.toDate) return ts.toDate();
+    if (typeof ts === "number") return new Date(ts);
+    if (typeof ts === "string") {
+      const d = new Date(ts);
+      return isNaN(d.getTime()) ? null : d;
+    }
+    return null;
+  }
+
+  function fmt(d) {
+    if (!d) return "";
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  function boolPill(v) {
+    return `<span class="pill ${v ? "ok" : "warn"}">${v ? "Yes" : "No"}</span>`;
+  }
+
+  let metaPathHints = { keyPoints: "top", whatsExpected: "top", overview: "top" };
+
+  function fillList(listId, arr) {
+    const host = $(listId);
+    if (!host) return;
+    host.innerHTML = "";
+    (arr || []).forEach(v => addRow(listId, v));
+  }
+
+  // ---------- Deep clone helpers ----------
+  function shallowClone(obj) {
+    // Keeps Firestore Timestamps, GeoPoints, etc. as-is
+    return { ...obj };
+  }
+
+  function suggestSecondJobCode(orig) {
+    if (!orig) return `HP${String(new Date().getFullYear()).slice(-2)}-SECOND`;
+    if (/-\d+$/.test(orig)) {
+      const n = Number(orig.split("-").pop());
+      if (!isNaN(n)) return orig.replace(/-\d+$/, `-${n + 1}`);
+    }
+    if (/-[A-Z]$/.test(orig)) {
+      const ch = orig.slice(-1);
+      const next = String.fromCharCode(ch.charCodeAt(0) + 1);
+      return orig.replace(/-[A-Z]$/, `-${next}`);
+    }
+    return `${orig}-2`;
+  }
+
+  async function copyCartInfo(originJobRef, newJobRef) {
+    const originCart = await originJobRef.collection("cart_info").get();
+    if (originCart.empty) return;
+
+    for (const doc of originCart.docs) {
+      const data = doc.data();
+      await newJobRef.collection("cart_info").doc(doc.id).set(data, { merge: true });
+    }
+  }
+
+  // ---------- Create a second job by cloning an existing job ----------
+  window.createSecondJob = async function createSecondJob(originJobId) {
+    try {
+      const originRef = db.collection("jobs").doc(originJobId);
+      const originSnap = await originRef.get();
+      if (!originSnap.exists) {
+        alert("Origin job not found.");
+        return;
+      }
+      const origin = { id: originSnap.id, ...originSnap.data() };
+
+      const suggestedCode = suggestSecondJobCode(origin.jobCode);
+      const newCode = prompt("New job code for the second job:", suggestedCode) || suggestedCode;
+
+      const clone = shallowClone(origin);
+
+      clone.jobCode = newCode;
+      clone.status = "Booking Confirmed";
+      clone.proId = "";
+      clone.proName = "Searching for a pro now...";
+
+      clone.originJobId = origin.id;
+      clone.isSecondary = true;
+      clone.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
+
+      clone.statusLastUpdated =
+        (typeof origin.statusLastUpdated === "string")
+          ? new Date().toISOString()
+          : firebase.firestore.FieldValue.serverTimestamp();
+
+      delete clone.id;
+      const newRef = db.collection("jobs").doc();
+      clone.jobId = newRef.id;
+
+      await newRef.set(clone, { merge: false });
+      await copyCartInfo(originRef, newRef);
+
+      alert(`Second job created:\n${newRef.id}\nCode: ${newCode}`);
+      await window.openDrawer(newRef.id, "jobs");
+      await runSearch(true);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to create second job. See console for details.");
+    }
+  };
+
+  // --- Responses editor state ---
+  let responsesDocId = null;
+  let availableResponsesDocIds = [];
+
+  function qaRow(question = "", answer = "", value = "") {
+    const wrap = document.createElement("div");
+    wrap.className = "rowline";
+
+    const q = document.createElement("input");
+    q.placeholder = "Question";
+    q.value = question;
+
+    const a = document.createElement("input");
+    a.placeholder = "Answer";
+    a.value = answer;
+
+    const v = document.createElement("input");
+    v.placeholder = "Value (number)";
+    v.value = value;
+
+    const rm = document.createElement("span");
+    rm.className = "danger-link";
+    rm.innerText = "remove";
+    rm.onclick = () => wrap.remove();
+
+    wrap.append(q, a, v, rm);
+    return wrap;
+  }
+
+  function fillQA(listEl, obj) {
+    if (!listEl) return;
+    listEl.innerHTML = "";
+    const entries = Object.entries(obj || {});
+    if (!entries.length) {
+      listEl.appendChild(qaRow());
+      return;
+    }
+    entries.forEach(([key, v]) => {
+      const val = (v && typeof v === "object") ? v : {};
+      listEl.appendChild(qaRow(key, val.answer ?? "", val.value ?? ""));
+    });
+  }
+
+  function readQA(listEl) {
+    const rows = Array.from((listEl || document.createElement("div")).querySelectorAll(".rowline"));
+    const out = {};
+    rows.forEach(r => {
+      const [q, a, v] = Array.from(r.querySelectorAll("input"));
+      const key = (q.value || "").trim();
+      if (!key) return;
+      const num = (v.value === "" ? null : Number(v.value));
+      out[key] = { question: key, answer: (a.value || "").trim(), value: isNaN(num) ? null : num };
+    });
+    return out;
+  }
+
+  function addRow(listId, value = "") {
+    const host = $(listId);
+    if (!host) return;
+
+    const wrap = el("div", { className: "rowline" });
+    const inp = el("input", { value });
+    const rm = el("span", { className: "danger-link", innerText: "remove" });
+
+    rm.onclick = () => wrap.remove();
+    wrap.append(inp, rm);
+    host.append(wrap);
+  }
+
+  // JOB TABLE
+  function jobRow(j) {
+    const status = j.status || "";
+    const funds = !!j.fundsTransferred;
+    const dateVal = fmt(tsToDate(j[currentDateField]));
+    const completed = fmt(tsToDate(j.completedAt));
+    const source = j._source || "jobs";
+    const canCreateSecond = (source === "jobs");
+
+    return `
+      <tr data-id="${j.jobId || j.id}" data-source="${source}">
+        <td>
+          <input
+            class="checkbox rowCheck"
+            type="checkbox"
+            data-id="${j.jobId || j.id}"
+            data-source="${source}"
+            ${source === "fulfilled" ? "disabled" : ""}
+          />
+        </td>
+        <td><b>${j.jobCode || "-"}</b></td>
+        <td>${j.clientName || "-"}</td>
+        <td>${j.jobCategory || "-"}</td>
+        <td class="muted">${j.location || "-"}</td>
+        <td>${status ? `<span class="pill">${status}</span>` : "-"}</td>
+        <td>${boolPill(funds)}</td>
+        <td class="muted">${dateVal}</td>
+        <td class="muted">${completed || ""}</td>
+        <td class="row">
+          <button class="btn" onclick="openDrawer('${j.jobId || j.id}', '${source}')">
+            View / Edit
+          </button>
+          ${
+            canCreateSecond
+              ? `<button class="btn brand" onclick="createSecondJob('${j.jobId || j.id}')">
+                   Create Second Job
+                 </button>`
+              : ""
+          }
+        </td>
+      </tr>
+    `;
+  }
+
+  function renderTable(arr) {
+    const body = $("jobsBody");
+    if (!body) return;
+
+    if (!arr.length) {
+      body.innerHTML = `<tr><td colspan="10" class="empty">No jobs found for this query.</td></tr>`;
+      if ($("resultCount")) $("resultCount").textContent = "";
+      return;
+    }
+
+    body.innerHTML = arr.map(jobRow).join("");
+    if ($("resultCount")) $("resultCount").textContent = `${arr.length} job(s) on this page`;
+  }
+
+  function applyClientFilters(all) {
+    const text = ($("q")?.value || "").trim().toLowerCase();
+    const status = ($("status")?.value || "").trim();
+    const funds = ($("funds")?.value || "");
+
+    let filtered = all;
+
+    // status (client-side)
+    if (status) filtered = filtered.filter(j => (j.status || "") === status);
+
+    // fundsTransferred (client-side)
+    if (funds === "true") filtered = filtered.filter(j => !!j.fundsTransferred);
+    if (funds === "false") filtered = filtered.filter(j => !j.fundsTransferred);
+
+    // text (client-side)
+    if (text) {
+      filtered = filtered.filter(j => {
+        const blob = [
+          j.jobCode,
+          j.clientName,
+          j.proName,
+          j.jobCategory,
+          j.location,
+          j.paymentIntentId,
+          j.transferId
+        ].map(s => (s || "").toLowerCase()).join(" ");
+        return blob.includes(text);
+      });
+    }
+
+    // sort newest first by selected date field
+    filtered.sort((a, b) => {
+      const da = tsToDate(a[currentDateField])?.getTime() || 0;
+      const dbb = tsToDate(b[currentDateField])?.getTime() || 0;
+      return dbb - da;
+    });
+
+    return filtered;
+  }
+
+  function setPage(pageNum) {
+    const total = currentResults.length;
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    currentPage = Math.min(Math.max(1, pageNum), totalPages);
+
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const end = start + PAGE_SIZE;
+    currentPageRows = currentResults.slice(start, end);
+
+    renderTable(currentPageRows);
+
+    if ($("pageInfo")) $("pageInfo").textContent = `Page ${currentPage} of ${totalPages} • ${total} result(s)`;
+    if ($("prevPage")) $("prevPage").disabled = currentPage <= 1;
+    if ($("nextPage")) $("nextPage").disabled = currentPage >= totalPages;
+  }
+
+  // 🔥 NO COMPOSITE INDEX REQUIRED:
+  // Only query by date field (+ optional range) from Firestore.
+  function buildServerQuery(colRef) {
+    currentDateField = ($("dateField")?.value) || "statusLastUpdated";
+    if ($("dateHeader")) $("dateHeader").textContent = currentDateField;
+
+    let q = colRef.orderBy(currentDateField, "desc");
+
+    const from = $("from")?.value ? new Date($("from").value + "T00:00:00") : null;
+    const to = $("to")?.value ? new Date($("to").value + "T23:59:59") : null;
+
+    if (from) q = q.where(currentDateField, ">=", from);
+    if (to) q = q.where(currentDateField, "<=", to);
+
+    return q.limit(FETCH_LIMIT);
+  }
+
+  async function runSearch(resetToPage1 = true) {
+    try {
+      const jobsQuery = buildServerQuery(db.collection("jobs"));
+      const fulfilledQuery = buildServerQuery(db.collection("fulfilled"));
+
+      const [jobsSnap, fulfilledSnap] = await Promise.all([jobsQuery.get(), fulfilledQuery.get()]);
+
+      const mapDoc = (snap, source) =>
+        snap.docs.map(d => ({ id: d.id, _source: source, ...d.data() }));
+
+      const all = [
+        ...mapDoc(jobsSnap, "jobs"),
+        ...mapDoc(fulfilledSnap, "fulfilled")
+      ];
+
+      currentResults = applyClientFilters(all);
+
+      if (resetToPage1) setPage(1);
+      else setPage(currentPage);
+
+      // keep checkAll sane
+      if ($("checkAll")) $("checkAll").checked = false;
+    } catch (err) {
+      console.error(err);
+      alert("Search failed. See console for details.");
+    }
+  }
+
+  // Controls
+  $("btnSearch")?.addEventListener("click", async () => runSearch(true));
+
+  $("btnReset")?.addEventListener("click", () => {
+    ["q", "status", "funds", "from", "to"].forEach(id => { if ($(id)) $(id).value = ""; });
+    if ($("dateField")) $("dateField").value = "statusLastUpdated";
+
+    currentResults = [];
+    currentPage = 1;
+
+    if ($("jobsBody")) $("jobsBody").innerHTML = `<tr><td colspan="10" class="empty">Use the filters then click <b>Search</b>.</td></tr>`;
+    if ($("resultCount")) $("resultCount").textContent = "";
+    if ($("pageInfo")) $("pageInfo").textContent = "Page 1";
+    if ($("prevPage")) $("prevPage").disabled = true;
+    if ($("nextPage")) $("nextPage").disabled = true;
+    if ($("dateHeader")) $("dateHeader").textContent = "statusLastUpdated";
+  });
+
+  $("nextPage")?.addEventListener("click", () => setPage(currentPage + 1));
+  $("prevPage")?.addEventListener("click", () => setPage(currentPage - 1));
+
+  // Select all + batch
+  $("checkAll")?.addEventListener("change", e => {
+    document.querySelectorAll(".rowCheck:not(:disabled)").forEach(cb => {
+      cb.checked = !!e.target.checked;
+    });
+  });
+
+  $("btnBatchStatus")?.addEventListener("click", async () => {
+    const checked = Array.from(document.querySelectorAll(".rowCheck"))
+      .filter(cb => cb.checked)
+      .map(cb => ({ id: cb.dataset.id, source: cb.dataset.source || "jobs" }));
+
+    if (!checked.length) {
+      alert("Select at least one job.");
+      return;
+    }
+
+    const status = prompt("New status:\n(Finding Professional, Found Professional, Professional On Their Way, Job In Progress, Job Completed, Cancelled, Processed)");
+    if (!status) return;
+
+    const targets = checked.filter(x => x.source !== "fulfilled");
+
+    const batch = db.batch();
+    targets.forEach(x => batch.update(db.collection("jobs").doc(x.id), { status }));
+    await batch.commit();
+
+    alert(`Updated ${targets.length} job(s).`);
+    runSearch(false);
+  });
+
+  $("btnExport")?.addEventListener("click", () => {
+    if (!currentResults.length) {
+      alert("Nothing to export.");
+      return;
+    }
+
+    const cols = [
+      "jobId",
+      "jobCode",
+      "clientName",
+      "clientId",
+      "proId",
+      "jobCategory",
+      "location",
+      "status",
+      "fundsTransferred",
+      currentDateField,
+      "completedAt",
+      "totalAmount"
+    ];
+
+    const rows = [cols.join(",")];
+
+    currentResults.forEach(j => {
+      const d1 = tsToDate(j[currentDateField]);
+      const d2 = tsToDate(j.completedAt);
+
+      const r = [
+        j.jobId || j.id,
+        j.jobCode || "",
+        j.clientName || "",
+        j.clientId || "",
+        j.proId || "",
+        j.jobCategory || "",
+        (j.location || "").replace(/,/g, " "),
+        j.status || "",
+        (j.fundsTransferred ? "true" : "false"),
+        (d1 ? d1.toISOString() : ""),
+        (d2 ? d2.toISOString() : ""),
+        (j.totalAmount ?? j.grandTotal ?? "")
+      ];
+
+      rows.push(r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+    });
+
+    const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "jobs_export.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // ---- Drawer open ----
+  window.openDrawer = async (id, source = "jobs") => {
+    activeJobId = id;
+    activeJobSource = source;
+
+    const colName = source === "fulfilled" ? "fulfilled" : "jobs";
+    const jobRef = db.collection(colName).doc(id);
+
+    const doc = await jobRef.get();
+    if (!doc.exists) {
+      alert("Job not found");
+      return;
+    }
+
+    const j = { id: doc.id, ...doc.data() };
+    activeJobOriginal = j;
+
+    // --- JOB form ---
+    if ($("f_jobId")) $("f_jobId").value = j.jobId || j.id;
+    if ($("f_jobCode")) $("f_jobCode").value = j.jobCode || "";
+    if ($("f_jobCategory")) $("f_jobCategory").value = j.jobCategory || "";
+    if ($("f_status")) $("f_status").value = j.status || "Processed";
+    if ($("f_funds")) $("f_funds").value = j.fundsTransferred ? "true" : "false";
+    if ($("f_totalAmount")) $("f_totalAmount").value = j.totalAmount ?? j.grandTotal ?? "";
+    if ($("f_location")) $("f_location").value = j.location || "";
+    if ($("f_clientName")) $("f_clientName").value = j.clientName || "";
+    if ($("f_clientId")) $("f_clientId").value = j.clientId || "";
+    if ($("f_proName")) $("f_proName").value = j.proName || "";
+    if ($("f_proId")) $("f_proId").value = j.proId || "";
+    if ($("f_proPay")) $("f_proPay").value = j.proPay ?? "";
+    if ($("f_paymentIntentId")) $("f_paymentIntentId").value = j.paymentIntentId || "";
+    if ($("f_transferId")) $("f_transferId").value = j.transferId || "";
+    if ($("f_paymentStatus")) $("f_paymentStatus").value = (typeof j.paymentStatus === "boolean") ? String(j.paymentStatus) : "";
+    if ($("f_statusLastUpdated")) $("f_statusLastUpdated").value = fmt(tsToDate(j.statusLastUpdated));
+    if ($("f_completedAt")) $("f_completedAt").value = fmt(tsToDate(j.completedAt));
+    if ($("f_updatedAt")) $("f_updatedAt").value = fmt(tsToDate(j.updatedAt));
+
+    // --- METADATA form ---
+    const metaRef = jobRef.collection("cart_info").doc("metadata");
+    const mSnap = await metaRef.get();
+    const m = mSnap.exists ? mSnap.data() : {};
+
+    activeMetaOriginal = m;
+    const svc = m.serviceDescription || {};
+
+    metaPathHints = {
+      keyPoints: svc.keyPoints ? "nested" : (m.keyPoints ? "top" : "top"),
+      whatsExpected: svc.whatsExpected ? "nested" : (m.whatsExpected ? "top" : "top"),
+      overview: svc.overview ? "nested" : (m.overview ? "top" : "top"),
+    };
+
+    if ($("m_categoryName")) $("m_categoryName").value = m.categoryName || "";
+    if ($("m_proPay")) $("m_proPay").value = (m.proPay ?? "");
+    if ($("m_date")) $("m_date").value = m.date || "";
+    if ($("m_time")) $("m_time").value = m.time || "";
+    if ($("m_timeLimit")) $("m_timeLimit").value = (m.timeLimit ?? "");
+    if ($("m_frequency")) $("m_frequency").value = m.frequency || "";
+    if ($("m_hourly")) $("m_hourly").value = (m.hourly ?? "");
+    if ($("m_plan")) $("m_plan").value = m.plan || "";
+    if ($("m_option")) $("m_option").value = m.option || "";
+    if ($("m_notes")) $("m_notes").value = m.notes || "";
+
+    if ($("m_overview")) $("m_overview").value = (m.overview ?? svc.overview ?? "");
+    if ($("m_serviceAdditionalNotes")) $("m_serviceAdditionalNotes").value = (svc.additionalNotes ?? "");
+
+    fillList("list_availableOptions", m.availableOptions || []);
+    fillList("list_keyPoints", (m.keyPoints ?? svc.keyPoints ?? []));
+    fillList("list_whatsExpected", (m.whatsExpected ?? svc.whatsExpected ?? []));
+
+    if ($("m_subtotal")) $("m_subtotal").value = (m.totalPrice && m.totalPrice.subtotal) ?? "";
+    if ($("m_taxes")) $("m_taxes").value = (m.totalPrice && m.totalPrice.taxes) ?? "";
+    if ($("m_savings")) $("m_savings").value = (m.totalPrice && m.totalPrice.savings) ?? "";
+    if ($("m_grandTotal")) $("m_grandTotal").value = (m.totalPrice && m.totalPrice.grandTotal) ?? "";
+
+    // --- RESPONSES ---
+    const cartRef = jobRef.collection("cart_info");
+    const cartListSnap = await cartRef.get();
+    availableResponsesDocIds = cartListSnap.docs.map(d => d.id).filter(id => id.startsWith("responses"));
+    if (!availableResponsesDocIds.length) availableResponsesDocIds = ["responses1"];
+
+    const sel = $("r_docSelect");
+    if (sel) {
+      sel.innerHTML = availableResponsesDocIds.map(id => `<option value="${id}">${id}</option>`).join("");
+      responsesDocId = availableResponsesDocIds[0];
+      sel.value = responsesDocId;
+    } else {
+      responsesDocId = availableResponsesDocIds[0];
+    }
+
+    async function loadResponsesDoc() {
+      const rSnap = await cartRef.doc(responsesDocId).get();
+      const r = rSnap.exists ? rSnap.data() : {};
+      if ($("r_basePrice")) $("r_basePrice").value = r.basePrice ?? "";
+      if ($("r_calculatedPrice")) $("r_calculatedPrice").value = r.calculatedPrice ?? "";
+      if ($("r_maxPrice")) $("r_maxPrice").value = r.maxPrice ?? "";
+      if ($("r_categoryName")) $("r_categoryName").value = r.categoryName ?? "";
+      if ($("r_jobTitle")) $("r_jobTitle").value = r.jobTitle ?? "";
+      if ($("r_duration")) $("r_duration").value = r.duration ?? "";
+      if ($("r_proID")) $("r_proID").value = r.proID ?? "";
+      if ($("r_quantity")) $("r_quantity").value = r.quantity ?? "";
+      if ($("r_savings")) $("r_savings").value = r.savings ?? "";
+      if ($("r_timestamp")) $("r_timestamp").value = (r.timestamp && r.timestamp.toDate) ? r.timestamp.toDate().toISOString() : "";
+      fillQA($("r_list"), r.responses);
+    }
+
+    await loadResponsesDoc();
+
+    if (sel) {
+      sel.onchange = async () => {
+        responsesDocId = sel.value;
+        await loadResponsesDoc();
+      };
+    }
+
+    $("r_newDocBtn")?.addEventListener("click", () => {
+      const nums = availableResponsesDocIds
+        .map(id => Number((id.match(/^responses(\d+)$/) || [])[1]))
+        .filter(n => !isNaN(n));
+      const next = (nums.length ? Math.max(...nums) + 1 : 1);
+      responsesDocId = `responses${next}`;
+
+      if (!availableResponsesDocIds.includes(responsesDocId)) {
+        availableResponsesDocIds.push(responsesDocId);
+        if (sel) sel.innerHTML = availableResponsesDocIds.map(id => `<option value="${id}">${id}</option>`).join("");
+      }
+      if (sel) sel.value = responsesDocId;
+
+      ["r_basePrice", "r_calculatedPrice", "r_maxPrice", "r_categoryName", "r_jobTitle", "r_duration", "r_proID", "r_quantity", "r_savings", "r_timestamp"]
+        .forEach(id => { if ($(id)) $(id).value = ""; });
+
+      fillQA($("r_list"), {});
+    });
+
+    $("r_addQA")?.addEventListener("click", () => {
+      const host = $("r_list");
+      if (host) host.appendChild(qaRow());
+    });
+
+    $("saveResponses")?.addEventListener("click", async () => {
+      const payload = {
+        basePrice: ($("r_basePrice")?.value === "" ? null : Number($("r_basePrice")?.value)),
+        calculatedPrice: ($("r_calculatedPrice")?.value === "" ? null : Number($("r_calculatedPrice")?.value)),
+        maxPrice: ($("r_maxPrice")?.value === "" ? null : Number($("r_maxPrice")?.value)),
+        categoryName: ($("r_categoryName")?.value || "").trim() || null,
+        jobTitle: ($("r_jobTitle")?.value || "").trim() || null,
+        duration: ($("r_duration")?.value || "").trim() || null,
+        proID: ($("r_proID")?.value || "").trim() || null,
+        quantity: ($("r_quantity")?.value === "" ? null : Number($("r_quantity")?.value)),
+        savings: ($("r_savings")?.value === "" ? null : Number($("r_savings")?.value)),
+        responses: readQA($("r_list"))
+      };
+
+      await cartRef.doc(responsesDocId).set(payload, { merge: true });
+      alert(`Saved ${responsesDocId}.`);
+    });
+
+    $("drawer")?.classList.add("open");
+    $("drawer")?.setAttribute("aria-hidden", "false");
+  };
+
+  // close drawer
+  $("closeDrawer")?.addEventListener("click", () => {
+    $("drawer")?.classList.remove("open");
+    $("drawer")?.setAttribute("aria-hidden", "true");
+    activeJobId = null;
+  });
+
+  // Add buttons for array lists
+  $("add_availableOptions")?.addEventListener("click", () => addRow("list_availableOptions", ""));
+  $("add_keyPoints")?.addEventListener("click", () => addRow("list_keyPoints", ""));
+  $("add_whatsExpected")?.addEventListener("click", () => addRow("list_whatsExpected", ""));
+
+  // Save JOB form (only change fields that actually changed)
+  $("saveJobForm")?.addEventListener("click", async () => {
+    if (!activeJobId || !activeJobOriginal) return;
+
+    const base = activeJobOriginal;
+
+    const normalizeString = (v) => (v === undefined || v === null || v === "" ? null : String(v));
+    const normalizeBool = (v) => {
+      if (v === undefined || v === null) return null;
+      if (typeof v === "boolean") return v;
+      if (v === "true") return true;
+      if (v === "false") return false;
+      return Boolean(v);
+    };
+    const normalizeNumber = (v) => {
+      if (v === undefined || v === null || v === "") return null;
+      const n = Number(v);
+      return isNaN(n) ? null : n;
+    };
+
+    const payload = {};
+
+    function setIfChanged(field, newRaw, type) {
+      let newNorm, oldNorm;
+      if (type === "string") {
+        newNorm = normalizeString(newRaw);
+        oldNorm = normalizeString(base[field]);
+      } else if (type === "bool") {
+        newNorm = normalizeBool(newRaw);
+        oldNorm = normalizeBool(base[field]);
+      } else if (type === "number") {
+        newNorm = normalizeNumber(newRaw);
+        oldNorm = normalizeNumber(base[field]);
+      } else {
+        newNorm = newRaw;
+        oldNorm = base[field];
+      }
+      if (JSON.stringify(newNorm) !== JSON.stringify(oldNorm)) {
+        payload[field] = (type === "string" || type === "bool" || type === "number") ? newNorm : newRaw;
+      }
+    }
+
+    setIfChanged("jobCategory", $("f_jobCategory")?.value, "string");
+    setIfChanged("status", $("f_status")?.value, "string");
+    setIfChanged("fundsTransferred", $("f_funds")?.value, "bool");
+    setIfChanged("totalAmount", $("f_totalAmount")?.value, "number");
+    setIfChanged("location", $("f_location")?.value, "string");
+    setIfChanged("clientName", $("f_clientName")?.value, "string");
+    setIfChanged("clientId", $("f_clientId")?.value, "string");
+    setIfChanged("proName", $("f_proName")?.value, "string");
+    setIfChanged("proId", $("f_proId")?.value, "string");
+    setIfChanged("proPay", $("f_proPay")?.value, "number");
+    setIfChanged("paymentIntentId", $("f_paymentIntentId")?.value, "string");
+    setIfChanged("transferId", $("f_transferId")?.value, "string");
+
+    const ps = $("f_paymentStatus")?.value;
+    if (ps === "true" || ps === "false") {
+      const newStatus = (ps === "true");
+      const oldStatus = normalizeBool(base.paymentStatus);
+      if (newStatus !== oldStatus) payload.paymentStatus = newStatus;
+    }
+
+    if (!Object.keys(payload).length) {
+      alert("No changes to save.");
+      return;
+    }
+
+    const colName = activeJobSource === "fulfilled" ? "fulfilled" : "jobs";
+    await db.collection(colName).doc(activeJobId).set(payload, { merge: true });
+
+    activeJobOriginal = { ...activeJobOriginal, ...payload };
+    alert("Job saved.");
+    runSearch(false);
+  });
+
+  // Save METADATA form (diff-aware + nested-safe)
+  $("saveMetaForm")?.addEventListener("click", async () => {
+    if (!activeJobId) return;
+
+    const orig = activeMetaOriginal || {};
+    const origSvc = orig.serviceDescription || {};
+
+    const readList = (listId) =>
+      Array.from(($(listId) || document.createElement("div")).querySelectorAll("input"))
+        .map(i => i.value.trim())
+        .filter(v => v !== "");
+
+    const normalizeString = (v) => (v === undefined || v === null || v === "" ? null : String(v));
+    const normalizeNumber = (v) => {
+      if (v === undefined || v === null || v === "") return null;
+      const n = Number(v);
+      return isNaN(n) ? null : n;
+    };
+    const normalizeArray = (v) => (Array.isArray(v) ? v : []);
+
+    function assignPath(target, path, value) {
+      const parts = path.split(".");
+      let cur = target;
+      for (let i = 0; i < parts.length - 1; i++) {
+        const k = parts[i];
+        if (!cur[k] || typeof cur[k] !== "object") cur[k] = {};
+        cur = cur[k];
+      }
+      cur[parts[parts.length - 1]] = value;
+    }
+
+    function deepEqual(a, b) {
+      return JSON.stringify(a) === JSON.stringify(b);
+    }
+
+    const payload = {};
+
+    function setIfChanged(field, newRaw, type) {
+      let newNorm, oldNorm;
+      if (type === "string") {
+        newNorm = normalizeString(newRaw);
+        oldNorm = normalizeString(orig[field]);
+      } else if (type === "number") {
+        newNorm = normalizeNumber(newRaw);
+        oldNorm = normalizeNumber(orig[field]);
+      } else {
+        newNorm = newRaw;
+        oldNorm = orig[field];
+      }
+
+      if (!deepEqual(newNorm, oldNorm)) payload[field] = newNorm;
+    }
+
+    // Read current form values
+    const newCategoryName = $("m_categoryName")?.value;
+    const newProPay = $("m_proPay")?.value;
+    const newDate = $("m_date")?.value;
+    const newTime = $("m_time")?.value;
+    const newTimeLimit = $("m_timeLimit")?.value;
+    const newFrequency = $("m_frequency")?.value;
+    const newHourly = $("m_hourly")?.value;
+    const newPlan = $("m_plan")?.value;
+    const newOption = $("m_option")?.value;
+    const newNotes = $("m_notes")?.value;
+
+    const newAvailOptions = readList("list_availableOptions");
+    const newKeyPointsArr = readList("list_keyPoints");
+    const newWhatsArr = readList("list_whatsExpected");
+
+    const newOverview = ($("m_overview")?.value || "").trim() || null;
+    const newSvcNotes = ($("m_serviceAdditionalNotes")?.value || "").trim() || null;
+
+    const newSubtotal = $("m_subtotal")?.value;
+    const newTaxes = $("m_taxes")?.value;
+    const newSavings = $("m_savings")?.value;
+    const newGrandTotal = $("m_grandTotal")?.value;
+
+    // Compare top-level scalars
+    setIfChanged("categoryName", newCategoryName, "string");
+    setIfChanged("proPay", newProPay, "number");
+    setIfChanged("date", newDate, "string");
+    setIfChanged("time", newTime, "string");
+    setIfChanged("timeLimit", newTimeLimit, "number");
+    setIfChanged("frequency", newFrequency, "string");
+    setIfChanged("hourly", newHourly, "number");
+    setIfChanged("plan", newPlan, "string");
+    setIfChanged("option", newOption, "string");
+    setIfChanged("notes", newNotes, "string");
+
+    // Arrays
+    const origAvail = normalizeArray(orig.availableOptions);
+    const newAvail = normalizeArray(newAvailOptions);
+    if (!deepEqual(origAvail, newAvail)) payload.availableOptions = newAvail;
+
+    // totalPrice nested numbers
+    const origTotal = orig.totalPrice || {};
+    const newSub = normalizeNumber(newSubtotal);
+    const newTax = normalizeNumber(newTaxes);
+    const newSav = normalizeNumber(newSavings);
+    const newGrand = normalizeNumber(newGrandTotal);
+
+    const origSub = normalizeNumber(origTotal.subtotal);
+    const origTax = normalizeNumber(origTotal.taxes);
+    const origSav = normalizeNumber(origTotal.savings);
+    const origGrand = normalizeNumber(origTotal.grandTotal);
+
+    if (!deepEqual(newSub, origSub)) assignPath(payload, "totalPrice.subtotal", newSub);
+    if (!deepEqual(newTax, origTax)) assignPath(payload, "totalPrice.taxes", newTax);
+    if (!deepEqual(newSav, origSav)) assignPath(payload, "totalPrice.savings", newSav);
+    if (!deepEqual(newGrand, origGrand)) assignPath(payload, "totalPrice.grandTotal", newGrand);
+
+    // keyPoints / whatsExpected / overview
+    const origKeyTop = normalizeArray(orig.keyPoints);
+    const origKeyNest = normalizeArray(origSvc.keyPoints);
+    const origWhatsTop = normalizeArray(orig.whatsExpected);
+    const origWhatsNest = normalizeArray(origSvc.whatsExpected);
+
+    const origOverviewTop = normalizeString(orig.overview);
+    const origOverviewNest = normalizeString(origSvc.overview);
+    const origSvcNotesNorm = normalizeString(origSvc.additionalNotes);
+
+    if (metaPathHints.keyPoints === "nested") {
+      const prev = origKeyNest;
+      const now = normalizeArray(newKeyPointsArr);
+      if (!deepEqual(prev, now)) assignPath(payload, "serviceDescription.keyPoints", now);
+    } else {
+      const prev = origKeyTop;
+      const now = normalizeArray(newKeyPointsArr);
+      if (!deepEqual(prev, now)) payload.keyPoints = now;
+    }
+
+    if (metaPathHints.whatsExpected === "nested") {
+      const prev = origWhatsNest;
+      const now = normalizeArray(newWhatsArr);
+      if (!deepEqual(prev, now)) assignPath(payload, "serviceDescription.whatsExpected", now);
+    } else {
+      const prev = origWhatsTop;
+      const now = normalizeArray(newWhatsArr);
+      if (!deepEqual(prev, now)) payload.whatsExpected = now;
+    }
+
+    if (metaPathHints.overview === "nested") {
+      const prev = origOverviewNest;
+      const now = normalizeString(newOverview);
+      if (!deepEqual(prev, now)) assignPath(payload, "serviceDescription.overview", now);
+    } else {
+      const prev = origOverviewTop;
+      const now = normalizeString(newOverview);
+      if (!deepEqual(prev, now)) payload.overview = now;
+    }
+
+    const newSvcNotesNorm = normalizeString(newSvcNotes);
+    if (!deepEqual(newSvcNotesNorm, origSvcNotesNorm)) {
+      assignPath(payload, "serviceDescription.additionalNotes", newSvcNotesNorm);
+    }
+
+    if (!Object.keys(payload).length) {
+      alert("No metadata changes to save.");
+      return;
+    }
+
+    const colName = activeJobSource === "fulfilled" ? "fulfilled" : "jobs";
+    await db
+      .collection(colName)
+      .doc(activeJobId)
+      .collection("cart_info")
+      .doc("metadata")
+      .set(payload, { merge: true });
+
+    activeMetaOriginal = {
+      ...activeMetaOriginal,
+      ...payload,
+      totalPrice: {
+        ...(activeMetaOriginal?.totalPrice || {}),
+        ...(payload.totalPrice || {})
+      },
+      serviceDescription: {
+        ...(activeMetaOriginal?.serviceDescription || {}),
+        ...(payload.serviceDescription || {})
+      }
+    };
+
+    alert("Metadata saved.");
+  });
+
+  // init
+  (function init() {
+    if ($("from")) $("from").value = "";
+    if ($("to")) $("to").value = "";
+    if ($("dateField")) $("dateField").value = "statusLastUpdated";
+    runSearch(true);
+  })();
+</script>
+
+</body>
+</html>

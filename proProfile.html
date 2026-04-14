@@ -1,0 +1,649 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pro Profile</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="styles/sidebar.css">
+  <link rel="stylesheet" href="styles/accountHeader.css">
+  <link rel="stylesheet" href="styles/spinner.css" />
+  <link rel="stylesheet" href="styles/proProfile.css" />
+
+  <!-- Layout + verification styling overrides -->
+  <style>
+    :root {
+      --hp-bg-soft: #f0fbf8;
+      --hp-card: #ffffff;
+      --hp-border: #e5e7eb;
+      --hp-text: #0f172a;
+      --hp-muted: #6b7280;
+      --hp-accent: #10b981;
+      --hp-accent-deep: #047857;
+    }
+
+    body {
+      background-color: var(--hp-bg-soft);
+      color: var(--hp-text);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .main-content {
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .profile-container {
+      max-width: 900px;
+      margin: 32px auto;
+      padding: 0 16px;
+      box-sizing: border-box;
+    }
+
+    .profile-card {
+      background: var(--hp-card);
+      border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      padding: 22px 26px;
+      box-sizing: border-box;
+    }
+
+    @media (max-width: 640px) {
+      .profile-card {
+        padding: 18px 16px;
+        margin-top: 12px;
+      }
+    }
+
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--hp-border);
+    }
+
+    .profile-avatar .avatar {
+      width: 82px;
+      height: 82px;
+      border-radius: 999px;
+      object-fit: cover;
+      border: 3px solid var(--hp-accent);
+    }
+
+    .profile-title {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .profile-name {
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--hp-text);
+    }
+
+    .profile-company {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--hp-muted);
+    }
+
+    .profile-bio {
+      font-size: 0.9rem;
+      color: var(--hp-muted);
+      margin-top: 3px;
+    }
+
+    @media (max-width: 640px) {
+      .profile-header {
+        flex-direction: row;
+        align-items: center;
+      }
+      .profile-title {
+        align-items: flex-start;
+      }
+    }
+
+    .profile-sections {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding-top: 14px;
+    }
+
+    .profile-section {
+      padding-top: 4px;
+    }
+
+    .profile-section + .profile-section {
+      border-top: 1px solid var(--hp-border);
+      padding-top: 14px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .section-header h3 {
+      font-size: 0.9rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--hp-muted);
+      margin: 0;
+    }
+
+    .section-body {
+      font-size: 0.9rem;
+      color: var(--hp-text);
+    }
+
+    .biz-details-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+    }
+
+    .biz-item-label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--hp-text);
+    }
+
+    .biz-item-value {
+      font-size: 0.9rem;
+      color: var(--hp-muted);
+    }
+
+    .biz-details-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    /* Verification pills */
+    .verification-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .verify-item {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      color: #6b7280;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .verify-item i {
+      margin-right: 5px;
+      font-size: 0.85rem;
+    }
+
+    .verify-item.verified {
+      background: #d1fae5;
+      color: var(--hp-accent-deep);
+    }
+
+    /* Stats row */
+    .stats {
+      display: flex;
+      gap: 12px;
+      background: #f9fafb;
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-sizing: border-box;
+    }
+
+    .stat-item {
+      flex: 1;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--hp-muted);
+    }
+
+    .stat-item > div:nth-child(2) {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--hp-text);
+      margin-top: 4px;
+      margin-bottom: 2px;
+    }
+
+    .stat-item i {
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 640px) {
+      .stats {
+        flex-direction: row;
+      }
+    }
+
+    /* Skills chips */
+    #skillsList {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #075985;
+      font-size: 0.8rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* Reviews */
+    .reviews {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .review {
+      border-radius: 10px;
+      border: 1px solid var(--hp-border);
+      padding: 8px 10px;
+      background: #f9fafb;
+      font-size: 0.86rem;
+    }
+
+    .review-stars {
+      color: #fbbf24;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+
+    /* Booking */
+    .profile-dropdown {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--hp-border);
+      font-size: 0.9rem;
+      box-sizing: border-box;
+    }
+
+    #bookButton {
+      margin-top: 10px;
+      width: 100%;
+      padding: 9px 0;
+      border-radius: 999px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--hp-accent);
+      color: #ffffff;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+
+    #bookButton:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    #bookButton:hover:not(:disabled) {
+      background: var(--hp-accent-deep);
+      transform: translateY(-1px);
+    }
+  </style>
+
+  <script type="module" src="./widgets/firebase/firebaseInit.js"></script>
+</head>
+<body style="display: flex; margin: 0;">
+
+  <div id="spinner-overlay">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Sidebar -->
+  <div id="sidebar-container"></div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <div id="profileContent" class="profile-container">
+
+      <div class="profile-card">
+        <!-- HEADER -->
+        <div class="profile-header">
+          <div class="profile-avatar">
+            <img id="profilePic" class="avatar" src="" alt="Profile Picture" />
+          </div>
+          <div class="profile-title">
+            <div id="proName" class="profile-name">Loading...</div>
+            <div id="companyName" class="profile-company"></div>
+            <p id="bio" class="profile-bio"></p>
+          </div>
+        </div>
+
+        <!-- BODY SECTIONS -->
+        <div class="profile-sections">
+
+          <!-- BUSINESS DETAILS -->
+          <section class="profile-section">
+            <div class="section-header">
+              <h3>Business Details</h3>
+            </div>
+            <div class="section-body">
+              <div class="biz-details-block">
+                <div class="biz-details-row">
+                  <div>
+                    <span class="biz-item-label">Service Area:&nbsp;</span>
+                    <span id="serviceArea" class="biz-item-value">Not specified</span>
+                  </div>
+                  <div>
+                    <span class="biz-item-label">Lic. #:&nbsp;</span>
+                    <span id="licenseNumber" class="biz-item-value">Not provided</span>
+                  </div>
+                </div>
+
+                <div class="verification-row">
+                  <div class="verify-item" id="licenseStatus">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>License</span>
+                  </div>
+                  <div class="verify-item" id="insuranceStatus">
+                    <i class="fa-solid fa-shield"></i>
+                    <span>Insurance</span>
+                  </div>
+                  <div class="verify-item" id="bondStatus">
+                    <i class="fa-solid fa-certificate"></i>
+                    <span>Bond</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- STATS -->
+          <section class="profile-section">
+            <div class="section-header">
+              <h3>Ratings &amp; Stats</h3>
+            </div>
+            <div class="section-body">
+              <div class="stats">
+                <div class="stat-item">
+                  <div><i class="fa-solid fa-star" style="color:gold;"></i></div>
+                  <div id="avgRating">0.0</div>
+                  <small>Rating</small>
+                </div>
+                <div class="stat-item">
+                  <div><i class="fa-solid fa-check-circle"></i></div>
+                  <div id="jobTotal">0</div>
+                  <small>Jobs Completed</small>
+                </div>
+                <div class="stat-item">
+                  <div><i class="fa-solid fa-users"></i></div>
+                  <div id="repeatClients">0</div>
+                  <small>Repeat Clients</small>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SKILLS -->
+          <section class="profile-section">
+            <div class="section-header">
+              <h3>Skills</h3>
+            </div>
+            <div class="section-body">
+              <div id="skillsList"></div>
+            </div>
+          </section>
+
+          <!-- REVIEWS -->
+          <section class="profile-section">
+            <div class="section-header">
+              <h3>5-Star Reviews</h3>
+            </div>
+            <div class="section-body">
+              <div id="reviewsContainer" class="reviews"></div>
+            </div>
+          </section>
+
+          <!-- BOOKING -->
+          <section class="profile-section">
+            <div class="section-header">
+              <h3>Book This Pro</h3>
+            </div>
+            <div class="section-body">
+              <select id="skillSelect" class="profile-dropdown">
+                <option value="">-- Select a Skill --</option>
+              </select>
+              <button id="bookButton" onclick="startBooking()">Start Booking</button>
+            </div>
+          </section>
+
+        </div> <!-- .profile-sections -->
+      </div> <!-- .profile-card -->
+
+    </div> <!-- #profileContent -->
+  </div> <!-- .main-content -->
+
+  <!-- LOGIC -->
+  <script type="module">
+    import { db, auth } from './widgets/firebase/firebaseInit.js';
+
+    import {
+      doc,
+      getDoc,
+      collection,
+      getDocs
+    } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+    import {
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js';
+
+    import { loadAccountSidebar } from './widgets/accountSidebar.js';
+    import { showSpinner, hideSpinner } from './widgets/spinner.js';
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const proId = urlParams.get('proId');
+
+    const bookingButton = document.getElementById('bookButton');
+    if (bookingButton) bookingButton.disabled = true;
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!bookingButton) return;
+
+      if (!user) {
+        console.log('User not signed in');
+        bookingButton.disabled = true;
+        loadAccountSidebar(null, null);
+        return;
+      }
+
+      console.log('User signed in:', user.uid);
+      localStorage.setItem('userId', user.uid);
+      bookingButton.disabled = false;
+      loadAccountSidebar(user.uid, user.email);
+    });
+
+    async function loadProProfile() {
+      const profileContent = document.getElementById('profileContent');
+
+      if (!proId) {
+        profileContent.innerHTML = '<p>Missing proId in URL</p>';
+        throw new Error('Missing proId');
+      }
+
+      try {
+        showSpinner();
+
+        const proDoc = await getDoc(doc(db, 'professionals', proId));
+        if (!proDoc.exists()) {
+          profileContent.innerHTML = '<p>Pro not found.</p>';
+          return;
+        }
+
+        const data = proDoc.data();
+
+        // Basic info
+        document.getElementById('proName').textContent =
+          `${data.firstName ?? ''} ${data.lastName ?? ''}`.trim() || 'Profile';
+
+        document.getElementById('companyName').textContent =
+          data.companyName ?? 'N/A';
+
+        document.getElementById('bio').textContent =
+          data.bio ?? 'No bio provided.';
+
+        document.getElementById('profilePic').src =
+          data.profilePic || 'https://via.placeholder.com/120';
+
+        document.getElementById('jobTotal').textContent =
+          data.jobTotal ?? 0;
+
+        // Location / service area
+        const location = data.location || {};
+        const city = location.city || '';
+        const region = location.region || location.state || '';
+        const postalCode = location.postalCode || '';
+        const parts = [city, region, postalCode].filter(Boolean);
+        document.getElementById('serviceArea').textContent =
+          parts.join(', ') || 'Not specified';
+
+        // License number + uploaded status
+        const licenseNumberEl = document.getElementById('licenseNumber');
+        const licenses = Array.isArray(data.licenses) ? data.licenses : [];
+        let licenseNumber = null;
+        let licenseUploaded = false;
+
+        if (licenses.length > 0) {
+          const primary = licenses[0] || {};
+          licenseNumber = primary.number || null;
+          licenseUploaded = !!(primary.pdfUrl || primary.number);
+        }
+
+        if (licenseNumber) {
+          licenseNumberEl.textContent = licenseNumber;
+        } else {
+          licenseNumberEl.textContent = 'Not provided';
+        }
+
+        // Verification icons
+        const licenseStatusEl = document.getElementById('licenseStatus');
+        const insuranceStatusEl = document.getElementById('insuranceStatus');
+        const bondStatusEl = document.getElementById('bondStatus');
+
+        const insuranceUploaded =
+          !!(data.insurancePdfUrl ||
+             (Array.isArray(data.insurance) && data.insurance.length > 0) ||
+             (data.insurance && data.insurance.pdfUrl));
+
+        const bondUploaded =
+          !!(data.bondPdfUrl ||
+             (Array.isArray(data.bonds) && data.bonds.length > 0) ||
+             (data.bond && data.bond.pdfUrl));
+
+        if (licenseStatusEl) {
+          licenseStatusEl.classList.toggle('verified', !!licenseUploaded);
+        }
+        if (insuranceStatusEl) {
+          insuranceStatusEl.classList.toggle('verified', !!insuranceUploaded);
+        }
+        if (bondStatusEl) {
+          bondStatusEl.classList.toggle('verified', !!bondUploaded);
+        }
+
+        // Skills
+        const skills = data.skills ?? [];
+        const skillsList = document.getElementById('skillsList');
+        skillsList.innerHTML = skills
+          .map(skill => `<span class="chip">${skill}</span>`)
+          .join('');
+
+        const skillSelect = document.getElementById('skillSelect');
+        skills.forEach(skill => {
+          const option = document.createElement('option');
+          option.value = skill;
+          option.textContent = skill;
+          skillSelect.appendChild(option);
+        });
+
+        // Reviews
+        const reviewsSnap = await getDocs(collection(db, 'professionals', proId, 'reviews'));
+        const reviewContainer = document.getElementById('reviewsContainer');
+
+        let totalRating = 0;
+        let reviewCount = 0;
+
+        reviewsSnap.forEach(snap => {
+          const r = snap.data();
+          const rating = r.rating ?? 0;
+
+          if (rating === 5) {
+            const reviewer = r.reviewerName ?? 'Anonymous';
+            const comment = r.feedback ?? 'No feedback';
+
+            reviewContainer.innerHTML += `
+              <div class="review">
+                <div class="review-stars">★★★★★</div>
+                <p>${comment}</p>
+                <p style="text-align:right; font-size:14px;">- ${reviewer}</p>
+              </div>`;
+          }
+
+          totalRating += rating;
+          reviewCount++;
+        });
+
+        if (reviewCount > 0) {
+          const avg = (totalRating / reviewCount).toFixed(1);
+          document.getElementById('avgRating').textContent = avg;
+        }
+
+        // Repeat clients
+        const clientsSnap = await getDocs(collection(db, 'professionals', proId, 'previousClients'));
+        document.getElementById('repeatClients').textContent = clientsSnap.size;
+
+      } catch (error) {
+        console.error('Error loading profile:', error);
+        profileContent.innerHTML = '<p>Error loading profile data.</p>';
+      } finally {
+        hideSpinner();
+      }
+    }
+
+    window.startBooking = function () {
+      const selectedSkill = document.getElementById('skillSelect').value;
+      if (!selectedSkill) {
+        alert('Please select a skill');
+        return;
+      }
+
+      const userId = localStorage.getItem('userId');
+      if (!userId) {
+        alert('Please sign in first.');
+        return;
+      }
+
+      window.location.href =
+        `jobCategory.html?category=${encodeURIComponent(selectedSkill)}&proId=${proId}&userId=${userId}`;
+    };
+
+    loadProProfile();
+  </script>
+
+  <script type="module" src="./widgets/accountHeader.js"></script>
+</body>
+</html>

@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin • Payments</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+
+  <script src="/widgets/admin/adminHeader.js"></script>
+
+  <style>
+    :root {
+      --bg:#f8fafc;
+      --panel:#ffffff;
+      --muted:#64748b;
+      --text:#0f172a;
+      --brand:#10b981;
+      --brand-soft:#d1fae5;
+      --brand-deep:#0f766e;
+      --border:#e2e8f0;
+      --danger:#ef4444;
+      --ok:#22c55e;
+      --warn:#f97316;
+    }
+
+    * { box-sizing:border-box; }
+
+    body {
+      margin:0;
+      font-family:"Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      padding-top: 78px; /* ✅ room for AdminHeader */
+    }
+
+    .page {
+      max-width:1200px;
+      margin:0 auto;
+      padding:16px 16px 40px;
+    }
+
+    header {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:16px;
+    }
+
+    header h1 {
+      margin:0;
+      font-size:20px;
+      font-weight:700;
+      letter-spacing:-0.02em;
+    }
+
+    header .badge {
+      font-size:11px;
+      padding:3px 8px;
+      border-radius:999px;
+      background:var(--brand-soft);
+      color:var(--brand-deep);
+      font-weight:600;
+      text-transform:uppercase;
+    }
+
+    .filters {
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-bottom:16px;
+    }
+
+    .filters input[type="search"],
+    .filters select {
+      border:1px solid var(--border);
+      border-radius:999px;
+      padding:8px 12px;
+      font-size:13px;
+      background:#ffffff;
+      min-width:0;
+    }
+
+    .filters input[type="search"] {
+      flex:1 1 220px;
+    }
+
+    .filters button {
+      border-radius:999px;
+      border:1px solid var(--border);
+      padding:8px 12px;
+      font-size:13px;
+      background:#ffffff;
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+    }
+
+    .filters button.primary {
+      background:var(--brand);
+      border-color:var(--brand-deep);
+      color:#ffffff;
+      font-weight:600;
+    }
+
+    .filters button:disabled {
+      opacity:.6;
+      cursor:default;
+    }
+
+    .stats-row {
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-bottom:12px;
+    }
+
+    .stat-card {
+      flex:1 1 140px;
+      min-width:120px;
+      padding:10px 12px;
+      border-radius:12px;
+      background:var(--panel);
+      border:1px solid var(--border);
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+    }
+
+    .stat-label {
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:0.06em;
+      color:var(--muted);
+    }
+    .stat-value {
+      font-size:16px;
+      font-weight:600;
+    }
+
+    .table-card {
+      background:var(--panel);
+      border-radius:16px;
+      border:1px solid var(--border);
+      overflow:hidden;
+      position:relative;
+    }
+
+    table {
+      width:100%;
+      border-collapse:collapse;
+      font-size:13px;
+    }
+    thead {
+      background:#f1f5f9;
+    }
+    th, td {
+      padding:10px 12px;
+      text-align:left;
+      border-bottom:1px solid var(--border);
+      vertical-align:middle;
+    }
+    th {
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:0.06em;
+      color:var(--muted);
+      font-weight:600;
+    }
+    tbody tr {
+      cursor:pointer;
+    }
+    tbody tr:hover {
+      background:#f9fafb;
+    }
+
+    .chip {
+      border-radius:999px;
+      padding:3px 8px;
+      font-size:11px;
+      display:inline-flex;
+      align-items:center;
+      gap:4px;
+      border:1px solid transparent;
+    }
+    .chip.pending {
+      background:#fef3c7;
+      border-color:#facc15;
+      color:#92400e;
+    }
+    .chip.succeeded,
+    .chip.paid,
+    .chip.true {
+      background:#dcfce7;
+      border-color:#22c55e;
+      color:#166534;
+    }
+    .chip.failed,
+    .chip.canceled,
+    .chip.false {
+      background:#fee2e2;
+      border-color:#ef4444;
+      color:#991b1b;
+    }
+
+    .empty {
+      padding:16px;
+      text-align:center;
+      font-size:13px;
+      color:var(--muted);
+    }
+
+    .spinner-overlay {
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:rgba(248,250,252,0.6);
+      backdrop-filter:blur(1px);
+      pointer-events:none;
+      opacity:0;
+      transition:opacity .15s ease-out;
+    }
+    .spinner-overlay.show {
+      opacity:1;
+      pointer-events:auto;
+    }
+    .spinner {
+      width:26px;
+      height:26px;
+      border-radius:999px;
+      border:3px solid #e5e7eb;
+      border-top-color:var(--brand);
+      animation:spin .7s linear infinite;
+    }
+    @keyframes spin {
+      to { transform:rotate(360deg); }
+    }
+
+    /* Detail drawer */
+
+    .drawer {
+      position:fixed;
+      top:0;
+      right:0;
+      width:380px;
+      max-width:100%;
+      height:100%;
+      background:var(--panel);
+      box-shadow:-16px 0 40px rgba(15,23,42,0.15);
+      transform:translateX(100%);
+      transition:transform .18s ease-out;
+      display:flex;
+      flex-direction:column;
+      z-index:40;
+    }
+    .drawer.open {
+      transform:translateX(0);
+    }
+    .drawer-header {
+      padding:14px 16px 10px;
+      border-bottom:1px solid var(--border);
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:8px;
+    }
+    .drawer-header h2 {
+      margin:0;
+      font-size:16px;
+    }
+    .drawer-close {
+      border:none;
+      background:transparent;
+      cursor:pointer;
+      font-size:20px;
+      line-height:1;
+      color:var(--muted);
+    }
+
+    .drawer-body {
+      padding:12px 16px 80px;
+      overflow:auto;
+      font-size:13px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+
+    .field-group {
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+      margin-bottom:6px;
+    }
+    .field-group label {
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:0.06em;
+      color:var(--muted);
+    }
+    .field-group input,
+    .field-group select,
+    .field-group textarea {
+      border-radius:10px;
+      border:1px solid var(--border);
+      padding:7px 9px;
+      font-size:13px;
+      font-family:inherit;
+    }
+    .field-inline {
+      display:flex;
+      gap:8px;
+    }
+    .field-inline .field-group {
+      flex:1;
+    }
+
+    .drawer-footer {
+      position:absolute;
+      bottom:0;
+      left:0;
+      right:0;
+      padding:10px 14px;
+      border-top:1px solid var(--border);
+      background:linear-gradient(to top, #ffffff, rgba(255,255,255,0.9));
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      justify-content:flex-end;
+    }
+    .drawer-footer button {
+      border-radius:999px;
+      border:1px solid var(--border);
+      padding:7px 11px;
+      font-size:12px;
+      background:#ffffff;
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      white-space:nowrap;
+    }
+    .drawer-footer button.primary {
+      background:var(--brand);
+      border-color:var(--brand-deep);
+      color:#ffffff;
+      font-weight:600;
+    }
+    .drawer-footer button.danger {
+      border-color:var(--danger);
+      color:var(--danger);
+    }
+
+    details {
+      background:#f9fafb;
+      border-radius:10px;
+      border:1px solid var(--border);
+      padding:6px 8px;
+      font-size:12px;
+    }
+
+    details summary {
+      cursor:pointer;
+      font-weight:500;
+      outline:none;
+    }
+
+    pre {
+      margin:6px 0 0;
+      white-space:pre-wrap;
+      word-break:break-word;
+      max-height:260px;
+      overflow:auto;
+      font-size:11px;
+      background:#0f172a;
+      color:#e5e7eb;
+      padding:8px;
+      border-radius:6px;
+    }
+
+    .pill {
+      font-size:11px;
+      padding:2px 7px;
+      border-radius:999px;
+      background:#e5e7eb;
+      color:#4b5563;
+    }
+
+    @media (max-width:768px) {
+      .page {
+        padding:12px;
+      }
+      header h1 {
+        font-size:18px;
+      }
+      .drawer {
+        width:100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <div class="filters">
+      <input id="searchInput" type="search" placeholder="Search job code, client, category, location…" />
+      <select id="statusFilter">
+        <option value="">All statuses</option>
+        <option value="pending">Pending</option>
+        <option value="succeeded">Succeeded / Paid</option>
+        <option value="failed">Failed / Canceled</option>
+      </select>
+      <select id="planFilter">
+        <option value="">All plans</option>
+        <option value="deposit">Deposit</option>
+        <option value="full">Full</option>
+      </select>
+      <button id="btnClearFilters" type="button">Clear</button>
+      <button id="btnReload" class="primary" type="button">Reload</button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Payments Loaded</div>
+        <div class="stat-value" id="statCount">–</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Amount</div>
+        <div class="stat-value" id="statTotal">–</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pending Amount</div>
+        <div class="stat-value" id="statPending">–</div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="spinner-overlay" id="spinner">
+        <div class="spinner"></div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Job</th>
+            <th>Client</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Plan</th>
+            <th>Start</th>
+            <th>Updated</th>
+          </tr>
+        </thead>
+        <tbody id="paymentsTbody">
+          <!-- rows here -->
+        </tbody>
+      </table>
+      <div class="empty" id="emptyState" style="display:none;">
+        No payments match this filter.
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail drawer -->
+  <aside class="drawer" id="detailDrawer">
+    <div class="drawer-header">
+      <div>
+        <h2 id="detailTitle">Payment</h2>
+        <div style="font-size:12px;color:var(--muted);">
+          <span id="detailClient"></span> ·
+          <span id="detailJobCode"></span>
+        </div>
+      </div>
+      <button class="drawer-close" id="btnCloseDrawer" type="button">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <div class="field-group">
+        <label>Job Category</label>
+        <div><span id="detailCategory" class="pill"></span></div>
+      </div>
+
+      <div class="field-inline">
+        <div class="field-group">
+          <label>Amount</label>
+          <input id="fieldAmount" type="number" step="0.01" />
+        </div>
+        <div class="field-group">
+          <label>Currency</label>
+          <input id="fieldCurrency" type="text" />
+        </div>
+      </div>
+
+      <div class="field-inline">
+        <div class="field-group">
+          <label>Top-level Status (string)</label>
+          <select id="fieldPaymentStatus">
+            <option value="">(unchanged / empty)</option>
+            <option value="pending">pending</option>
+            <option value="succeeded">succeeded</option>
+            <option value="paid">paid</option>
+            <option value="failed">failed</option>
+            <option value="canceled">canceled</option>
+            <option value="refunded">refunded</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Paid Flag (totalPrice.paymentStatus)</label>
+          <select id="fieldPaidFlag">
+            <option value="">(leave as-is)</option>
+            <option value="true">true</option>
+            <option value="false">false</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-inline">
+        <div class="field-group">
+          <label>Payment Plan</label>
+          <input id="fieldPlan" type="text" placeholder="deposit / full / etc." />
+        </div>
+        <div class="field-group">
+          <label>Deposit %</label>
+          <input id="fieldDepositPct" type="number" step="0.01" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Full Payment Discount %</label>
+        <input id="fieldFullDiscountPct" type="number" step="0.01" />
+      </div>
+
+      <div class="field-inline">
+        <div class="field-group">
+          <label>Start Date</label>
+          <input id="fieldStartDate" type="text" />
+        </div>
+        <div class="field-group">
+          <label>Start Time</label>
+          <input id="fieldStartTime" type="text" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Location</label>
+        <textarea id="fieldLocation" rows="2"></textarea>
+      </div>
+
+      <div class="field-group">
+        <label>Metadata Notes</label>
+        <textarea id="fieldNotes" rows="3" placeholder="Internal notes for this payment"></textarea>
+      </div>
+
+      <div class="field-group">
+        <label>Client &amp; Job IDs</label>
+        <div style="font-size:12px;color:var(--muted);word-break:break-all;">
+          Client ID: <span id="detailClientId"></span><br />
+          Job ID: <span id="detailJobId"></span><br />
+          Payment Doc ID: <span id="detailPaymentId"></span>
+        </div>
+      </div>
+
+      <details>
+        <summary>Raw document JSON</summary>
+        <pre id="rawJson"></pre>
+      </details>
+    </div>
+    <div class="drawer-footer">
+      <button id="btnStripePhone" type="button">Take Card Payment (Stripe)</button>
+      <button id="btnCryptoPhone" type="button">Take Crypto Payment</button>
+      <button id="btnSaveChanges" class="primary" type="button">Save changes</button>
+    </div>
+  </aside>
+
+  <script type="module">
+    import { db } from "./widgets/firebase/firebaseInit.js";
+    import {
+      collectionGroup,
+      query,
+      orderBy,
+      limit,
+      getDocs,
+      updateDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+    // ✅ Admin header
+AdminHeader.init({
+  title: "Transactions",
+  subtitle: "Search & edit payments across all jobs",
+  showBack: false,
+  breadcrumb: "",
+  activeHref: "adminPayments.html"
+});
+
+
+    const PAGE_LIMIT = 80;
+
+    const spinner = document.getElementById("spinner");
+    const tbody = document.getElementById("paymentsTbody");
+    const emptyState = document.getElementById("emptyState");
+    const searchInput = document.getElementById("searchInput");
+    const statusFilter = document.getElementById("statusFilter");
+    const planFilter = document.getElementById("planFilter");
+    const btnReload = document.getElementById("btnReload");
+    const btnClearFilters = document.getElementById("btnClearFilters");
+
+    const statCount = document.getElementById("statCount");
+    const statTotal = document.getElementById("statTotal");
+    const statPending = document.getElementById("statPending");
+
+    const drawer = document.getElementById("detailDrawer");
+    const btnCloseDrawer = document.getElementById("btnCloseDrawer");
+    const btnSaveChanges = document.getElementById("btnSaveChanges");
+    const btnStripePhone = document.getElementById("btnStripePhone");
+    const btnCryptoPhone = document.getElementById("btnCryptoPhone");
+
+    const detailTitle = document.getElementById("detailTitle");
+    const detailClient = document.getElementById("detailClient");
+    const detailJobCode = document.getElementById("detailJobCode");
+    const detailCategory = document.getElementById("detailCategory");
+    const detailClientId = document.getElementById("detailClientId");
+    const detailJobId = document.getElementById("detailJobId");
+    const detailPaymentId = document.getElementById("detailPaymentId");
+    const rawJson = document.getElementById("rawJson");
+
+    const fieldAmount = document.getElementById("fieldAmount");
+    const fieldCurrency = document.getElementById("fieldCurrency");
+    const fieldPaymentStatus = document.getElementById("fieldPaymentStatus");
+    const fieldPaidFlag = document.getElementById("fieldPaidFlag");
+    const fieldPlan = document.getElementById("fieldPlan");
+    const fieldDepositPct = document.getElementById("fieldDepositPct");
+    const fieldFullDiscountPct = document.getElementById("fieldFullDiscountPct");
+    const fieldStartDate = document.getElementById("fieldStartDate");
+    const fieldStartTime = document.getElementById("fieldStartTime");
+    const fieldLocation = document.getElementById("fieldLocation");
+    const fieldNotes = document.getElementById("fieldNotes");
+
+    let allPayments = [];
+    let filteredPayments = [];
+    let activePayment = null;   // { ref, data }
+    let activeIndex = -1;
+
+    function showSpinner(on) {
+      spinner.classList.toggle("show", !!on);
+    }
+
+    function formatMoney(amount, currency = "USD") {
+      if (amount == null || Number.isNaN(Number(amount))) return "–";
+      try {
+        return new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency
+        }).format(Number(amount));
+      } catch {
+        return amount.toFixed ? amount.toFixed(2) : String(amount);
+      }
+    }
+
+    function computeStatusChip(payment) {
+      const statusStr = (payment.paymentStatus ?? "").toString().toLowerCase();
+      const paidFlag = payment.totalPrice?.paymentStatus;
+      let label = statusStr || (paidFlag === true ? "paid" : paidFlag === false ? "unpaid" : "n/a");
+      let cls = "chip";
+
+      if (["succeeded","paid"].includes(statusStr) || paidFlag === true) cls += " succeeded";
+      else if (["failed","canceled"].includes(statusStr)) cls += " failed";
+      else if (statusStr === "pending" || paidFlag === false) cls += " pending";
+      else cls += " pending";
+
+      return { label, cls };
+    }
+
+    function updateStats(list) {
+      statCount.textContent = list.length.toString();
+
+      let total = 0;
+      let pending = 0;
+      for (const p of list) {
+        const amt = Number(p.totalAmount ?? p.amount ?? 0);
+        if (!Number.isNaN(amt)) {
+          total += amt;
+          const statusStr = (p.paymentStatus ?? "").toString().toLowerCase();
+          const paidFlag = p.totalPrice?.paymentStatus;
+          const isPending = statusStr === "pending" || paidFlag === false || (!statusStr && paidFlag !== true);
+          if (isPending) pending += amt;
+        }
+      }
+
+      const sampleCurrency = list[0]?.currency || "USD";
+      statTotal.textContent = list.length ? formatMoney(total, sampleCurrency) : "–";
+      statPending.textContent = list.length ? formatMoney(pending, sampleCurrency) : "–";
+    }
+
+    function renderTable() {
+      tbody.innerHTML = "";
+      if (!filteredPayments.length) {
+        emptyState.style.display = "block";
+        updateStats(filteredPayments);
+        return;
+      }
+      emptyState.style.display = "none";
+
+      for (let i = 0; i < filteredPayments.length; i++) {
+        const p = filteredPayments[i];
+        const tr = document.createElement("tr");
+        tr.dataset.index = String(i);
+
+        const amount = p.totalAmount ?? p.amount;
+        const statusChip = computeStatusChip(p);
+
+        tr.innerHTML = `
+          <td>
+            <div style="font-weight:600;font-size:13px;">${p.jobTitle || p.services?.[0]?.jobTitle || "Untitled job"}</div>
+            <div style="font-size:11px;color:var(--muted);">${p.jobCode || "No job code"}</div>
+          </td>
+          <td>
+            <div style="font-size:13px;">${p.clientName || "Unknown client"}</div>
+            <div style="font-size:11px;color:var(--muted);">${p.jobCategory || ""}</div>
+          </td>
+          <td>${formatMoney(amount, p.currency || "USD")}</td>
+          <td><span class="${statusChip.cls}">${statusChip.label}</span></td>
+          <td>${p.paymentPlan || "—"}</td>
+          <td>
+            <div>${p.startDate || p.jobDetails?.startDate || "—"}</div>
+            <div style="font-size:11px;color:var(--muted);">${p.startTime || p.timeStart || ""}</div>
+          </td>
+          <td style="font-size:12px;color:var(--muted);">
+            ${p.updatedAt instanceof Date ? p.updatedAt.toLocaleString() :
+              (p.updatedAt || p.paymentDate || "—")}
+          </td>
+        `;
+
+        tr.addEventListener("click", () => openDrawer(i));
+        tbody.appendChild(tr);
+      }
+
+      updateStats(filteredPayments);
+    }
+
+    function applyFilters() {
+      const q = (searchInput.value || "").trim().toLowerCase();
+      const status = statusFilter.value;
+      const plan = planFilter.value;
+
+      filteredPayments = allPayments.filter(p => {
+        if (status) {
+          const statusStr = (p.paymentStatus ?? "").toString().toLowerCase();
+          const paidFlag = p.totalPrice?.paymentStatus;
+          if (status === "pending") {
+            const isPending = statusStr === "pending" ||
+              (statusStr === "" && paidFlag !== true) ||
+              paidFlag === false;
+            if (!isPending) return false;
+          } else if (status === "succeeded") {
+            if (!(["succeeded","paid"].includes(statusStr) || paidFlag === true)) return false;
+          } else if (status === "failed") {
+            if (!["failed","canceled"].includes(statusStr)) return false;
+          }
+        }
+
+        if (plan) {
+          if ((p.paymentPlan || "").toLowerCase() !== plan.toLowerCase()) return false;
+        }
+
+        if (!q) return true;
+        const hay = [
+          p.jobCode,
+          p.clientName,
+          p.jobCategory,
+          p.clientId,
+          p.location,
+          p.paymentIntentId,
+          p.metadata?.notes,
+          p.services?.[0]?.jobTitle
+        ].filter(Boolean).join(" ").toLowerCase();
+
+        return hay.includes(q);
+      });
+
+      renderTable();
+    }
+
+    async function loadPayments() {
+  showSpinner(true);
+  try {
+    console.log("Firestore project:", db.app.options.projectId);
+
+    // super simple: no orderBy, no limit
+    const cg = collectionGroup(db, "payments");
+    const snap = await getDocs(cg);
+
+    console.log("collectionGroup payments count:", snap.size);
+
+    allPayments = snap.docs.map(docSnap => {
+      const data = docSnap.data();
+      const updatedAt = data.updatedAt?.toDate ? data.updatedAt.toDate() : data.updatedAt;
+      const paymentDate = data.paymentDate?.toDate ? data.paymentDate.toDate() : data.paymentDate;
+      return {
+        ...data,
+        ref: docSnap.ref,
+        id: docSnap.id,
+        updatedAt,
+        paymentDate
+      };
+    });
+
+    applyFilters();
+  } catch (err) {
+    console.error("Error loading payments", err);
+    alert("Failed to load payments: " + err.message);
+  } finally {
+    showSpinner(false);
+  }
+}
+
+
+
+    function openDrawer(index) {
+      activeIndex = index;
+      const payment = filteredPayments[index];
+      if (!payment) return;
+
+      activePayment = payment;
+
+      detailTitle.textContent = payment.jobTitle || payment.services?.[0]?.jobTitle || "Payment";
+      detailClient.textContent = payment.clientName || "Unknown client";
+      detailJobCode.textContent = payment.jobCode || "No job code";
+      detailCategory.textContent = payment.jobCategory || payment.metadata?.categoryName || "N/A";
+
+      detailClientId.textContent = payment.clientId || "—";
+      detailJobId.textContent = payment.jobId || "—";
+      detailPaymentId.textContent = payment.id || "—";
+
+      fieldAmount.value = payment.totalAmount ?? payment.amount ?? "";
+      fieldCurrency.value = payment.currency || "USD";
+
+      fieldPaymentStatus.value = payment.paymentStatus || "";
+      fieldPaidFlag.value = (payment.totalPrice?.paymentStatus === true)
+        ? "true"
+        : (payment.totalPrice?.paymentStatus === false ? "false" : "");
+
+      fieldPlan.value = payment.paymentPlan || "";
+      fieldDepositPct.value = payment.paymentPlanDepositPct ?? "";
+      fieldFullDiscountPct.value = payment.paymentPlanFullDiscountPct ?? "";
+
+      fieldStartDate.value = payment.startDate || payment.jobDetails?.startDate || "";
+      fieldStartTime.value = payment.startTime || payment.timeStart || "";
+
+      fieldLocation.value = payment.location || payment.jobDetails?.location || "";
+
+      fieldNotes.value = payment.metadata?.notes || "";
+
+      rawJson.textContent = JSON.stringify(payment, null, 2);
+
+      drawer.classList.add("open");
+    }
+
+    function closeDrawer() {
+      drawer.classList.remove("open");
+      activePayment = null;
+      activeIndex = -1;
+    }
+
+    async function saveChanges() {
+      if (!activePayment?.ref) return;
+
+      const updates = {};
+      const amountVal = fieldAmount.value.trim();
+      const depositVal = fieldDepositPct.value.trim();
+      const fullDiscVal = fieldFullDiscountPct.value.trim();
+
+      if (amountVal !== "") updates.amount = Number(amountVal);
+      if (fieldCurrency.value.trim() !== "") updates.currency = fieldCurrency.value.trim();
+
+      if (fieldPaymentStatus.value !== "") {
+        updates.paymentStatus = fieldPaymentStatus.value;
+      }
+
+      if (fieldPaidFlag.value === "true") {
+        updates["totalPrice.paymentStatus"] = true;
+      } else if (fieldPaidFlag.value === "false") {
+        updates["totalPrice.paymentStatus"] = false;
+      }
+
+      if (fieldPlan.value.trim() !== "") updates.paymentPlan = fieldPlan.value.trim();
+      if (depositVal !== "") updates.paymentPlanDepositPct = Number(depositVal);
+      if (fullDiscVal !== "") updates.paymentPlanFullDiscountPct = Number(fullDiscVal);
+
+      if (fieldStartDate.value.trim() !== "") updates.startDate = fieldStartDate.value.trim();
+      if (fieldStartTime.value.trim() !== "") updates.startTime = fieldStartTime.value.trim();
+
+      if (fieldLocation.value.trim() !== "") updates.location = fieldLocation.value.trim();
+
+      updates["metadata.notes"] = fieldNotes.value.trim();
+      updates.updatedAt = serverTimestamp();
+
+      showSpinner(true);
+      btnSaveChanges.disabled = true;
+      try {
+        await updateDoc(activePayment.ref, updates);
+        alert("Payment updated.");
+
+        // Refresh local copy
+        await loadPayments();
+        if (activeIndex >= 0 && activeIndex < filteredPayments.length) {
+          openDrawer(activeIndex);
+        } else {
+          closeDrawer();
+        }
+      } catch (err) {
+        console.error("Error updating payment", err);
+        alert("Failed to update payment: " + err.message);
+      } finally {
+        btnSaveChanges.disabled = false;
+        showSpinner(false);
+      }
+    }
+
+    function handleStripePhone() {
+      if (!activePayment) {
+        alert("Open a payment first.");
+        return;
+      }
+      // Hook into your existing Stripe flow.
+      // Expecting you to define window.startAdminStripePayment elsewhere.
+      if (typeof window.startAdminStripePayment === "function") {
+        window.startAdminStripePayment(activePayment);
+      } else if (typeof window.stripePayment === "function") {
+        // fallback if you already have a global stripePayment handler
+        window.stripePayment(activePayment);
+      } else {
+        alert("Stripe phone payment handler not wired yet. Implement window.startAdminStripePayment(payment).");
+      }
+    }
+
+    function handleCryptoPhone() {
+      if (!activePayment) {
+        alert("Open a payment first.");
+        return;
+      }
+      // Hook into your existing crypto payment flow.
+      // Expecting you to define window.startAdminCryptoPayment elsewhere.
+      if (typeof window.startAdminCryptoPayment === "function") {
+        window.startAdminCryptoPayment(activePayment);
+      } else if (typeof window.cryptoPayment === "function") {
+        window.cryptoPayment(activePayment);
+      } else {
+        alert("Crypto phone payment handler not wired yet. Implement window.startAdminCryptoPayment(payment).");
+      }
+    }
+
+    // Wire up events
+    btnReload.addEventListener("click", loadPayments);
+    btnClearFilters.addEventListener("click", () => {
+      searchInput.value = "";
+      statusFilter.value = "";
+      planFilter.value = "";
+      applyFilters();
+    });
+
+    searchInput.addEventListener("input", () => {
+      // tiny debounce
+      clearTimeout(searchInput._t);
+      searchInput._t = setTimeout(applyFilters, 150);
+    });
+    statusFilter.addEventListener("change", applyFilters);
+    planFilter.addEventListener("change", applyFilters);
+
+    btnCloseDrawer.addEventListener("click", closeDrawer);
+    btnSaveChanges.addEventListener("click", saveChanges);
+    btnStripePhone.addEventListener("click", handleStripePhone);
+    btnCryptoPhone.addEventListener("click", handleCryptoPhone);
+
+    // Kick off
+    loadPayments();
+  </script>
+</body>
+</html>

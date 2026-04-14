@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin Portal | Handy People LLC</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+
+ <style>
+  :root{
+    /* Light theme using HandyPPL colors */
+    --bg:#f8fafc;
+    --card:#ffffff;
+    --line:#e2e8f0;
+    --text:#0f172a;
+    --muted:#64748b;
+    --accent:#10b981;
+    --accent-strong:#0f766e;
+    --accent-soft:#d1fae5;
+
+    --gauge-track:#cbd5f5;
+    --gauge-shadow:rgba(15,23,42,0.12);
+
+    /* ✅ dynamic viewport helpers (set by JS for iOS/Android browser bars) */
+    --vh: 1vh;                 /* JS overwrites to innerHeight/100 */
+    --safe-bottom: 0px;        /* iOS notch/home bar (supported browsers) */
+    --safe-top: 0px;
+  }
+
+  *{ box-sizing:border-box; }
+
+  /* ✅ HARD REQUIREMENT: no scrolling, everything fits in viewport */
+  html, body{
+    height:100%;
+    margin:0;
+    overflow:hidden;
+  }
+
+  body{
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    background:var(--bg);
+    color:var(--text);
+  }
+
+  /* ✅ Safe area support (iOS notch + home indicator) */
+  @supports (padding: env(safe-area-inset-bottom)){
+    :root{
+      --safe-bottom: env(safe-area-inset-bottom);
+      --safe-top: env(safe-area-inset-top);
+    }
+  }
+
+  /* Page wrap becomes a full-height "dashboard stage"
+     ✅ Uses dynamic viewport height so Safari/Chrome mobile bottom bars don't cut off gauges */
+  .wrap{
+    height: calc((var(--vh) * 100) - var(--ah-header-h, 64px));
+    padding: 12px 14px calc(14px + var(--safe-bottom));
+    max-width: 1200px;
+    margin: 0 auto;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  /* Intro becomes compact so gauges can dominate */
+  .intro{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:10px 12px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    min-height: 54px;
+  }
+
+  .intro h2{
+    margin:0;
+    font-size: 14px;
+    font-weight: 800;
+    color:var(--text);
+  }
+
+  .intro p{
+    margin:0;
+    color:var(--muted);
+    font-size: 12px;
+  }
+
+  .intro-left{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+    min-width:0;
+  }
+
+  .intro-right{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    white-space:nowrap;
+  }
+
+  /* Metrics header */
+  .metrics-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:8px;
+    padding: 0 2px;
+  }
+  .metrics-header h2{
+    margin:0;
+    font-size:13px;
+    font-weight:900;
+    color:var(--text);
+  }
+  .metrics-header span{
+    font-size:11px;
+    color:var(--muted);
+  }
+
+  /* ✅ The gauge board must fit all remaining height */
+  .metrics{
+    flex: 1 1 auto;
+    min-height: 0; /* critical for overflow math */
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+
+  /* ✅ Fixed 5x2 so 10 gauges ALWAYS show */
+  .metrics-grid{
+    flex: 1 1 auto;
+    min-height: 0;
+    display:grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 10px 10px;
+    align-items: stretch;
+  }
+
+  /* Responsive: keep everything visible, reduce sizes */
+  @media (max-width: 980px){
+    .metrics-grid{
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 720px){
+    .metrics-grid{
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 520px){
+    .metrics-grid{
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  /* Each metric tile */
+  .metric-card{
+    background: rgba(255,255,255,0.55);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 8px 6px 6px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    min-height:0;
+  }
+
+  /* Gauge shell shrinks with viewport AND row height */
+  .gauge-shell{
+    width: min(100%, 160px);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+    min-height:0;
+  }
+
+  .gauge-svg{
+    width: clamp(56px, 9.2vh, 110px);
+    max-width: 100%;
+    filter: drop-shadow(0 4px 10px var(--gauge-shadow));
+  }
+
+  .gauge-track{
+    fill:none;
+    stroke:var(--gauge-track);
+    stroke-width:4.2;
+    stroke-linecap:round;
+  }
+
+  .gauge-fill{
+    fill:none;
+    stroke:#10b981;
+    stroke-width:4.2;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+
+  .gauge-needle{
+    stroke:#0f172a;
+    stroke-width:1.7;
+    stroke-linecap:round;
+    transform-origin:30px 30px;
+    transition: transform .35s ease-out;
+  }
+
+  .gauge-center{
+    fill:#ffffff;
+    stroke:rgba(15,23,42,0.16);
+    stroke-width:1.2;
+  }
+
+  .gauge-value{
+    font-size: clamp(12px, 2.2vh, 18px);
+    font-weight:900;
+    color:var(--text);
+    line-height:1.05;
+    margin-top:2px;
+  }
+
+  .metric-label{
+    margin-top:2px;
+    font-size: clamp(9px, 1.45vh, 11px);
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--muted);
+    line-height:1.1;
+  }
+
+  .gauge-band{
+    font-size: clamp(9px, 1.35vh, 11px);
+    font-weight:800;
+    margin-top:1px;
+    text-transform:capitalize;
+    line-height:1.1;
+  }
+
+  /* Loading gate */
+  #gate{
+    height: calc((var(--vh) * 100) - var(--ah-header-h, 64px));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--muted);
+    padding-bottom: var(--safe-bottom);
+  }
+  #app{ display:none; }
+
+  /* Optional dark mode */
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b1220;
+      --card:#0f172a;
+      --line:#1f2937;
+      --text:#e5e7eb;
+      --muted:#94a3b8;
+      --accent:#10b981;
+      --accent-strong:#34d399;
+      --accent-soft:#064e3b;
+      --gauge-track:#1f2937;
+      --gauge-shadow:rgba(15,23,42,0.6);
+    }
+    .metric-card{ background: rgba(15,23,42,0.72); }
+  }
+
+  /* --- Motivation slider --- */
+  .intro-left{ position:relative; overflow:hidden; }
+
+  .mot-wrap{
+    position:relative;
+    min-width:0;
+  }
+
+  .mot-item{
+    will-change: transform, opacity;
+  }
+
+  .mot-out{
+    animation: motOut .45s ease forwards;
+  }
+  .mot-in{
+    animation: motIn .55s cubic-bezier(.2,.9,.25,1) forwards;
+  }
+
+  #motTitle{
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  #motLine{
+    opacity: .92;
+  }
+
+  @keyframes motOut{
+    from{ opacity:1; transform: translateX(0); filter: blur(0px); }
+    to  { opacity:0; transform: translateX(-18px); filter: blur(2px); }
+  }
+  @keyframes motIn{
+    from{ opacity:0; transform: translateX(18px); filter: blur(2px); }
+    to  { opacity:1; transform: translateX(0); filter: blur(0px); }
+  }
+</style>
+
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-check-compat.js"></script>
+
+  <!-- Your Firebase init (Compat) -->
+  <script src="/widgets/firebase/firebaseinit-compat.js?v=2025-09-05"></script>
+
+  <!-- ✅ Admin Header -->
+  <script src="/widgets/adminHeader.js?v=2025-12-15"></script>
+
+</head>
+
+<body>
+
+  <!-- Loading gate until auth state resolves -->
+  <div id="gate">Checking authorization…</div>
+
+  <!-- Main app content (hidden until auth OK) -->
+  <main id="app" class="wrap">
+   <section class="intro">
+  <div class="intro-left">
+    <h2 id="motTitle" class="mot-item">THINK BIG.</h2>
+    <p id="motLine" class="mot-item">Execute today. Build the future. One win at a time.</p>
+  </div>
+
+  <div class="intro-right">
+    <span id="metricsUpdatedAt" class="muted" style="font-size:12px;">Loading…</span>
+  </div>
+</section>
+
+    <section class="metrics">
+      <div class="metrics-header">
+        <h2>Today’s Snapshot</h2>
+        <span>Dashboard</span>
+      </div>
+
+      <div class="metrics-grid">
+        <!-- Total Users -->
+        <div class="metric-card">
+          <div class="gauge-shell">
+            <svg class="gauge-svg" viewBox="0 0 60 40" aria-hidden="true">
+              <path class="gauge-track" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <path class="gauge-fill" id="gaugeArc-TotalUsers" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <line class="gauge-needle" id="gaugeNeedle-TotalUsers" x1="30" y1="30" x2="30" y2="8" />
+              <circle class="gauge-center" cx="30" cy="30" r="2.4" />
+            </svg>
+            <div class="gauge-value" id="statTotalUsers">—</div>
+            <div class="metric-label">Total Users</div>
+            <div class="gauge-band" id="gaugeBand-TotalUsers">—</div>
+          </div>
+        </div>
+
+        <!-- New Signups 7d -->
+        <div class="metric-card">
+          <div class="gauge-shell">
+            <svg class="gauge-svg" viewBox="0 0 60 40" aria-hidden="true">
+              <path class="gauge-track" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <path class="gauge-fill" id="gaugeArc-NewUsers7d" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <line class="gauge-needle" id="gaugeNeedle-NewUsers7d" x1="30" y1="30" x2="30" y2="8" />
+              <circle class="gauge-center" cx="30" cy="30" r="2.4" />
+            </svg>
+            <div class="gauge-value" id="statNewUsers7d">—</div>
+            <div class="metric-label">New Signups (7 days)</div>
+            <div class="gauge-band" id="gaugeBand-NewUsers7d">—</div>
+          </div>
+        </div>
+
+        <!-- Clients -->
+        <div class="metric-card">
+          <div class="gauge-shell">
+            <svg class="gauge-svg" viewBox="0 0 60 40" aria-hidden="true">
+              <path class="gauge-track" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <path class="gauge-fill" id="gaugeArc-Clients" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <line class="gauge-needle" id="gaugeNeedle-Clients" x1="30" y1="30" x2="30" y2="8" />
+              <circle class="gauge-center" cx="30" cy="30" r="2.4" />
+            </svg>
+            <div class="gauge-value" id="statClients">—</div>
+            <div class="metric-label">Clients</div>
+            <div class="gauge-band" id="gaugeBand-Clients">—</div>
+          </div>
+        </div>
+
+        <!-- Professionals -->
+        <div class="metric-card">
+          <div class="gauge-shell">
+            <svg class="gauge-svg" viewBox="0 0 60 40" aria-hidden="true">
+              <path class="gauge-track" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <path class="gauge-fill" id="gaugeArc-Pros" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <line class="gauge-needle" id="gaugeNeedle-Pros" x1="30" y1="30" x2="30" y2="8" />
+              <circle class="gauge-center" cx="30" cy="30" r="2.4" />
+            </svg>
+            <div class="gauge-value" id="statPros">—</div>
+            <div class="metric-label">Professionals</div>
+            <div class="gauge-band" id="gaugeBand-Pros">—</div>
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="metric-card">
+          <div class="gauge-shell">
+            <svg class="gauge-svg" viewBox="0 0 60 40" aria-hidden="true">
+              <path class="gauge-track" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <path class="gauge-fill" id="gaugeArc-Messages" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <line class="gauge-needle" id="gaugeNeedle-Messages" x1="30" y1="30" x2="30" y2="8" />
+              <circle class="gauge-center" cx="30" cy="30" r="2.4" />
+            </svg>
+            <div class="gauge-value" id="statMessages">—</div>
+            <div class="metric-label">Messages Sent</div>
+            <div class="gauge-band" id="gaugeBand-Messages">—</div>
+          </div>
+        </div>
+
+        <!-- Conversations -->
+        <div class="metric-card">
+          <div class="gauge-shell">
+            <svg class="gauge-svg" viewBox="0 0 60 40" aria-hidden="true">
+              <path class="gauge-track" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <path class="gauge-fill" id="gaugeArc-Conversations" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <line class="gauge-needle" id="gaugeNeedle-Conversations" x1="30" y1="30" x2="30" y2="8" />
+              <circle class="gauge-center" cx="30" cy="30" r="2.4" />
+            </svg>
+            <div class="gauge-value" id="statConversations">—</div>
+            <div class="metric-label">Conversations</div>
+            <div class="gauge-band" id="gaugeBand-Conversations">—</div>
+          </div>
+        </div>
+
+        <!-- Cities -->
+        <div class="metric-card">
+          <div class="gauge-shell">
+            <svg class="gauge-svg" viewBox="0 0 60 40" aria-hidden="true">
+              <path class="gauge-track" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <path class="gauge-fill" id="gaugeArc-Cities" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <line class="gauge-needle" id="gaugeNeedle-Cities" x1="30" y1="30" x2="30" y2="8" />
+              <circle class="gauge-center" cx="30" cy="30" r="2.4" />
+            </svg>
+            <div class="gauge-value" id="statCities">—</div>
+            <div class="metric-label">Cities</div>
+            <div class="gauge-band" id="gaugeBand-Cities">—</div>
+          </div>
+        </div>
+
+        <!-- Visitors 30d -->
+        <div class="metric-card">
+          <div class="gauge-shell">
+            <svg class="gauge-svg" viewBox="0 0 60 40" aria-hidden="true">
+              <path class="gauge-track" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <path class="gauge-fill" id="gaugeArc-Visitors30" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <line class="gauge-needle" id="gaugeNeedle-Visitors30" x1="30" y1="30" x2="30" y2="8" />
+              <circle class="gauge-center" cx="30" cy="30" r="2.4" />
+            </svg>
+            <div class="gauge-value" id="statVisitors30">—</div>
+            <div class="metric-label">Visitors (30 days)</div>
+            <div class="gauge-band" id="gaugeBand-Visitors30">—</div>
+          </div>
+        </div>
+
+        <!-- Subscriber Accounts -->
+        <div class="metric-card">
+          <div class="gauge-shell">
+            <svg class="gauge-svg" viewBox="0 0 60 40" aria-hidden="true">
+              <path class="gauge-track" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <path class="gauge-fill" id="gaugeArc-SubscribersTotal" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <line class="gauge-needle" id="gaugeNeedle-SubscribersTotal" x1="30" y1="30" x2="30" y2="8" />
+              <circle class="gauge-center" cx="30" cy="30" r="2.4" />
+            </svg>
+            <div class="gauge-value" id="statSubscribersTotal">—</div>
+            <div class="metric-label">Subscriber Accounts</div>
+            <div class="gauge-band" id="gaugeBand-SubscribersTotal">—</div>
+          </div>
+        </div>
+
+        <!-- New Subscribers 7d -->
+        <div class="metric-card">
+          <div class="gauge-shell">
+            <svg class="gauge-svg" viewBox="0 0 60 40" aria-hidden="true">
+              <path class="gauge-track" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <path class="gauge-fill" id="gaugeArc-Subscribers7d" d="M 6 30 A 24 24 0 0 1 54 30" />
+              <line class="gauge-needle" id="gaugeNeedle-Subscribers7d" x1="30" y1="30" x2="30" y2="8" />
+              <circle class="gauge-center" cx="30" cy="30" r="2.4" />
+            </svg>
+            <div class="gauge-value" id="statSubscribers7d">—</div>
+            <div class="metric-label">New Subscribers (7 days)</div>
+            <div class="gauge-band" id="gaugeBand-Subscribers7d">—</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function() {
+      const gate = document.getElementById("gate");
+      const app  = document.getElementById("app");
+      const db = firebase.firestore();
+
+      function setText(id, value) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+      }
+
+      const MOTIVATION = [
+  { title: "THINK BIG.",      line: "Execute today. Build the future. One win at a time." },
+  { title: "DREAM.",          line: "Turn vision into action. Small steps, massive momentum." },
+  { title: "RAISE THE BAR.",  line: "Do the work most won’t. Earn what most can’t." },
+  { title: "OWN THE DAY.",    line: "Move with confidence. Lead with clarity. Finish strong." },
+  { title: "STAY CONSISTENT.",line: "Discipline compounds. Progress becomes inevitable." },
+];
+
+let motIndex = 0;
+let motTimer = null;
+
+function setMotivationInstant(i){
+  const t = document.getElementById("motTitle");
+  const l = document.getElementById("motLine");
+  if (!t || !l) return;
+  t.textContent = MOTIVATION[i].title;
+  l.textContent = MOTIVATION[i].line;
+}
+
+function rotateMotivation(){
+  const t = document.getElementById("motTitle");
+  const l = document.getElementById("motLine");
+  if (!t || !l) return;
+
+  // animate out
+  t.classList.remove("mot-in"); l.classList.remove("mot-in");
+  t.classList.add("mot-out");   l.classList.add("mot-out");
+
+  setTimeout(() => {
+    // update text
+    motIndex = (motIndex + 1) % MOTIVATION.length;
+    t.textContent = MOTIVATION[motIndex].title;
+    l.textContent = MOTIVATION[motIndex].line;
+
+    // animate in
+    t.classList.remove("mot-out"); l.classList.remove("mot-out");
+    t.classList.add("mot-in");     l.classList.add("mot-in");
+  }, 460);
+}
+
+function setVhUnit(){
+  document.documentElement.style.setProperty("--vh", (window.innerHeight * 0.01) + "px");
+}
+setVhUnit();
+window.addEventListener("resize", setVhUnit);
+window.addEventListener("orientationchange", setVhUnit);
+
+
+function startMotivationSlider(){
+  // initial
+  setMotivationInstant(motIndex);
+  const t = document.getElementById("motTitle");
+  const l = document.getElementById("motLine");
+  if (t) t.classList.add("mot-in");
+  if (l) l.classList.add("mot-in");
+
+  // rotate every 4.5s
+  clearInterval(motTimer);
+  motTimer = setInterval(rotateMotivation, 4500);
+}
+
+
+      // Gauge config: rough "max" scale so the needle can move
+      const GAUGE_MAX = {
+        TotalUsers: 100,
+        NewUsers7d: 20,
+        Clients: 20,
+        Pros: 20,
+        Messages: 50,
+        Conversations: 30,
+        Cities: 20,
+        Visitors30: 100,
+        SubscribersTotal: 50,
+        Subscribers7d: 20
+      };
+
+      function updateGauge(metricKey, rawValue) {
+        const max = GAUGE_MAX[metricKey] || 100;
+        const safeVal = typeof rawValue === "number" && !isNaN(rawValue) ? rawValue : 0;
+        const clamped = Math.max(0, Math.min(safeVal, max));
+        const percent = max === 0 ? 0 : (clamped / max) * 100;
+
+        let bandLabel = "Poor";
+        let bandColor = "#ef4444";
+
+        if (percent >= 75) { bandLabel = "Excellent"; bandColor = "#0d9488"; }
+        else if (percent >= 50) { bandLabel = "Good"; bandColor = "#10b981"; }
+        else if (percent >= 25) { bandLabel = "Fair"; bandColor = "#f59e0b"; }
+
+        const angle = 180 - (percent * 180 / 100);
+
+        const needle = document.getElementById(`gaugeNeedle-${metricKey}`);
+        if (needle) {
+          needle.style.transformOrigin = "30px 30px";
+          needle.style.transform = `rotate(${angle}deg)`;
+        }
+
+        const arc = document.getElementById(`gaugeArc-${metricKey}`);
+        if (arc) arc.style.stroke = bandColor;
+
+        const bandEl = document.getElementById(`gaugeBand-${metricKey}`);
+        if (bandEl) {
+          bandEl.textContent = bandLabel;
+          bandEl.style.color = bandColor;
+        }
+      }
+
+      async function loadStats() {
+        try {
+          const nowMs = Date.now();
+          const sevenDaysAgoMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+
+          const clientsRef       = db.collection("clients");
+          const prosRef          = db.collection("professionals");
+          const convRef          = db.collection("conversations");
+          const messagesGroupRef = db.collectionGroup("messages");
+          const subscribersRef   = db.collection("emailSubscriptions");
+
+          const [clientsSnap, prosSnap, convSnap, messagesSnap, subscribersSnap] =
+            await Promise.all([
+              clientsRef.get(),
+              prosRef.get(),
+              convRef.get(),
+              messagesGroupRef.get(),
+              subscribersRef.get()
+            ]);
+
+          const totalClients       = clientsSnap.size;
+          const totalPros          = prosSnap.size;
+          const totalUsers         = totalClients + totalPros;
+          const totalConversations = convSnap.size;
+          const totalMessages      = messagesSnap.size;
+          const totalSubscribers   = subscribersSnap.size;
+
+          let newUsers7d = 0;
+          let newSubscribers7d = 0;
+          const citySet = new Set();
+
+          function processUserSnapshot(snap) {
+            snap.forEach(doc => {
+              const data = doc.data() || {};
+              const created = data.created_at || data.createdAt;
+              if (created && typeof created.toDate === "function") {
+                const createdMs = created.toDate().getTime();
+                if (createdMs >= sevenDaysAgoMs) newUsers7d++;
+              }
+              if (typeof data.city === "string" && data.city.trim() !== "") {
+                citySet.add(data.city.trim());
+              }
+            });
+          }
+
+          processUserSnapshot(clientsSnap);
+          processUserSnapshot(prosSnap);
+
+          subscribersSnap.forEach(doc => {
+            const data = doc.data() || {};
+            const subTs = data.subscribed_at || data.created_at || data.createdAt;
+            if (subTs && typeof subTs.toDate === "function") {
+              const ms = subTs.toDate().getTime();
+              if (ms >= sevenDaysAgoMs) newSubscribers7d++;
+            }
+          });
+
+          setText("statTotalUsers", totalUsers);              updateGauge("TotalUsers", totalUsers);
+          setText("statClients", totalClients);               updateGauge("Clients", totalClients);
+          setText("statPros", totalPros);                     updateGauge("Pros", totalPros);
+          setText("statConversations", totalConversations);   updateGauge("Conversations", totalConversations);
+          setText("statMessages", totalMessages);             updateGauge("Messages", totalMessages);
+          setText("statNewUsers7d", newUsers7d);              updateGauge("NewUsers7d", newUsers7d);
+          setText("statCities", citySet.size);                updateGauge("Cities", citySet.size);
+          setText("statSubscribersTotal", totalSubscribers);  updateGauge("SubscribersTotal", totalSubscribers);
+          setText("statSubscribers7d", newSubscribers7d);      updateGauge("Subscribers7d", newSubscribers7d);
+
+          // Visitors (30 days)
+          try {
+            const gaRes = await fetch(
+              "https://us-central1-hp24app1.cloudfunctions.net/getGaVisitors30",
+              { method: "GET", credentials: "include" }
+            );
+
+            if (gaRes.ok) {
+              const data = await gaRes.json();
+              const visitors = (typeof data.totalUsers === "number") ? data.totalUsers : null;
+              if (visitors === null) { setText("statVisitors30", "—"); updateGauge("Visitors30", 0); }
+              else { setText("statVisitors30", visitors); updateGauge("Visitors30", visitors); }
+            } else {
+              setText("statVisitors30", "—"); updateGauge("Visitors30", 0);
+            }
+          } catch (err) {
+            setText("statVisitors30", "—"); updateGauge("Visitors30", 0);
+          }
+
+          const now = new Date();
+          setText("metricsUpdatedAt", "Updated " + now.toLocaleTimeString());
+        } catch (err) {
+          console.error("Error loading stats:", err);
+          setText("metricsUpdatedAt", "Failed to load stats");
+        }
+      }
+
+      // ✅ AdminHeader init (uses your existing menu system)
+      function initHeader() {
+  if (!window.AdminHeader || typeof window.AdminHeader.init !== "function") {
+    console.warn("AdminHeader not found. Check adminHeader.js path.");
+    return;
+  }
+
+  window.AdminHeader.init({
+    title: "Admin Portal",
+    subtitle: "Live metrics overview",
+    showBack: false,      // ✅ kill back row
+    breadcrumb: "",       // ✅ kill breadcrumb
+    activeHref: "adminPortal.html"
+  });
+
+  // ✅ ensure header is at the top of body
+  const headerEl = document.querySelector(".ah-wrap") || document.querySelector("header");
+  if (headerEl) document.body.prepend(headerEl);
+
+  const setHeaderH = () => {
+    const el = document.querySelector(".ah-wrap") || document.querySelector("header");
+    const h = el ? Math.round(el.getBoundingClientRect().height) : 64;
+    document.documentElement.style.setProperty("--ah-header-h", h + "px");
+  };
+
+  requestAnimationFrame(setHeaderH);
+  window.addEventListener("resize", setHeaderH);
+}
+
+
+
+      // Auth guard
+      firebase.auth().onAuthStateChanged((user) => {
+        if (!user) {
+          window.location.href = "adminLogin.html";
+          return;
+        }
+        initHeader();
+        gate.style.display = "none";
+        app.style.display = "flex";
+
+        startMotivationSlider();
+        loadStats();
+      });
+    })();
+  </script>
+</body>
+</html>

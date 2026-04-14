@@ -1,0 +1,253 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About Handy People LLC</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background-color: #f0fbf8;
+      color: #333;
+    }
+    header {
+      background-color: #26A69A;
+      color: white;
+      padding: 1em 0;
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+    }
+    .hero {
+      background: url('assets/theOffice.png') no-repeat center center/cover;
+      height: 250px;
+    }
+    .container {
+      padding: 2em 5%;
+    }
+    h2 {
+      color: #0f4037;
+      font-size: 24px;
+      margin-top: 2em;
+    }
+    .feature, .service {
+      display: flex;
+      align-items: flex-start;
+      margin: 1em 0;
+    }
+    .feature-icon, .service-icon {
+      color: #26A69A;
+      margin-right: 1em;
+      font-size: 24px;
+    }
+    .feature-text, .service-text {
+      max-width: 800px;
+    }
+    .service {
+      background: #ffffff;
+      padding: 1em;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+    .cta {
+      background: linear-gradient(to bottom right, #4DB6AC, #B2DFDB);
+      padding: 2em;
+      border-radius: 16px;
+      margin: 2em 5%;
+      text-align: center;
+      color: white;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+    .cta h3 {
+      margin-bottom: 0.5em;
+      font-size: 24px;
+    }
+    .buttons {
+      display: flex;
+      justify-content: space-evenly;
+      margin: 2em 0;
+    }
+    .buttons a {
+      padding: 1em 2em;
+      text-decoration: none;
+      color: white;
+      border-radius: 10px;
+      font-size: 16px;
+      text-align: center;
+    }
+    .btn-teal {
+      background-color: #26A69A;
+    }
+    .btn-orange {
+      background-color: #FB8C00;
+    }
+    footer {
+      background: #B2DFDB;
+      text-align: center;
+      padding: 2em 0;
+    }
+    footer h4 {
+      color: #00796B;
+      margin-bottom: 1em;
+    }
+    .footer-icons a {
+      color: #0f4037;
+      font-size: 24px;
+      margin: 0 0.5em;
+      text-decoration: none;
+    }
+
+    @media (max-width: 1024px) {
+  .hero {
+    height: 200px;
+    background-position: center;
+  }
+
+  .container {
+    padding: 1.5em 4%;
+  }
+
+  h2 {
+    font-size: 22px;
+    margin-top: 1.5em;
+  }
+
+  .cta h3 {
+    font-size: 22px;
+  }
+
+  .buttons {
+    flex-direction: column;
+    align-items: center;
+    gap: 1em;
+  }
+
+  .buttons a {
+    width: 80%;
+    padding: 1em;
+  }
+}
+
+
+@media (max-width: 480px) {
+  header {
+    font-size: 18px;
+    padding: 0.75em 0;
+  }
+
+  .hero {
+    height: 160px;
+  }
+
+  .container {
+    padding: 1.2em 5%;
+  }
+
+  h2 {
+    font-size: 20px;
+    margin-top: 1.2em;
+  }
+
+  .feature, .service {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .feature-icon, .service-icon {
+    margin-bottom: 0.5em;
+  }
+
+  .cta {
+    padding: 1.5em;
+    margin: 1.5em 4%;
+  }
+
+  .cta h3 {
+    font-size: 20px;
+  }
+
+  .buttons {
+    flex-direction: column;
+    gap: 1em;
+  }
+
+  .buttons a {
+    width: 100%;
+    padding: 0.8em;
+  }
+
+  footer {
+    padding: 1.5em 0;
+  }
+
+  .footer-icons a {
+    font-size: 20px;
+    margin: 0 0.3em;
+  }
+}
+
+  </style>
+  <script type="module" src="/scripts/firebase-init.js"></script>
+</head>
+<body>
+  <header>About Handy People LLC</header>
+  <div class="hero"></div>
+
+  <div class="container">
+    <h2>Welcome to Handy People LLC!</h2>
+    <p>At Handy People LLC, we connect you with licensed, skilled professionals to tackle all your home improvement needs. From quick repairs to large-scale projects, we ensure every job is handled with precision, professionalism, and transparency.</p>
+
+    <h2>Why Choose Us?</h2>
+    <div class="feature"><span class="feature-icon">âœ”ï¸</span><div class="feature-text"><strong>Licensed and Vetted Professionals:</strong> Every professional is fully licensed and undergoes comprehensive background checks.</div></div>
+    <div class="feature"><span class="feature-icon">ðŸ› ï¸</span><div class="feature-text"><strong>Projects of All Sizes:</strong> No matter the size, we connect you with top-tier professionals for fair and competitive pricing.</div></div>
+    <div class="feature"><span class="feature-icon">ðŸ“±</span><div class="feature-text"><strong>Convenient Remote Booking:</strong> Book and manage your projects effortlessly through our app, no matter where you are in the country.</div></div>
+    <div class="feature"><span class="feature-icon">âœ…</span><div class="feature-text"><strong>Licensed Professionals for Bigger Jobs:</strong> For projects over $500, we ensure a licensed professional handles the work, giving you peace of mind.</div></div>
+    <div class="feature"><span class="feature-icon">ðŸ’¬</span><div class="feature-text"><strong>Optional Consultation for Large Projects:</strong> Schedule a consultation before making a major purchase to ensure the best decision.</div></div>
+    <div class="feature"><span class="feature-icon">ðŸ’³</span><div class="feature-text"><strong>Transparent Pricing:</strong> Youâ€™ll always know what to expect before any work begins.</div></div>
+    <div class="feature"><span class="feature-icon">ðŸ”§</span><div class="feature-text"><strong>Wide Range of Services:</strong> From repairs and installations to custom upgrades.</div></div>
+    <div class="feature"><span class="feature-icon">â±ï¸</span><div class="feature-text"><strong>Reliable and Timely Service:</strong> Our professionals are punctual, efficient, and committed to excellent results.</div></div>
+    <div class="feature"><span class="feature-icon">ðŸ“ž</span><div class="feature-text"><strong>Dedicated Customer Support:</strong> Our team is here to assist you from start to finish.</div></div>
+
+    <h2>Our Premium Services</h2>
+    <div class="service">
+      <span class="service-icon">ðŸ›</span>
+      <div class="service-text">
+        <strong>Plumbing Solutions:</strong> We connect you with skilled plumbers for everything from leaks to luxury fixtures.
+      </div>
+    </div>
+    <div class="service">
+      <span class="service-icon">ðŸ’¡</span>
+      <div class="service-text">
+        <strong>Electrical Services:</strong> Let us link you to reliable electricians for professional installations, repairs, and upgrades.
+      </div>
+    </div>
+    <div class="service">
+      <span class="service-icon">ðŸ—ï¸</span>
+      <div class="service-text">
+        <strong>Custom Renovations:</strong> Transform your space with expert remodeling tailored to your vision.
+      </div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <h3>Ready to Transform Your Space?</h3>
+    <p>Your dream home project is just a click away. Letâ€™s make it happen together!</p>
+  </div>
+
+  <div class="buttons">
+    <a href="/job_list_screen" class="btn-teal">View Services</a>
+    <a href="/job_cata_screen" class="btn-orange">Search by Category</a>
+  </div>
+
+  <footer>
+    <h4>Stay Connected</h4>
+    <div class="footer-icons">
+      <a href="mailto:info@handyppl.com">âœ‰ï¸</a>
+      <a href="tel:9513810080">ðŸ“ž</a>
+      <a href="https://handyppl.com">ðŸŒ</a>
+    </div>
+  </footer>
+</body>
+</html>

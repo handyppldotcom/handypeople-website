@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Admin • Servers Seeder</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg:#f8fafc;
+      --card:#ffffff;
+      --line:#e2e8f0;
+      --muted:#64748b;
+      --text:#0f172a;
+      --accent:#10b981;
+      --accent-strong:#0f766e;
+      --accent-soft:#d1fae5;
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial; background:var(--bg); color:var(--text); }
+    .wrap { max-width:1100px; margin:18px auto 24px; padding:0 16px 24px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    @media (max-width: 900px){ .row{ grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:0 10px 26px rgba(15,23,42,0.04); }
+
+    label { display:block; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:6px; }
+    input[type="text"], select {
+      width:100%; background:#f9fafb; border:1px solid var(--line); color:var(--text);
+      padding:9px 11px; border-radius:10px; font-size:13px; outline:none;
+    }
+    textarea{
+      width:100%; min-height:420px; background:#f9fafb; border:1px solid var(--line); color:var(--text);
+      padding:11px; border-radius:10px; resize:vertical; font-size:13px; line-height:1.5;
+      font-family: SFMono-Regular, ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    pre{
+      margin:0; font-size:12px; line-height:1.45; background:#f9fafb; border:1px solid var(--line);
+      color:#111827; padding:11px; border-radius:10px; max-height:640px; overflow:auto;
+      font-family: SFMono-Regular, ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    .btns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center; }
+    button{
+      border:0; border-radius:10px; padding:9px 13px; cursor:pointer; font-weight:700; font-size:12px;
+      background:var(--accent); color:white; box-shadow:0 6px 18px rgba(16,185,129,.25);
+      display:inline-flex; align-items:center; gap:6px; transition: all .15s ease;
+    }
+    button:hover{ background:var(--accent-strong); box-shadow:0 8px 22px rgba(15,118,110,.28); transform:translateY(-1px); }
+    .btn-ghost{ background:#ffffff; color:var(--accent-strong); border:1px solid var(--accent-soft); box-shadow:none; }
+    .btn-ghost:hover{ background:var(--accent-soft); transform:translateY(-1px); }
+    .muted{ color:var(--muted); font-size:11px; }
+    .ok{ color:#16a34a; font-weight:700; }
+    .err{ color:#dc2626; font-weight:700; }
+    code { font-size:11px; background:rgba(148,163,253,.12); padding:1px 4px; border-radius:4px; }
+
+    @media (prefers-color-scheme: dark){
+      :root{
+        --bg:#0b1220;
+        --card:#0f172a;
+        --line:#1f2937;
+        --muted:#94a3b8;
+        --text:#e5e7eb;
+        --accent:#10b981;
+        --accent-strong:#34d399;
+        --accent-soft:#064e3b;
+      }
+      body{ background:var(--bg); color:var(--text); }
+      .card{ box-shadow:none; }
+      textarea, input[type="text"], select, pre { background:#0b1324; border-color:var(--line); color:var(--text); }
+    }
+  </style>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-check-compat.js"></script>
+
+  <!-- Your shared compat init -->
+  <script src="/widgets/firebase/firebaseinit-compat.js?v=2025-09-05"></script>
+
+  <!-- Shared Admin Header -->
+  <script src="/widgets/adminHeader.js"></script>
+</head>
+
+<body>
+  <div id="admin-header"></div>
+
+  <div class="wrap">
+    <div class="card" style="margin-bottom:14px;">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:baseline;">
+        <h1 style="margin:0; font-size:18px; font-weight:800; color:var(--text);">Servers Seeder</h1>
+        <span class="muted">Paste object → Preview → Save into <code>servers/{docId}</code></span>
+      </div>
+    </div>
+
+    <div class="row">
+      <!-- LEFT -->
+      <div class="card">
+        <label>Collection</label>
+        <input id="collection" type="text" value="servers" />
+
+        <div style="height:8px"></div>
+        <label>Doc ID (leave blank to auto from slug/displayName)</label>
+        <input id="docId" type="text" placeholder="e.g., handyman" />
+
+        <div style="height:8px"></div>
+        <label>Write mode</label>
+        <select id="writeMode">
+          <option value="merge" selected>Merge (safe update)</option>
+          <option value="overwrite">Overwrite (replace doc)</option>
+        </select>
+
+        <div style="height:8px"></div>
+        <label>Paste object (JS style allowed, comments allowed)</label>
+        <textarea id="raw" placeholder="Paste your server doc here…"></textarea>
+
+        <div class="btns">
+          <button type="button" id="btnPreview">Parse & Preview</button>
+          <button type="button" id="btnSave" class="btn-ghost">Save to Firestore</button>
+          <span id="status" class="muted"></span>
+        </div>
+
+        <div class="muted" style="margin-top:10px;">
+          Supports <code>// comments</code>, trailing commas, and <code>serverTimestamp()</code>.
+          On save: forces <code>updatedAt</code> to server timestamp; sets <code>createdAt</code> only if missing.
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="card">
+        <label>Preview (JSON to write)</label>
+        <pre id="preview">{}</pre>
+        <div style="height:8px"></div>
+        <div class="muted">
+          Target: <code id="targetPath">servers/…</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    const $ = (id) => document.getElementById(id);
+    const say = (msg, cls="muted") => { const s=$("status"); if(s){ s.className=cls; s.textContent=msg; } };
+
+    function makeSlugId(str){
+      return (str||"")
+        .trim()
+        .toLowerCase()
+        .replace(/['"]/g,"")
+        .replace(/[^a-z0-9]+/g,"-")
+        .replace(/^-+|-+$/g,"")
+        .slice(0,80);
+    }
+
+    function stripComments(input){
+      let out = (input||"").replace(/\/\/.*$/gm, "");
+      out = out.replace(/\/\*[\s\S]*?\*\//g, "");
+      return out;
+    }
+
+    function normalizeInput(raw){
+      let s = (raw||"").trim();
+      s = stripComments(s);
+      s = s.replace(/\bserverTimestamp\s*\(\s*\)/g, '"__SERVER_TIMESTAMP__"');
+      return s;
+    }
+
+    function parseObject(raw){
+      const s = normalizeInput(raw);
+
+      // Try JSON first
+      try { return JSON.parse(s); } catch(e){}
+
+      // Then JS object expression
+      try {
+        const obj = Function('"use strict"; return (' + s + ');')();
+        return obj;
+      } catch(err){
+        throw new Error("Parse failed. Paste a JS object or valid JSON. " + err.message);
+      }
+    }
+
+    function reviveServerTimestamps(val){
+      if (val === "__SERVER_TIMESTAMP__") return firebase.firestore.FieldValue.serverTimestamp();
+      if (Array.isArray(val)) return val.map(reviveServerTimestamps);
+      if (val && typeof val === "object"){
+        const out = {};
+        for (const k in val) out[k] = reviveServerTimestamps(val[k]);
+        return out;
+      }
+      return val;
+    }
+
+    function computeDocId(parsed){
+      let docId = ($("docId").value||"").trim();
+      if (docId) return makeSlugId(docId);
+
+      const slug = parsed?.identity?.slug || parsed?.slug || "";
+      const dn   = parsed?.identity?.displayName || parsed?.displayName || "";
+
+      const auto = slug ? makeSlugId(slug) : makeSlugId(dn);
+      return auto || "untitled";
+    }
+
+    function updateTargetPath(docId){
+      const col = ($("collection").value||"servers").trim() || "servers";
+      $("targetPath").textContent = `${col}/${docId || "…"}`;
+    }
+
+    $("docId").addEventListener("input", ()=> updateTargetPath(($("docId").value||"").trim()));
+    $("collection").addEventListener("input", ()=> updateTargetPath(($("docId").value||"").trim()));
+
+    $("btnPreview").addEventListener("click", (e)=>{
+      e.preventDefault();
+      try{
+        const parsed = parseObject($("raw").value);
+        const docId = computeDocId(parsed);
+        updateTargetPath(docId);
+        $("preview").textContent = JSON.stringify(parsed, null, 2);
+        say("Parsed. Review preview, then Save.", "ok");
+      } catch(err){
+        console.error(err);
+        say("Preview failed: " + err.message, "err");
+      }
+    });
+
+    $("btnSave").addEventListener("click", async (e)=>{
+      e.preventDefault();
+      try{
+        say("Saving…");
+        const col = ($("collection").value||"").trim();
+        if (!col) return say("Collection is required.", "err");
+
+        const previewText = $("preview").textContent.trim();
+        if (!previewText || previewText === "{}") return say("Click Parse & Preview first.", "err");
+
+        const parsed = JSON.parse(previewText);
+        const docId = computeDocId(parsed);
+        updateTargetPath(docId);
+
+        // timestamp policy (now stored under meta)
+        if (!parsed.meta) parsed.meta = {};
+        if (!parsed.meta.createdAt) parsed.meta.createdAt = "__SERVER_TIMESTAMP__";
+        parsed.meta.updatedAt = "__SERVER_TIMESTAMP__";
+
+        const data = reviveServerTimestamps(parsed);
+
+        const mode = $("writeMode").value;
+        const merge = (mode === "merge");
+
+        await firebase.firestore().collection(col).doc(docId).set(data, { merge });
+
+        say(`Saved ✓ → ${col}/${docId}`, "ok");
+      } catch(err){
+        console.error(err);
+        say("Save failed: " + err.message, "err");
+      }
+    });
+
+    // Seed empty state helper (optional)
+    updateTargetPath("handyman");
+  })();
+  </script>
+
+  <script>
+    if (window.AdminHeader) {
+      window.AdminHeader.init({
+        title: "Servers",
+        subtitle: "Seed pro servers into Firestore",
+        showBack: false,
+        breadcrumb: "",
+        activeHref: "adminProProfiles.html"
+      });
+    }
+
+    firebase.auth().onAuthStateChanged((user) => {
+      if (!user) window.location.href = "adminLogin.html";
+    });
+  </script>
+</body>
+</html>

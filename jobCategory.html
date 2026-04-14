@@ -1,0 +1,386 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Category</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/sidebar.css">
+  <link rel="stylesheet" href="styles/accountHeader.css">
+  <link rel="stylesheet" href="styles/spinner.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
+  <link rel="stylesheet" href="styles/jobCategory.css" />
+
+  <script type="module" src="./widgets/firebase/firebaseInit.js"></script>
+
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+</head>
+<body>
+  <!-- === SIDEBAR === -->
+  <div id="sidebar-container"></div>
+
+  <!-- === DARK OVERLAY === -->
+  <div id="overlay" class="overlay"></div>
+
+  <!-- === GLOBAL SPINNER OVERLAY === -->
+  <div id="spinner-overlay">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- === MAIN CONTENT WRAPPER === -->
+  <div class="main-content">
+    <div class="app-bar">
+      <span id="categoryTitle">Category Name</span>
+    </div>
+
+    <div class="search-container">
+      <input type="text" id="searchInput" placeholder="Filter" />
+    </div>
+
+    <ul class="job-list" id="jobList"></ul>
+  </div>
+
+  <!-- === JOB MODAL === -->
+  <div id="jobModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+      <button id="closeModalBtn" class="close" aria-label="Close" style="position:absolute;right:12px;top:8px;">&times;</button>
+      <h2 id="modalTitle"></h2>
+      <p id="modalPrice" class="modal-price"></p>
+      <p id="modalDescription"></p>
+      <div class="modal-buttons">
+        <button id="addToCartBtn">Add to Cart</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- === LOGIN MODAL (same as services.html approach) === -->
+  <div id="loginModal" class="modal" style="display:none;">
+    <div class="modal-content login-modal-box">
+      <button class="close" aria-label="Close">&times;</button>
+      <iframe
+        id="loginIframe"
+        src="login.html"
+        scrolling="no"
+        style="display:block; width:100%; height:520px; border:none; overflow:hidden;">
+      </iframe>
+    </div>
+  </div>
+
+  <!-- Logic -->
+  <script type="module">
+    import { app, db, auth } from '/widgets/firebase/firebaseInit.js';
+    import { collection, doc, getDoc, getDocs } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+    import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js';
+    import { loadAccountSidebar } from './widgets/accountSidebar.js';
+    import { loadAccountServices } from './widgets/accountHeader.js';
+    import { showSpinner, hideSpinner } from '/widgets/spinner.js';
+
+    // ===== URL params
+    const urlParams = new URLSearchParams(window.location.search);
+    const category = urlParams.get('category') || 'Category';
+    const proId    = urlParams.get('proId') || '';
+    document.getElementById('categoryTitle').textContent = category;
+
+    // ===== Sidebar/header hydrate
+    onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        loadAccountSidebar(null, null, app);
+      } else {
+        localStorage.setItem('userId', user.uid);
+        loadAccountSidebar(user.uid, user.email, app);
+      }
+      loadAccountServices?.();
+    });
+
+    // ===== Minimal toast (same API as services.html)
+    (() => {
+      if (!document.getElementById("hp-toast-style")) {
+        const css = `
+          .hp-toast-wrap{position:fixed;inset:16px 0 auto 0;display:flex;justify-content:center;z-index:99999;pointer-events:none}
+          .hp-toast-stack{display:flex;flex-direction:column;gap:10px;max-width:min(520px,92vw);pointer-events:auto}
+          .hp-toast{display:flex;align-items:flex-start;gap:10px;background:#111827;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18);opacity:0;transform:translateY(-10px) scale(.98);transition:opacity .22s ease, transform .22s ease;font:500 14px/1.35 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+          .hp-toast.show{opacity:1;transform:translateY(0) scale(1)}
+          .hp-toast .hp-close{border:0;background:transparent;color:#cbd5e1;cursor:pointer;padding:2px 4px;margin-left:6px;border-radius:8px;font-size:16px;line-height:1}
+          .hp-toast .hp-close:hover{color:#fff}
+          .hp-toast.success{background:#065f46}
+          .hp-toast.error{background:#7f1d1d}
+        `;
+        const style = document.createElement("style");
+        style.id = "hp-toast-style";
+        style.textContent = css;
+        document.head.appendChild(style);
+      }
+      if (!document.getElementById("hp-toast-wrap")) {
+        const wrap = document.createElement("div");
+        wrap.id = "hp-toast-wrap";
+        wrap.className = "hp-toast-wrap";
+        wrap.innerHTML = `<div class="hp-toast-stack" role="region" aria-live="polite" aria-atomic="true"></div>`;
+        document.body.appendChild(wrap);
+      }
+    })();
+
+    function toast(message, { type = "info", duration = 2800 } = {}) {
+      const stack = document.querySelector("#hp-toast-wrap .hp-toast-stack");
+      if (!stack) return;
+      const el = document.createElement("div");
+      el.className = `hp-toast ${type}`;
+      el.role = "status";
+      el.innerHTML = `<div class="hp-text">${message}</div><button class="hp-close" aria-label="Close">&times;</button>`;
+      const remove = () => { el.classList.remove("show"); setTimeout(() => el.remove(), 200); };
+      el.querySelector(".hp-close").addEventListener("click", remove);
+      stack.appendChild(el);
+      requestAnimationFrame(() => el.classList.add("show"));
+      const timer = setTimeout(remove, duration);
+      el.addEventListener("mouseenter", () => clearTimeout(timer), { once: true });
+    }
+
+    // ===== Login modal + queued action (parity with services.html)
+    window._hpPendingAction = null;
+
+    window.addEventListener('message', async (event) => {
+      if (event?.data?.type === 'login-success') {
+        document.getElementById("loginModal").style.display = "none";
+        try { await auth.currentUser?.getIdToken(true); } catch (e) {}
+        if (typeof window._hpPendingAction === 'function') {
+          const fn = window._hpPendingAction;
+          window._hpPendingAction = null;
+          setTimeout(fn, 100);
+        }
+      }
+      if (event.origin === location.origin && event.data?.type === 'login-iframe-height') {
+        const h = Math.min(Math.max(event.data.height, 320), 720);
+        const iframe = document.getElementById('loginIframe');
+        if (iframe) iframe.style.height = h + 'px';
+      }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user && typeof window._hpPendingAction === 'function') {
+        try { await user.getIdToken(true); } catch (e) {}
+        const fn = window._hpPendingAction;
+        window._hpPendingAction = null;
+        setTimeout(fn, 50);
+      }
+    });
+
+    function requireUserOrLogin(pendingJob) {
+      const user = auth.currentUser;
+      if (!user) {
+        window._hpPendingAction = () => handleAddToCart(pendingJob);
+        document.getElementById("loginModal").style.display = "flex";
+        toast("Please sign in to add items to your cart.", { type: "info" });
+        return null;
+      }
+      return user;
+    }
+
+    // ===== Fetch and render jobs
+    async function fetchJobs() {
+      try {
+        showSpinner();
+        const snap = await getDocs(collection(db, 'services', category, 'Jobs'));
+        const jobs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderJobs(jobs);
+      } catch (e) {
+        console.error(e);
+        document.getElementById('jobList').innerHTML = '<li style="padding:16px; text-align:center;">Error loading jobs.</li>';
+      } finally {
+        hideSpinner();
+      }
+    }
+
+    function renderJobs(jobs) {
+      const list = document.getElementById('jobList');
+      list.innerHTML = '';
+      if (!jobs.length) {
+        list.innerHTML = '<li style="padding:16px; text-align:center;">No jobs found in this category.</li>';
+        return;
+      }
+      jobs.forEach(job => {
+        const li = document.createElement('li');
+        li.className = 'job-item';
+        li.innerHTML = `
+          <div class="job-row">
+            <h3 class="job-title">${job.title}</h3>
+            <span class="job-price">$${job.averagePrice ?? 'N/A'}</span>
+          </div>
+          <p class="job-description">${job.shortDescription ?? ''}</p>
+        `;
+        li.addEventListener('click', () => showJobDetails(job));
+        list.appendChild(li);
+      });
+    }
+
+    // ===== Modal + Add to Cart (same guard sequence as services.html)
+    let addBusy = false;
+
+    function showJobDetails(job) {
+      document.getElementById('modalTitle').textContent = job.title;
+      document.getElementById('modalPrice').textContent = `Price: $${job.averagePrice ?? 'N/A'}`;
+      document.getElementById('modalDescription').textContent = job.longDescription ?? 'No description.';
+      document.getElementById('jobModal').style.display = 'flex';
+
+      const addBtn = document.getElementById('addToCartBtn');
+      addBtn.disabled = false;
+
+      addBtn.onclick = async () => {
+        if (addBusy) return;
+        addBusy = true; addBtn.disabled = true; showSpinner();
+
+        try {
+          const user = requireUserOrLogin({ ...job, categoryName: category });
+          if (!user) return;
+
+          await handleAddToCart({ ...job, categoryName: category });
+        } catch (err) {
+          console.error(err);
+          toast(err.message || "Could not add this to your cart.", { type: "error" });
+        } finally {
+          hideSpinner();
+          addBusy = false; addBtn.disabled = false;
+          closeModal();
+        }
+      };
+    }
+
+    function closeModal() {
+      document.getElementById('jobModal').style.display = 'none';
+    }
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    window.addEventListener('click', (e) => {
+      if (e.target.id === 'jobModal') closeModal();
+    });
+
+    // ===== Core add-to-cart logic (mirrors services.html)
+    async function handleAddToCart(job) {
+      // ---- cart/category guard via clients/{uid}/cart_info/metadata
+      const userId = auth.currentUser.uid;
+      const cartRef = collection(db, "clients", userId, "cart_info");
+      const metadataRef = doc(db, "clients", userId, "cart_info", "metadata");
+      const metadataDoc = await getDoc(metadataRef);
+      const availableOptions = metadataDoc.exists() ? (metadataDoc.data().availableOptions || []) : [];
+      const existingCategory = metadataDoc.exists() ? metadataDoc.data().categoryName : null;
+
+      if (existingCategory && existingCategory !== job.categoryName) {
+        toast(`You currently have items from the "${existingCategory}" category in your cart. Please complete or clear that first.`, { type: "error" });
+        return;
+      }
+
+      // ---- consultation special flow (parity behavior: store + go straight to booking)
+      if (job.consultation) {
+        if (availableOptions.includes("Consultation")) {
+          toast("You already have a consultation in your cart. Please complete or clear it first.", { type: "error" });
+          return;
+        }
+
+        // We only mimic the same *flow decision* here.
+        // (The actual Firestore writes for consultation are done later in details/booking
+        // in your services.html flow; if you want the exact writes here too, say the word.)
+        localStorage.setItem("hp_selected_job", JSON.stringify({
+          title: job.title || job.id || "Unknown",
+          categoryName: job.categoryName,
+          price: job.price || 0,
+          averagePrice: job.averagePrice || 0,
+          consultation: true,
+          maxPrice: job.maxPrice || 0,
+          proID: job.proID || "",
+          consultationDescription: job.consultationDescription || {},
+          availableOptions: job.availableOptions || [],
+          duration: job.duration || "",
+          longDescription: job.longDescription || ""
+        }));
+        localStorage.removeItem("hp_questions");
+        window.location.href = "booking.html";
+        return;
+      }
+
+      // ---- fetch questions (services/{cat}/Jobs/{title}/jobDetails/detailsForm)
+      const questionsDoc = await getDoc(
+        doc(db, "services", job.categoryName, "Jobs", job.title, "jobDetails", "detailsForm")
+      );
+      const questions = questionsDoc.exists() ? (questionsDoc.data().questions || []) : [];
+
+      if (!questions.length) {
+        toast("No questions found for this job.", { type: "error" });
+        await new Promise(r => setTimeout(r, 500));
+        window.location.href = "booking.html";
+        return;
+      }
+
+      // ---- stash payload & questions, then route to details.html
+      localStorage.setItem("hp_selected_job", JSON.stringify({
+        title: job.title || job.id || "Unknown",
+        categoryName: job.categoryName,
+        price: job.price || 0,
+        averagePrice: job.averagePrice || 0,
+        consultation: job.consultation || false,
+        maxPrice: job.maxPrice || 0,
+        proID: job.proID || "",
+        consultationDescription: job.consultationDescription || {},
+        availableOptions: job.availableOptions || [],
+        duration: job.duration || "",
+        longDescription: job.longDescription || ""
+      }));
+      localStorage.setItem("hp_questions", JSON.stringify(questions));
+      window.location.href = "details.html";
+    }
+
+    // ===== Search filter
+    document.getElementById('searchInput').addEventListener('input', async (e) => {
+      const q = e.target.value.toLowerCase();
+      try {
+        const snap = await getDocs(collection(db, 'services', category, 'Jobs'));
+        const jobs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const filtered = jobs.filter(job =>
+          (job.title || '').toLowerCase().includes(q) ||
+          (job.shortDescription || '').toLowerCase().includes(q)
+        );
+        renderJobs(filtered);
+      } catch (err) {
+        console.error('Search fetch failed:', err);
+      }
+    });
+
+    // ===== Initial load
+    fetchJobs();
+
+    // ===== Sidebar toggles (if present)
+    const hamburgerBtn = document.getElementById('hamburger-btn');
+    const sidebar = document.getElementById('sidebar-container');
+    const overlay = document.getElementById('overlay');
+    const openSidebar = () => {
+      sidebar.classList.add('show');
+      overlay.classList.add('show');
+      document.body.style.overflow = 'hidden';
+    };
+    const closeSidebar = () => {
+      sidebar.classList.remove('show');
+      overlay.classList.remove('show');
+      document.body.style.overflow = '';
+    };
+    hamburgerBtn?.addEventListener('click', openSidebar);
+    overlay.addEventListener('click', closeSidebar);
+
+    // ===== Login modal close
+    document.querySelector("#loginModal .close").addEventListener("click", () => {
+      document.getElementById("loginModal").style.display = "none";
+    });
+    window.addEventListener("click", (e) => {
+      if (e.target.id === "loginModal") {
+        document.getElementById("loginModal").style.display = "none";
+      }
+    });
+  </script>
+
+  <script type="module" src="./widgets/accountHeader.js"></script>
+</body>
+</html>

@@ -1,0 +1,826 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up | Handy People LLC</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/signup.css" />
+  <link rel="modulepreload" href="/widgets/uiSheet.js">
+  <link rel="modulepreload" href="/widgets/nameSheet.js">
+  <link rel="modulepreload" href="/widgets/emailSheet.js">
+  <link rel="modulepreload" href="/widgets/tosSheet.js">
+  <link rel="modulepreload" href="/widgets/signupSteps/legalLoader.js">
+  <link rel="modulepreload" href="/widgets/paymentMethodSheet.js">
+  <link rel="modulepreload" href="/widgets/runPostVerifySignupFlow.js">
+
+  <!-- Firebase compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-functions-compat.js"></script>
+
+  <!-- Your Firebase init (must match your project + enables App Check) -->
+  <script src="/widgets/firebase/firebaseinit-compat.js"></script>
+
+  <script src="https://js.stripe.com/v3/"></script>
+<script>
+  // use your real key like you did in payment.html
+  window.HP_STRIPE_PUBLISHABLE_KEY = "pk_live_51QH08SGpYVCfrMa44MfbEdeO862EwFTvpLrOycKY6KHSvzCyE10r0E19tLP8EG2AEKKHA1xPNEvqbRXBMhintO2F00NDd6oYq5";
+</script>
+
+
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-LK3WNDDVZG');
+  </script>
+
+ <style>
+  /* Page centering */
+  html, body { height: 100%; }
+
+  /* ✅ Center the whole signup shell vertically + horizontally */
+  .hp-auth{
+    min-height: 100vh;
+    display: flex;
+    align-items: center;        /* vertical center */
+    justify-content: center;    /* horizontal center */
+    padding: 56px 24px;         /* breathing room + space for fixed back button */
+  }
+
+  /* Keep shell responsive */
+  .hp-shell{
+    position: relative;         /* wrapper for both columns */
+    width: min(1180px, 100%);
+  }
+
+  .visually-muted { opacity: .45; }
+  .hidden-soft { display: none; }
+
+  .link-btn {
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
+    color: #0ea5e9;
+  }
+  .link-btn:focus { outline: 2px solid #0ea5e9; outline-offset: 2px; }
+
+  #toast {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #111827;
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 8px;
+    opacity: 0;
+    transition: opacity .2s;
+    pointer-events: none;
+    z-index: 10000;
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+    text-align: center;
+  }
+  #toast.show { opacity: 1; }
+
+  #smsPolicyModal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10001;
+  }
+  #smsPolicyModal.open { display: flex; }
+
+  /* =====================================================
+     ✅ Floating Back Chevron — fixed in viewport (Lyft-style)
+     ===================================================== */
+  /* ✅ Chevron only (no box), but still an easy tap target */
+.floatingBack{
+  position: fixed;
+  top: 22px;
+  left: max(18px, calc(50% - 600px));
+  z-index: 9999;
+
+  width: 44px;     /* keeps tap target */
+  height: 44px;
+  display: grid;
+  place-items: center;
+
+  text-decoration: none;
+  color: #0b1220;
+
+  background: transparent;   /* ✅ remove box */
+  border: none;              /* ✅ remove border */
+  box-shadow: none;          /* ✅ remove shadow */
+  -webkit-backdrop-filter: none;     /* ✅ remove blur */
+  backdrop-filter: none;
+
+  transition: transform .12s ease, opacity .12s ease;
+}
+
+.floatingBack:hover{ opacity: .85; }
+.floatingBack:active{ transform: scale(.96); }
+
+.floatingBack:focus{
+  outline: 2px solid rgba(14,165,233,.55);
+  outline-offset: 4px;
+  border-radius: 10px; /* only for the focus ring */
+}
+
+.floatingBack .chev{
+  font-size: 30px;     /* slightly bigger since no box */
+  font-weight: 900;
+  line-height: 1;
+  transform: translateX(-1px);
+}
+
+/* Mobile */
+@media (max-width: 640px){
+  .floatingBack{
+    top: 14px;
+    left: 14px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+</style>
+
+
+</head>
+
+<body>
+  <main class="hp-auth">
+    <section class="hp-shell">
+
+      <!-- ✅ Floating back chevron (over BOTH columns) -->
+      <a href="/start.html" class="floatingBack" aria-label="Go back">
+        <span class="chev" aria-hidden="true">‹</span>
+      </a>
+
+      <!-- Brand panel (desktop) -->
+      <aside class="hp-brand" aria-hidden="true">
+        <div>
+          <div class="hp-logo">
+            <div class="hp-mark">HP</div>
+            <div style="font-weight:800; letter-spacing:-.02em;">
+              Handy People
+            </div>
+          </div>
+
+          <h1>Get a pro in minutes — or schedule it.</h1>
+          <p>
+            Create your account with a quick SMS verification. You’ll be able to request help, track jobs, and message support.
+          </p>
+
+          <div class="hp-bullets">
+            <div class="hp-pill">
+              <div class="hp-ico">⚡</div>
+              <div>
+                <b>Fast setup</b>
+                <span>Phone verification in under a minute.</span>
+              </div>
+            </div>
+            <div class="hp-pill">
+              <div class="hp-ico">🧾</div>
+              <div>
+                <b>Clear checkout</b>
+                <span>Simple flow. No confusing steps.</span>
+              </div>
+            </div>
+            <div class="hp-pill">
+              <div class="hp-ico">🔒</div>
+              <div>
+                <b>Secure</b>
+                <span>Your account is protected with Firebase Auth.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p style="margin-top:18px;">
+          By continuing, you agree to receive account-related SMS messages (you can opt out anytime).
+        </p>
+      </aside>
+
+      <!-- ====== Sign Up ====== -->
+      <div class="form-container" id="signupForm">
+        <div class="hp-card-head">
+          <h2>Create your account</h2>
+          <p class="hp-sub">Enter your phone number to get a 6-digit verification code.</p>
+        </div>
+
+        <input type="tel" id="phone" placeholder="Phone number (10 digits)" required inputmode="tel" autocomplete="tel" />
+
+        <label class="hp-consent">
+          <input type="checkbox" id="consentCheckbox" />
+          <span>I agree to the <a href="#" id="smsPolicyLink">SMS Opt-In Policy</a>.</span>
+        </label>
+
+        <button id="sendCodeBtn" disabled>Send verification code</button>
+
+        <p class="switch-auth">
+          Already have an account?
+          <a href="login.html" id="goLogin">Sign in</a>
+        </p>
+      </div>
+
+      <!-- ====== Code Entry ====== -->
+      <div class="form-container" id="codeSection" style="display:none;">
+        <div class="hp-card-head">
+          <h2>Enter your code</h2>
+          <p class="hp-sub">We texted you a 6-digit code. Enter it below to continue.</p>
+        </div>
+
+        <div id="codeInputs">
+          <input class="digit" maxlength="1" inputmode="numeric" autocomplete="one-time-code" />
+          <input class="digit" maxlength="1" inputmode="numeric" autocomplete="one-time-code" />
+          <input class="digit" maxlength="1" inputmode="numeric" autocomplete="one-time-code" />
+          <input class="digit" maxlength="1" inputmode="numeric" autocomplete="one-time-code" />
+          <input class="digit" maxlength="1" inputmode="numeric" autocomplete="one-time-code" />
+          <input class="digit" maxlength="1" inputmode="numeric" autocomplete="one-time-code" />
+        </div>
+
+        <button id="verifyCodeBtn" disabled>Verify</button>
+
+        <p class="help-row">
+          Didn’t get it?
+          <button id="resendBtn" class="link-btn" type="button">Resend code</button>
+          <span aria-hidden="true"> • </span>
+          <button id="changeNumber" class="link-btn" type="button">Change phone number</button>
+        </p>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Simple SMS policy modal -->
+  <div id="smsPolicyModal" role="dialog" aria-modal="true" aria-labelledby="smsTitle">
+    <div style="background:#fff;border-radius:12px;max-width:520px;width:90%;padding:20px;">
+      <h3 id="smsTitle">SMS Opt-In Policy</h3>
+      <p style="margin:8px 0 16px;">
+        By opting in you agree to receive SMS updates related to your account and bookings.
+        Message & data rates may apply. Reply STOP to opt out at any time.
+      </p>
+      <button id="closePolicy" class="link-btn" type="button">Close</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- Load your widget flow (module) -->
+  <script type="module">
+    import { warmSignupSteps } from "/widgets/signupWarmup.js";
+    import { runPostVerifySignupFlow } from "/widgets/runPostVerifySignupFlow.js";
+
+    warmSignupSteps(); // 🔥 modules download + parse in background
+    window.runPostVerifySignupFlow = runPostVerifySignupFlow;
+  </script>
+
+  <!-- KEEP YOUR EXISTING JS EXACTLY AS-IS BELOW -->
+  <script>
+  (() => {
+    // Compat instances from your init
+    const auth = window.auth || firebase.auth();
+    const db   = window.db   || firebase.firestore();
+
+    // If your callable is in a region, set it here (commonly us-central1)
+    const functions =
+  (window.functions) ||
+  (firebase?.app && firebase.app().functions ? firebase.app().functions("us-central1") : null);
+
+    const CHECK_URL = "https://authcheckphoneexists-z4qyl76lqq-uc.a.run.app";
+    const PRO_API = "https://us-central1-hp24app1.cloudfunctions.net/api";
+
+    // Elements
+    const sendCodeBtn     = document.getElementById("sendCodeBtn");
+    const verifyCodeBtn   = document.getElementById("verifyCodeBtn");
+    const resendBtn       = document.getElementById("resendBtn");
+    const consentCheckbox = document.getElementById("consentCheckbox");
+    const phoneInput      = document.getElementById("phone");
+    const signupFormEl    = document.getElementById("signupForm");
+    const codeSection     = document.getElementById("codeSection");
+    const toastEl         = document.getElementById("toast");
+    const loginLink       = document.getElementById("goLogin");
+    const smsPolicyLink   = document.getElementById("smsPolicyLink");
+    const smsPolicyModal  = document.getElementById("smsPolicyModal");
+    const closePolicy     = document.getElementById("closePolicy");
+
+    // Runtime state
+    let recaptchaVerifier  = null;
+    let confirmationResult = null;
+    let countdownTimer     = null;
+    let awaitingNewCode    = false;
+    let __hpSendingCode = false;
+
+
+    // ---------- Helpers ----------
+    function showToast(msg){
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      setTimeout(()=>toastEl.classList.remove("show"), 2600);
+    }
+
+    function normalizePhone(raw){
+      const d = String(raw||"").replace(/\D/g,"");
+      if (d.length===10) return "+1"+d;
+      if (d.length===11 && d.startsWith("1")) return "+"+d;
+      return raw && raw.startsWith("+") ? raw : null;
+    }
+
+    function logAuthErr(where, err){
+      const code = err?.code || "";
+      const msg  = err?.message || "";
+      const srv  = (() => {
+        try {
+          const raw = err?.customData?._serverResponse || err?.customData?.serverResponse;
+          return raw ? JSON.parse(raw)?.error?.message : "";
+        } catch { return ""; }
+      })();
+      console.warn(`[${where}]`, {code, msg, server: srv}, err);
+    }
+
+    window.addEventListener("unhandledrejection", (e) => {
+      logAuthErr("unhandledrejection", e?.reason || e);
+    });
+
+    async function phoneExistsInAuth(e164){
+      try{
+        let appCheckToken = null;
+        try { if (firebase.appCheck) appCheckToken = (await firebase.appCheck().getToken(true)).token; } catch {}
+
+        const r = await fetch(CHECK_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(appCheckToken ? { "X-Firebase-AppCheck": appCheckToken } : {}),
+          },
+          body: JSON.stringify({ phone: e164 })
+        });
+
+        if(!r.ok){ console.warn("phone check non-200", r.status); return false; }
+        const j = await r.json();
+        return !!(j && (j.exists || (j.ok && j.exists)));
+      } catch (e){
+        logAuthErr("phoneExistsInAuth.fetch", e);
+        return false;
+      }
+    }
+
+    function getSixDigitCode(){
+      return Array.from(document.querySelectorAll("#codeInputs .digit"))
+        .map(i => i.value.replace(/\D/g,"").slice(0,1))
+        .join("");
+    }
+
+    function clearCodeBoxesAndFocus() {
+      const boxes = Array.from(document.querySelectorAll("#codeInputs .digit"));
+      boxes.forEach(i => i.value = "");
+      boxes[0]?.focus();
+      updateVerifyEnabled();
+    }
+
+    function updateVerifyEnabled() {
+      const six = getSixDigitCode().length === 6;
+      verifyCodeBtn.disabled = awaitingNewCode || !six;
+    }
+
+    function nukeRecaptchaGlobals() {
+      try {
+        document.querySelectorAll('script[src*="recaptcha"]').forEach(s => s.remove());
+        document.querySelectorAll('iframe[src*="recaptcha"], div.g-recaptcha, div.g-recaptcha-badge')
+          .forEach(n => n.remove());
+        if (window.grecaptcha) {
+          try { delete window.grecaptcha.enterprise; } catch {}
+          try { delete window.grecaptcha; } catch {}
+          window.grecaptcha = undefined;
+        }
+      } catch {}
+    }
+
+    async function freshRecaptcha() {
+      if (window.recaptchaVerifier && typeof recaptchaVerifier?.clear === "function") {
+        try { recaptchaVerifier.clear(); } catch {}
+      }
+      recaptchaVerifier = null;
+
+      const old = document.getElementById("recaptcha-container");
+      if (old) old.remove();
+
+      const newId = "recaptcha-" + Math.random().toString(36).slice(2);
+      const el = document.createElement("div");
+      el.id = newId;
+      el.style.position = "absolute";
+      el.style.left = "-9999px";
+      el.setAttribute("aria-hidden", "true");
+      document.body.appendChild(el);
+
+      recaptchaVerifier = new firebase.auth.RecaptchaVerifier(newId, { size: "invisible" });
+      try { await recaptchaVerifier.render(); } catch {}
+      return recaptchaVerifier;
+    }
+
+    function startResendCountdown(seconds=25){
+      clearInterval(countdownTimer);
+      resendBtn.disabled = true;
+      let left = seconds;
+      resendBtn.textContent = `Resend code (${left}s)`;
+      countdownTimer = setInterval(() => {
+        left--;
+        if (left <= 0){
+          clearInterval(countdownTimer);
+          resendBtn.disabled = false;
+          resendBtn.textContent = "Resend code";
+        } else {
+          resendBtn.textContent = `Resend code (${left}s)`;
+        }
+      }, 1000);
+    }
+
+    // Prefill & preserve ?from= for login link
+    (function prefill(){
+      const u = new URL(location.href);
+      const p = u.searchParams.get("phone");
+      const from = u.searchParams.get("from");
+      if (p) phoneInput.value = p;
+      if (loginLink && from && from.startsWith("/") && !from.includes("://")) {
+        loginLink.href = loginLink.href + (loginLink.href.includes("?") ? "&" : "?") + "from=" + encodeURIComponent(from);
+      }
+    })();
+
+    // Persistence
+    document.addEventListener("DOMContentLoaded", async () => {
+      try { await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); }
+      catch (e) { logAuthErr("auth.setPersistence", e); }
+    }, { once: true });
+
+    // Code inputs UX
+    const codeBoxes = Array.from(document.querySelectorAll("#codeInputs .digit"));
+    codeBoxes.forEach((input, idx, arr) => {
+      input.addEventListener("input", () => {
+        input.value = input.value.replace(/\D/g,"").slice(0,1);
+        if (input.value && idx < arr.length - 1) arr[idx+1].focus();
+        awaitingNewCode = false;
+        updateVerifyEnabled();
+      });
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && !input.value && idx > 0) arr[idx-1].focus();
+        if (e.key === "Enter") { e.preventDefault(); verifyCodeBtn.click(); }
+      });
+    });
+
+    codeSection.addEventListener("paste", (e)=>{
+      const t=(e.clipboardData||window.clipboardData).getData("text").replace(/\D/g,"").slice(0,6);
+      if(!t) return;
+      e.preventDefault();
+      codeBoxes.forEach((b,i)=>b.value=t[i]||"");
+      awaitingNewCode = false;
+      updateVerifyEnabled();
+    });
+
+    updateVerifyEnabled();
+
+    // Reset flow if phone changes
+    phoneInput.addEventListener("input", () => {
+      confirmationResult = null;
+      phoneInput.removeAttribute("data-e164");
+      codeSection.style.display="none";
+      signupFormEl.style.display="block";
+      sendCodeBtn.textContent="Send Verification Code";
+      sendCodeBtn.classList.remove("visually-muted");
+      sendCodeBtn.disabled = !consentCheckbox.checked;
+      phoneInput.readOnly = false;
+      codeBoxes.forEach(i=>i.value="");
+      awaitingNewCode = false;
+      updateVerifyEnabled();
+    });
+
+    // Change number
+    document.getElementById("changeNumber")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      signupFormEl.style.display="block";
+      codeSection.style.display="none";
+      sendCodeBtn.textContent="Send Verification Code";
+      sendCodeBtn.classList.remove("visually-muted");
+      sendCodeBtn.disabled = !consentCheckbox.checked;
+      phoneInput.readOnly = false;
+      codeBoxes.forEach(i=>i.value="");
+      awaitingNewCode = false;
+      updateVerifyEnabled();
+      phoneInput.focus();
+    });
+
+    // Enable/disable Send by consent only
+    function updateSendEnabledByConsent(){
+      sendCodeBtn.disabled = !consentCheckbox.checked;
+    }
+    consentCheckbox.addEventListener("change", updateSendEnabledByConsent);
+    updateSendEnabledByConsent();
+
+    // ====== SEND CODE ======
+sendCodeBtn.addEventListener("click", async () => {
+  // ✅ hard guard: cannot run twice
+  if (__hpSendingCode) return;
+  __hpSendingCode = true;
+
+  // ✅ disable IMMEDIATELY (before any async work)
+  sendCodeBtn.disabled = true;
+  sendCodeBtn.textContent = "Sending…";
+  sendCodeBtn.setAttribute("aria-busy", "true");
+
+  const prevText = "Send Verification Code";
+
+  try {
+    const e164 = normalizePhone(phoneInput.value);
+    if (!e164) { alert("Please enter a valid US phone number."); return; }
+    if (!consentCheckbox.checked) { alert("Please agree to the SMS Opt-In Policy first."); return; }
+
+    // If this number already has an account, route to login.
+    if (await phoneExistsInAuth(e164) === true) {
+      alert("This phone already has an account. Please sign in.");
+      location.href = `login.html?phone=${encodeURIComponent(e164)}`;
+      return;
+    }
+
+    // 0) Persist locally and clean session
+    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+    try { await auth.signOut(); } catch {}
+
+    // 1) Mint a one-time signup ticket so the blocking trigger allows creation
+    const TICKET_CREATE_URL = `${PRO_API}/tickets/create`;
+
+    let appCheckToken = null;
+    try { if (firebase.appCheck) appCheckToken = (await firebase.appCheck().getToken(true)).token; } catch {}
+
+    const ticketRes = await fetch(TICKET_CREATE_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(appCheckToken ? { "X-Firebase-AppCheck": appCheckToken } : {}),
+      },
+      body: JSON.stringify({ phone: e164 }),
+    });
+
+    if (!ticketRes.ok) {
+      const t = await ticketRes.text().catch(() => "");
+      throw new Error(`ticket_create_failed (${ticketRes.status}) ${t}`);
+    }
+
+    const ticketJson = await ticketRes.json().catch(() => ({}));
+    if (!ticketJson.ok) throw new Error(ticketJson.error || "ticket_create_failed");
+
+    // 2) Fresh invisible reCAPTCHA + send code
+    nukeRecaptchaGlobals();
+    await freshRecaptcha();
+    confirmationResult = await auth.signInWithPhoneNumber(e164, recaptchaVerifier);
+
+    // 3) UI state after sending
+    phoneInput.readOnly = true;
+    phoneInput.dataset.e164 = e164;
+
+    showToast("Verification code sent!");
+    sendCodeBtn.textContent = "Code Sent";
+    sendCodeBtn.classList.add("visually-muted");
+    startResendCountdown(25);
+
+    signupFormEl.style.display = "none";
+    codeSection.style.display  = "block";
+    document.querySelector("#codeInputs .digit")?.focus();
+
+    // ✅ keep disabled after success (prevents re-send from this button)
+    return;
+
+  } catch (err) {
+    logAuthErr("send.handler", err);
+    alert("Error sending code: " + String(err?.message || err || ""));
+    // ✅ re-enable only on failure
+    sendCodeBtn.disabled = !consentCheckbox.checked;
+    sendCodeBtn.textContent = prevText;
+    sendCodeBtn.classList.remove("visually-muted");
+  } finally {
+    sendCodeBtn.removeAttribute("aria-busy");
+    __hpSendingCode = false;
+  }
+});
+
+
+    // ====== VERIFY CODE ======
+    verifyCodeBtn.addEventListener("click", async () => {
+  if (awaitingNewCode) return;
+
+  // ✅ lock so it can’t run twice
+  if (window.__hpVerifying) return;
+  window.__hpVerifying = true;
+
+  const code = getSixDigitCode();
+  const e164 = phoneInput.dataset.e164 || normalizePhone(phoneInput.value);
+
+  if (!e164) { alert("Please enter a valid phone number."); window.__hpVerifying = false; return; }
+  if (!code || code.length !== 6) { alert("Please enter the 6-digit code."); window.__hpVerifying = false; return; }
+  if (!confirmationResult) { alert("Please request a verification code first."); window.__hpVerifying = false; return; }
+
+  verifyCodeBtn.disabled = true;
+  verifyCodeBtn.textContent = "Verifying…";
+
+  try {
+    const userCred = await confirmationResult.confirm(code);
+const uid = userCred.user.uid;
+
+// ✅ Make sure Auth is fully ready BEFORE any Firestore reads happen
+await new Promise((resolve, reject) => {
+  const t = setTimeout(() => {
+    try { unsub?.(); } catch {}
+    reject(new Error("auth_ready_timeout"));
+  }, 8000);
+
+  const unsub = auth.onAuthStateChanged(async (u) => {
+    try {
+      if (!u) return;
+      if (u.uid !== uid) return;
+
+      await u.getIdToken(true); // force token mint/refresh
+      clearTimeout(t);
+      unsub();
+      resolve();
+    } catch (e) {
+      clearTimeout(t);
+      try { unsub(); } catch {}
+      reject(e);
+    }
+  });
+
+  // fallback if already set
+  const cu = auth.currentUser;
+  if (cu && cu.uid === uid) {
+    cu.getIdToken(true)
+      .then(() => { clearTimeout(t); try { unsub(); } catch {} resolve(); })
+      .catch((e) => { clearTimeout(t); reject(e); });
+  }
+});
+
+
+    if (!functions) throw new Error("Firebase Functions not initialized.");
+    const initClientDoc = functions.httpsCallable("initClientDoc");
+
+    await initClientDoc({
+      phoneNumber: e164,
+      smsConsent: !!consentCheckbox.checked
+    });
+
+    if (!window.runPostVerifySignupFlow) {
+      throw new Error("runPostVerifySignupFlow not loaded. Check /widgets/runPostVerifySignupFlow.js path.");
+    }
+
+    const flowRes = await window.runPostVerifySignupFlow({ uid });
+
+    console.log("postVerify flow result:", flowRes);
+
+    // ✅ Only redirect when flow finishes successfully
+    if (flowRes?.ok === true) {
+      location.replace("/dashboard.html");
+      return;
+    }
+
+    // ❌ If flow didn’t finish, DO NOT redirect
+    verifyCodeBtn.disabled = false;
+    verifyCodeBtn.textContent = "Verify";
+
+    if (flowRes?.reason === "back_to_signup") return;
+
+    alert("Finish setup to continue.");
+    return;
+
+  } catch (err) {
+    logAuthErr("verify.confirm", err);
+    const codeStr = err?.code || "";
+
+    if (codeStr === "auth/invalid-verification-code") {
+      alert("That code is incorrect. Please try again or tap “Resend code”.");
+    } else if (codeStr === "auth/code-expired") {
+      alert("That code expired. Tap “Resend code” for a fresh one.");
+    } else if (codeStr.includes("error-code:-47") || codeStr === "auth/invalid-app-credential") {
+      if (!window.__didHardRecover) {
+        window.__didHardRecover = true;
+        try {
+          try { await auth.signOut(); } catch {}
+          confirmationResult = null;
+
+          await freshRecaptcha();
+          const freshE164 = phoneInput.dataset.e164 || e164;
+          confirmationResult = await auth.signInWithPhoneNumber(freshE164, recaptchaVerifier);
+
+          awaitingNewCode = true;
+          clearCodeBoxesAndFocus();
+          startResendCountdown(25);
+
+          verifyCodeBtn.disabled = true;
+          verifyCodeBtn.textContent = "Verify";
+
+          alert("Session refreshed. Enter the NEW code we just sent.");
+          return;
+        } catch (e3) {
+          logAuthErr("verify.hardRecover", e3);
+          alert("Could not refresh verification. Tap “Resend code” and try again.");
+        }
+      } else {
+        alert("Session issue detected. Please tap “Resend code” to try again.");
+      }
+    } else {
+      const msg = err?.message || codeStr || "Unknown error";
+      alert("Verification failed: " + msg);
+    }
+
+    verifyCodeBtn.disabled = false;
+    verifyCodeBtn.textContent = "Verify";
+  } finally {
+    window.__hpVerifying = false;
+  }
+});
+
+
+    // ====== RESEND CODE ======
+    resendBtn?.addEventListener("click", async () => {
+      const e164 = phoneInput.dataset.e164 || normalizePhone(phoneInput.value);
+      if (!e164) return alert("Enter your phone number again.");
+
+      resendBtn.disabled = true;
+      resendBtn.setAttribute("aria-busy", "true");
+
+      try {
+        try { await auth.signOut(); } catch {}
+        await freshRecaptcha();
+        confirmationResult = await auth.signInWithPhoneNumber(e164, recaptchaVerifier);
+
+        awaitingNewCode = true;
+        clearCodeBoxesAndFocus();
+        startResendCountdown(25);
+        showToast("New code sent.");
+      } catch (err) {
+        logAuthErr("resend.signInWithPhoneNumber", err);
+        alert("Could not resend code: " + (err?.message || err));
+      } finally {
+        resendBtn.removeAttribute("aria-busy");
+      }
+    });
+
+    // SMS policy modal
+    smsPolicyLink?.addEventListener("click", (e) => {
+      e.preventDefault();
+      smsPolicyModal.classList.add("open");
+    });
+    closePolicy?.addEventListener("click", () => {
+      smsPolicyModal.classList.remove("open");
+    });
+    smsPolicyModal?.addEventListener("click", (e) => {
+      if (e.target === smsPolicyModal) closePolicy?.click();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && smsPolicyModal.classList.contains("open")) closePolicy?.click();
+    });
+
+  })();
+
+  // HARD FAILSAFE: always sync send button with checkbox
+  (function bindConsentGate(){
+    const btn = document.getElementById("sendCodeBtn");
+    const cb  = document.getElementById("consentCheckbox");
+    if (!btn || !cb) return;
+
+    const sync = () => { btn.disabled = !cb.checked; };
+    cb.addEventListener("change", sync);
+    cb.addEventListener("input", sync);
+    cb.addEventListener("click", sync);
+    sync();
+  })();
+  </script>
+
+
+<script>
+  (function iosVhFix(){
+    const setVH = () => {
+      const vh = (window.visualViewport ? window.visualViewport.height : window.innerHeight) * 0.01;
+      document.documentElement.style.setProperty('--vh', `${vh}px`);
+    };
+
+    setVH();
+    window.addEventListener('resize', setVH);
+    window.visualViewport && window.visualViewport.addEventListener('resize', setVH);
+    window.visualViewport && window.visualViewport.addEventListener('scroll', setVH);
+  })();
+</script>
+
+</body>
+</html>

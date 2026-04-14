@@ -1,0 +1,227 @@
+body { font-family: 'Inter', sans-serif; margin: 0; background: #f0fdf4; }
+
+    .main-content {
+  margin-left: 220px;
+  padding: calc(40px + 20px) 20px 40px;
+}
+    body { font-family: 'Inter', sans-serif; margin: 0; background: #f0fdf4; }
+
+    .job-item {
+  background: linear-gradient(to bottom right, #ffffff, #f0fdf4);
+  margin: 16px auto;
+  padding: 20px;
+  border-radius: 20px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+  width: calc(100% - 100px);         /* ✅ Fully responsive width with padding */
+  max-width: 1200px;                /* ✅ Prevents being too wide on desktops */
+  box-sizing: border-box;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+
+    .job-item:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+    }
+    .job-item h3 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    .job-item p {
+      margin: 0 0 8px;
+      color: #475569;
+      font-size: 15px;
+    }
+    .job-item strong {
+      color: #10b981;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    
+.job-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.price-tag {
+  color: #10b981;
+  font-size: 16px;
+  font-weight: 700;
+  margin-left: 20px;
+  white-space: nowrap;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background-color: rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000;
+}
+
+.modal-box {
+  background: white;
+  padding: 30px;
+  border-radius: 12px;
+  max-width: 400px;
+  width: 90%;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+
+.modal-box h2 {
+  margin-top: 0;
+  color: #0f172a;
+}
+
+.modal-box p {
+  margin-bottom: 12px;
+  color: #475569;
+}
+
+#addToCartBtn {
+  background-color: #10b981;
+  color: white;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-right: 10px;
+}
+
+.close-btn {
+  background: transparent;
+  border: 1px solid #ccc;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.modal-price {
+  color: #10b981; /* A teal/green pop color */
+  font-weight: 600;
+  font-size: 16px;
+  margin: 8px 0;
+}
+
+.modal-buttons {
+  display: flex;
+  justify-content: space-around;
+  gap: 20px;
+  padding: 20px;
+}
+
+.modal-buttons button {
+  flex: 1;
+  padding: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+#addToCartBtn {
+  background-color: #10b981;
+  color: white;
+}
+
+#addToCartBtn:hover {
+  background-color: #0e9b74;
+}
+
+#closeModalBtn {
+  background-color: #f87171;
+  color: white;
+}
+
+#closeModalBtn:hover {
+  background-color: #ef4444;
+}
+
+#jobList {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+#jobList.loaded {
+  opacity: 1;
+}
+
+@media (max-width: 1024px) {
+  .main-content {
+    margin-left: 0 !important;
+    padding: 80px 16px 40px !important;
+    box-sizing: border-box;
+  }
+
+  .job-item {
+    width: 88%;
+    padding: 16px;
+    border-radius: 16px;
+    margin: 16px auto; /* ✅ This centers the box again horizontally */
+  }
+
+  .job-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .price-tag {
+    margin-left: 0;
+  }
+
+  .modal-box {
+    width: 95%;
+    padding: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .main-content {
+    padding-top: 20px !important; /* 🔼 Less vertical space */
+  }
+
+  .job-item {
+    margin-top: 8px; /* 🔼 Slightly tighter spacing */
+    padding: 14px;
+  }
+
+  .job-content {
+    gap: 6px;
+  }
+
+  .job-item h3 {
+    font-size: 18px; /* Optional: slightly smaller titles on very small screens */
+  }
+
+  .job-item p,
+  .price-tag {
+    font-size: 14px;
+  }
+ .modal-box {
+    width: calc(100% - 40px); /* Side breathing room */
+    margin: 0 auto;
+    padding: 24px 20px; /* ✅ Inner content padding */
+    box-sizing: border-box;
+  }
+
+  .modal-box h2,
+  .modal-box p,
+  .modal-price,
+  .modal-buttons {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .modal-buttons {
+    gap: 12px;
+    padding-top: 20px;
+  }
+}

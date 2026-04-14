@@ -1,0 +1,187 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign In | Handy People</title>
+
+  <!-- Your styles -->
+  <link rel="stylesheet" href="/styles/login.css" />
+  <link rel="icon" href="/favicon.ico">
+
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+</head>
+
+<body>
+  <main class="signin-container" role="main" aria-labelledby="title">
+    <h2 id="title">Welcome Back</h2>
+    <p class="subtitle">Sign in with your phone number to continue.</p>
+
+    <!-- PHONE STEP -->
+    <form id="loginForm" autocomplete="tel">
+      <input
+        id="phone"
+        type="tel"
+        placeholder="(555) 555-1234"
+        inputmode="tel"
+        autocomplete="tel-national"
+        autocapitalize="off"
+        autofocus
+      />
+
+      <button id="sendCodeBtn" type="button" class="signin-button">
+        <span class="spinner" aria-hidden="true"></span>
+        Send Verification Code
+      </button>
+
+      <!-- Hidden by default; JS will show it if NOT already anonymous -->
+      <button id="guestBtn" type="button" class="signin-button outline" style="display:none">
+        Continue as Guest
+      </button>
+
+      <p class="switch-auth">
+        Don’t have an account?
+        <a href="signup.html" id="goSignUp">Sign Up</a>
+      </p>
+    </form>
+
+    <!-- CODE STEP -->
+    <section id="codeSection" aria-live="polite" style="display:none">
+      <p class="subtitle" style="margin-top:6px;">Enter the 6-digit code we texted you</p>
+
+      <div id="codeInputs" role="group" aria-label="Verification code">
+        <input class="digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 1" />
+        <input class="digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 2" />
+        <input class="digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 3" />
+        <input class="digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 4" />
+        <input class="digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 5" />
+        <input class="digit" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 6" />
+      </div>
+
+      <button id="verifyCodeBtn" type="button" class="signin-button">
+        <span class="spinner" aria-hidden="true"></span>
+        Verify &amp; Sign In
+      </button>
+
+      <p class="switch-auth">
+        <a href="#" onclick="event.preventDefault(); window.location.reload();">Use a different number</a>
+      </p>
+    </section>
+  </main>
+
+  <!-- Invisible reCAPTCHA container required by RecaptchaVerifier -->
+  <div id="recaptcha-container" aria-hidden="true"></div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Firebase compat SDKs (keep versions consistent across your project) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-app-check-compat.js"></script>
+
+  <!-- Your Firebase init (must match your project + enables App Check) -->
+  <script src="/widgets/firebase/firebaseinit-compat.js"></script>
+
+  <!-- Hide "Continue as Guest" if already signed in anonymously -->
+  <script>
+    (function () {
+      if (!window.firebase || !firebase.apps.length) return;
+
+      const auth = firebase.auth();
+      const guestBtn = () => document.getElementById('guestBtn');
+
+      function hideGuestBtn() {
+        const el = guestBtn();
+        if (!el) return;
+        el.style.display = 'none';
+        el.setAttribute('aria-hidden', 'true');
+        el.setAttribute('tabindex', '-1');
+      }
+
+      function showGuestBtn() {
+        const el = guestBtn();
+        if (!el) return;
+        el.style.display = '';
+        el.removeAttribute('aria-hidden');
+        el.removeAttribute('tabindex');
+      }
+
+      // Immediate pass (cuts down on flash)
+      const u = auth.currentUser;
+      if (u && u.isAnonymous) {
+        hideGuestBtn();
+      } else {
+        // If not signed in yet, button can be visible while we wait
+        showGuestBtn();
+      }
+
+      // Reactive pass
+      auth.onAuthStateChanged((user) => {
+        if (user && user.isAnonymous) {
+          hideGuestBtn();
+        } else {
+          showGuestBtn();
+        }
+      });
+
+      // Safety: if user is already anon, ignore clicks on the guest button
+      document.addEventListener('click', (e) => {
+        const el = e.target.closest('#guestBtn');
+        if (!el) return;
+        const u2 = auth.currentUser;
+        if (u2 && u2.isAnonymous) {
+          e.preventDefault();
+        }
+      });
+    })();
+  </script>
+
+  <!-- Page logic (send/verify, recaptcha, toasts, etc.) -->
+  <script src="/widgets/login-page.js"></script>
+
+  <!-- Keep `from` when navigating to Sign Up -->
+  <script>
+    (function(){
+      const qs = new URLSearchParams(location.search);
+      const from = qs.get('from');
+
+      // Security: only allow same-origin paths like "/booking.html"
+      const isSafePath = from && from.startsWith('/') && !from.startsWith('//') && !from.includes('://');
+
+      if (isSafePath) {
+        const a = document.getElementById('goSignUp');
+        if (a) a.href = a.href + (a.href.includes('?') ? '&' : '?') + 'from=' + encodeURIComponent(from);
+      }
+    })();
+  </script>
+
+  <!-- Auto-resize if embedded in an iframe -->
+  <script>
+    (function () {
+      function postHeight() {
+        const h = Math.max(
+          document.documentElement.scrollHeight,
+          document.body.scrollHeight,
+          document.documentElement.offsetHeight,
+          document.body.offsetHeight
+        );
+        parent.postMessage({ type: 'login-iframe-height', height: h }, location.origin);
+      }
+      window.addEventListener('load', postHeight);
+      window.addEventListener('resize', postHeight);
+      new ResizeObserver(postHeight).observe(document.body);
+      setTimeout(postHeight, 150);
+    })();
+  </script>
+</body>
+</html>

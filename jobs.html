@@ -1,0 +1,1314 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>My Jobs</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://js.stripe.com/v3/"></script>
+  <script> window.STRIPE_PUBLISHABLE_KEY ="pk_live_51QH08SGpYVCfrMa44MfbEdeO862EwFTvpLrOycKY6KHSvzCyE10r0E19tLP8EG2AEKKHA1xPNEvqbRXBMhintO2F00NDd6oYq5"; </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_green.css">
+<link rel="stylesheet" href="styles/sidebar.css"/>
+<link rel="stylesheet" href="styles/accountHeader.css">
+<link rel="stylesheet" href="styles/spinner.css" />
+<link rel="stylesheet" href="styles/jobs.css" />
+
+
+</head>
+
+
+<body>
+<div id="loading" style="display:none;"></div>
+  <div id="sidebar-container"></div>
+  <button 
+  id="hamburger-btn" 
+  class="hamburger" 
+  aria-label="Open menu" 
+  title="Open menu"
+>
+  <i class="fas fa-bars" aria-hidden="true"></i>
+</button>
+<div id="overlay" class="overlay"></div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <!-- Tabs Fixed at Top -->
+    <div class="tabs-container">
+  <div class="tabs">
+    <div id="tab-current" class="tab active">In Progress</div>
+    <div id="tab-past" class="tab">Completed</div>
+  </div>
+</div>
+
+
+    <!-- Main Content Area -->
+    <div class="main-container content-below-tabs">
+
+      <div id="jobsContent">
+        <!-- Current Jobs -->
+        <div id="currentJobsList" class="grid-container"></div>
+        <div id="noCurrentJobs" class="empty-state" style="display: none;">
+          <i class="fa-solid fa-house-chimney empty-icon"></i>
+          <h2>No Jobs in Progress</h2>
+          <p>You haven't booked any services yet. Once you do, they'll show up here.</p>
+          <a href="joblist.html" class="empty-cta">Book Now</a>
+        </div>
+
+        <div id="noPastJobs" class="empty-state" style="display: none;">
+  <i class="fa-solid fa-check-circle empty-icon"></i>
+  <h2>No Completed Jobs</h2>
+  <p>When you finish a job, it'll appear here. You can transfer the pro's money and review the pro once a job is confirmed done.</p>
+  <a href="joblist.html" class="empty-cta">Find Services</a>
+</div>
+
+
+        <!-- Past Jobs -->
+        <div id="pastJobsList" class="grid-container hidden"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Inline module: make versions consistent and import setDoc -->
+<script type="module">
+  import { app } from './widgets/firebase/firebaseInit.js';
+
+  import { 
+    getAuth, onAuthStateChanged 
+  } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js';
+
+  import {
+    getFirestore, collection, query, where, onSnapshot, doc, 
+    updateDoc, getDoc, getDocs, limit, arrayUnion, serverTimestamp, 
+    deleteField, Timestamp, setDoc
+  } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+
+  import flatpickr from "https://cdn.skypack.dev/flatpickr";
+  import { loadAccountSidebar } from './widgets/accountSidebar.js';
+  import { showSpinner, hideSpinner } from './widgets/spinner.js';
+
+// replace: let stripe, elements, paymentElement;
+let stripeClient, elements, paymentElement;
+// 🔹 Track remainder + job for crypto
+let completionJobId    = null;
+let completionJobCode  = null;
+let completionAmount   = 0; // USD remainder
+
+async function renderAndHandlePaymentElement({ clientSecret, completionToken, jobId, idToken }) {
+  if (!window.STRIPE_PUBLISHABLE_KEY) {
+    alert('Missing Stripe publishable key.');
+    return;
+  }
+
+  // init Stripe
+  stripeClient = stripeClient || Stripe(window.STRIPE_PUBLISHABLE_KEY);
+
+  // unmount previous Element (if any)
+  if (paymentElement) {
+    paymentElement.unmount();
+    paymentElement = null;
+  }
+
+  // ⬇️ NEW: fetch the PaymentIntent to get amount/currency
+  try {
+    const { paymentIntent } = await stripeClient.retrievePaymentIntent(clientSecret);
+    if (paymentIntent) {
+      const fmt = new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: paymentIntent.currency.toUpperCase()
+      });
+      const amountStr = fmt.format((paymentIntent.amount || 0) / 100);
+      const piSummaryEl = document.getElementById('piSummary');
+      if (piSummaryEl) piSummaryEl.textContent = `Amount due: ${amountStr}`;
+    }
+  } catch (e) {
+    console.warn('Could not retrieve PaymentIntent:', e);
+  }
+
+  // Appearance + Element
+  const appearance = {
+    theme: 'flat',
+    variables: {
+      colorBackground: '#ffffff',
+      colorText: '#0f172a',
+      colorPrimary: '#10b981',
+      borderRadius: '10px',
+      spacingUnit: '6px',
+      fontFamily: 'Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
+    },
+    rules: {
+      '.Input': { backgroundColor: '#ffffff', border: '1px solid #e5e7eb' },
+      '.Tab':   { backgroundColor: '#ffffff', border: '1px solid #e5e7eb' },
+      '.Block': { backgroundColor: '#ffffff', boxShadow: 'none', border: '1px solid #e5e7eb' },
+      '.Label': { color: '#111827' },
+    },
+  };
+
+  elements = stripeClient.elements({ clientSecret, appearance });
+  paymentElement = elements.create('payment');
+  paymentElement.mount('#payment-element');
+
+  // open modal
+  document.getElementById('paymentModal').style.display = 'flex';
+
+  // handlers
+  const payBtn = document.getElementById('confirmPaymentBtn');
+  const paySpin = payBtn.querySelector('i');
+  const payText = payBtn.querySelector('.btn-text');
+  const cancelPaymentBtn = document.getElementById('cancelPaymentBtn');
+  const errEl = document.getElementById('paymentError');
+
+  errEl.style.display = 'none';
+  errEl.textContent = '';
+
+  const handleConfirm = async () => {
+    paySpin.style.display = 'inline-block';
+    payText.textContent = 'Confirming...';
+    payBtn.disabled = true;
+
+    try {
+      const { error } = await stripeClient.confirmPayment({
+        elements,
+        confirmParams: {},
+        redirect: 'if_required',
+      });
+
+      if (error) {
+        errEl.textContent = error.message || 'Payment failed. Please try another method.';
+        errEl.style.display = 'block';
+        return;
+      }
+
+      await finalizeCompletion({ jobId, completionToken, idToken });
+    } catch (e) {
+      console.error('confirmPayment error:', e);
+      errEl.textContent = e.message || 'Payment error.';
+      errEl.style.display = 'block';
+    } finally {
+      paySpin.style.display = 'none';
+      payText.textContent = 'Pay & Complete';
+      payBtn.disabled = false;
+    }
+  };
+
+  const handleCancel = () => {
+    try { if (paymentElement) paymentElement.unmount(); } catch {}
+    document.getElementById('paymentModal').style.display = 'none';
+  };
+
+  payBtn.onclick = handleConfirm;
+  cancelPaymentBtn.onclick = handleCancel;
+}
+
+
+async function finalizeCompletion({ jobId, completionToken, idToken }) {
+  const resp = await fetch('https://us-central1-hp24app1.cloudfunctions.net/finalizeJobCompletion', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ jobId, completionToken }),
+  });
+
+  const data = await resp.json();
+  if (!resp.ok || data?.error) {
+    throw new Error(data?.error || 'Finalize failed.');
+  }
+
+  showSuccessPopup('Job completed! We’re transferring the pro’s pay.');
+  // Close any modals that might still be open
+  document.getElementById('paymentModal').style.display = 'none';
+  document.getElementById('completeModal').style.display = 'none';
+
+  setTimeout(() => window.location.reload(), 900);
+}
+
+
+    let currentCompleteJobId = '';
+    let currentCompleteJobCode = '';
+
+    function showSuccessPopup(message) {
+  const popup = document.createElement('div');
+  popup.className = 'success-popup';
+  popup.innerText = message;
+  document.body.appendChild(popup);
+  setTimeout(() => {
+    popup.remove();
+  }, 3000);
+}
+
+
+
+
+function completeJob(jobId, jobCode) {
+  currentCompleteJobId = jobId;
+  currentCompleteJobCode = jobCode;
+  document.getElementById('completeModal').style.display = 'flex';
+}
+window.completeJob = completeJob; // âœ… Ensure this is inside the <script type="module">
+
+  const auth = getAuth();
+  const db = getFirestore();
+
+  onAuthStateChanged(auth, user => {
+      loadAccountSidebar(user?.uid ?? null, user?.email ?? null, app);
+    });
+
+  const loading = document.getElementById('loading');
+  const currentJobsList = document.getElementById('currentJobsList');
+  const pastJobsList = document.getElementById('pastJobsList');
+
+  function updateNoJobsVisibility() {
+  const currentTab = document.querySelector('.tab.active');
+  const isInProgressTab = currentTab.textContent.includes('In Progress');
+
+  const noJobsInProgress = document.getElementById('noCurrentJobs');
+  const noJobsCompleted = document.getElementById('noPastJobs');
+
+  const hasInProgress = currentJobsList.querySelectorAll('.job-card').length > 0;
+  const hasCompleted = pastJobsList.querySelectorAll('.job-card').length > 0;
+
+  if (isInProgressTab) {
+    noJobsInProgress.style.display = hasInProgress ? 'none' : 'block';
+    noJobsCompleted.style.display = 'none';
+  } else {
+    noJobsInProgress.style.display = 'none';
+    noJobsCompleted.style.display = hasCompleted ? 'none' : 'block';
+  }
+}
+
+
+
+
+function switchTab(tab) {
+  const tabCurrent = document.getElementById('tab-current');
+  const tabPast = document.getElementById('tab-past');
+
+  const currentJobsList = document.getElementById('currentJobsList');
+  const pastJobsList = document.getElementById('pastJobsList');
+
+  if (tab === 'current') {
+    tabCurrent.classList.add('active');
+    tabPast.classList.remove('active');
+
+    currentJobsList.classList.remove('hidden');
+    pastJobsList.classList.add('hidden');
+
+    applyJobLayoutClasses(currentJobsList);  // âœ… only visible
+  } else {
+    tabPast.classList.add('active');
+    tabCurrent.classList.remove('active');
+
+    pastJobsList.classList.remove('hidden');
+    currentJobsList.classList.add('hidden');
+
+    applyJobLayoutClasses(pastJobsList);  // âœ… only visible
+  }
+
+  updateNoJobsVisibility();
+}
+
+
+
+  function applyJobLayoutClasses(container) {
+    const cards = container.querySelectorAll('.job-card');
+    const count = cards.length;
+
+    container.classList.remove('single', 'double', 'multi');
+
+    if (count === 1) {
+      container.classList.add('single');
+    } else if (count === 2) {
+      container.classList.add('double');
+    } else if (count >= 3) {
+      container.classList.add('multi');
+    }
+
+    // Animate the cards after layout is applied
+    // Remove any old animations first
+    cards.forEach(card => card.classList.remove('show'));
+
+    // Add animation with delay
+    setTimeout(() => {
+      cards.forEach(card => card.classList.add('show'));
+    }, 50); // Slight delay lets DOM layout first
+  }
+
+  // Example trigger on page load or after switching tabs
+  document.addEventListener('DOMContentLoaded', () => {
+    const currentJobsList = document.getElementById('currentJobsList');
+    applyJobLayoutClasses(currentJobsList);
+  });
+
+
+
+  document.getElementById('tab-current').addEventListener('click', () => switchTab('current'));
+  document.getElementById('tab-past').addEventListener('click', () => switchTab('past'));
+
+  onAuthStateChanged(auth, user => {
+    if (!user) {
+      loading.innerHTML = 'Please sign in.';
+      return;
+    }
+
+    // ðŸš€ Show spinner IMMEDIATELY
+showSpinner();
+
+    const jobsRef = collection(db, 'jobs');
+    const q = query(jobsRef, where('clientId', '==', user.uid));
+
+    showSpinner();
+currentJobsList.innerHTML = '';
+pastJobsList.innerHTML = '';
+
+
+
+
+
+    onSnapshot(q, snapshot => {
+      currentJobsList.innerHTML = '';
+      pastJobsList.innerHTML = '';
+
+
+      snapshot.forEach(docSnap => {
+        const job = docSnap.data();
+        const id = docSnap.id;
+        const status = job.status || '';
+        const services = (job.services || []).map(s => s.jobTitle).join(', ') || 'Service';
+        const rawStartDate = job.startDate || 'N/A';
+let startDateFormatted = 'N/A';
+
+if (rawStartDate !== 'N/A') {
+  const [month, day, year] = rawStartDate.split('-').map(Number);
+// Use local time constructor to avoid UTC shift
+const dateObj = new Date(year, month - 1, day);
+
+startDateFormatted = dateObj.toLocaleDateString('en-US', {
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric'
+});
+}
+
+
+        const startTime = job.startTime || 'N/A';
+        const jobCode = job.jobCode || 'N/A';
+        const proName = job.proName || 'Searching for a pro...';
+
+        const reviewed = job.reviewed ?? false;
+
+        const card = document.createElement('div');
+card.className = 'job-card';
+
+
+        const inProgressStatuses = ['Booking Confirmed', 'Booking Request Sent', 'Claimed by a Pro', 'Professional En Route', 'At Job Site', 'Work Started'];
+const completedStatuses = ['Closed', 'Queued', 'Processed', 'Funds Transferred', 'Service Fulfilled'];
+
+if (inProgressStatuses.includes(status) || status === 'Finished') {
+  // ðŸ”§ In Progress Job Card
+  card.innerHTML = `
+    <div class="job-title">${services}</div>
+
+    <div class="info-button-row">
+      <div class="info-item">
+        <i class="fa-solid fa-calendar"></i> ${startDateFormatted}
+      </div>
+      <button class="edit-btn" onclick="editBooking('${id}')">Edit Booking</button>
+    </div>
+
+    <div class="info-button-row">
+      <div class="info-item">
+        <i class="fa-solid fa-clock"></i> ${startTime}
+      </div>
+      <button class="cancel-btn" onclick="cancelBooking('${id}')">Cancel Booking</button>
+    </div>
+
+    <div class="info-button-row">
+      <div class="info-item">
+        <i class="fa-solid fa-user"></i>
+        ${
+          proName !== 'Searching for a pro...' && job.proId
+            ? `<a href="proProfile.html?proId=${job.proId}" style="color:#3b82f6; text-decoration:none; font-weight:600;">${proName}</a>`
+            : `<span style="color:#475569;">${proName}</span>`
+        }
+      </div>
+    </div>
+
+    <div class="job-bottom">
+      <div class="status-text">${status}</div>
+      <div class="job-code-wrapper">
+        <span class="job-code-label"></span>
+        <span class="job-code-value">${jobCode}</span>
+      </div>
+    </div>
+  `;
+  currentJobsList.appendChild(card);
+
+} else if (completedStatuses.includes(status)) {
+  // 👉 Needs client to hit Complete (pro marked done, money not finished yet)
+  const needsClientCompletion = (status === 'Closed');
+
+  // 👉 Fully done: money + payouts handled
+  const isFullyDone = (
+    status === 'Processed' ||
+    status === 'Funds Transferred' ||
+    status === 'Service Fulfilled'
+  );
+
+  const displayStatus = isFullyDone
+    ? 'Service Fulfilled'
+    : status; // Closed, Queued, etc.
+
+  card.innerHTML = `
+    <div class="job-title">${services}</div>
+
+    <!-- Row 1: Date + Complete button OR Completed pill -->
+    <div class="info-button-row">
+      <div class="info-item">
+        <i class="fa-solid fa-calendar"></i> ${startDateFormatted}
+      </div>
+      ${
+        needsClientCompletion
+          ? `<button class="complete-btn" onclick="completeJob('${id}', '${jobCode}')">Complete</button>`
+          : `<span class="status-pill completed">Completed</span>`
+      }
+    </div>
+
+    <!-- Row 2: Time + Review / Reviewed (only when fully done) -->
+    <div class="info-button-row">
+      <div class="info-item">
+        <i class="fa-solid fa-clock"></i> ${startTime}
+      </div>
+      ${
+        needsClientCompletion
+          ? '' 
+          : (
+              reviewed
+                ? `<span class="status-pill reviewed">Reviewed</span>`
+                : `<a href="reviewJob.html?jobId=${id}" class="review-btn button-link">Leave Review</a>`
+            )
+      }
+    </div>
+
+    <div class="info-button-row">
+      <div class="info-item">
+        <i class="fa-solid fa-user"></i>
+        ${
+          proName !== 'Searching for a pro...' && job.proId
+            ? `<a href="proProfile.html?proId=${job.proId}" style="color:#3b82f6; text-decoration:none; font-weight:600;">${proName}</a>`
+            : `<span style="color:#475569;">${proName}</span>`
+        }
+      </div>
+    </div>
+
+    <div class="job-bottom">
+      <div class="status-text">${displayStatus}</div>
+      <div class="job-code-wrapper">
+        <span class="job-code-label"></span>
+        <span class="job-code-value">${jobCode}</span>
+      </div>
+    </div>
+  `;
+
+  pastJobsList.appendChild(card);
+}
+
+      });
+
+ // âœ… Count jobs
+  const inProgressCount = currentJobsList.children.length;
+  const pastCount = pastJobsList.children.length;
+
+
+ // âœ… Auto-switch to Completed if no active jobs
+if (inProgressCount === 0 && pastCount > 0) {
+  switchTab('past');
+} else {
+  switchTab('current'); // <-- force to current if there are active jobs
+}
+
+
+
+  // âœ… Apply layout and empty state handling
+  applyJobLayoutClasses(currentJobsList);
+  applyJobLayoutClasses(pastJobsList);
+
+  const noJobsMsg = document.getElementById('noCurrentJobs');
+  const currentTab = document.getElementById('tab-current').classList.contains('active');
+  noJobsMsg.style.display = currentTab && inProgressCount === 0 ? 'block' : 'none';
+
+  hideSpinner();
+  const jobsContent = document.getElementById('jobsContent');
+  jobsContent.style.display = 'block';
+  jobsContent.classList.add('loaded');
+});
+  });
+
+// Track the original values from Firestore for change detection
+let originalDateStr = '';
+let originalTimeStr = '';
+
+function normalizeDateToMDY(dateObj){
+  if (!dateObj) return '';
+  // use flatpickr to format consistently
+  return datePicker.formatDate(dateObj, "m-d-Y");
+}
+
+function normalizeTimeStr(s){
+  if(!s) return '';
+  const mt = s.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if(!mt) return s.trim(); // fallback: treat whatever string as-is
+  let h = parseInt(mt[1], 10), m = parseInt(mt[2], 10);
+  const ap = mt[3].toUpperCase();
+  if (ap === 'PM' && h !== 12) h += 12;
+  if (ap === 'AM' && h === 12) h = 0;
+  const d = new Date(); d.setHours(h, m, 0, 0);
+  // reuse your am/pm formatter so we always compare the same shape
+  return ampm(d); // "h:mm AM/PM"
+}
+
+function getCurrentDateStr(){
+  const d = datePicker.selectedDates[0];
+  return d ? datePicker.formatDate(d, "m-d-Y") : '';
+}
+
+function getCurrentTimeStr(){
+  const sel = document.getElementById('timeSelect');
+  return sel ? (sel.value || '') : '';
+}
+
+function setSaveEnabled(enabled){
+  const btn = document.getElementById('saveEditBtn');
+  if (!btn) return;
+  btn.disabled = !enabled;
+}
+
+function updateSaveButtonState(){
+  const origDate = normalizeDateToMDY(parseDateSafe(originalDateStr));
+  const origTime = normalizeTimeStr(originalTimeStr);
+  const curDate  = getCurrentDateStr();
+  const curTime  = getCurrentTimeStr();
+
+  // Enable if any change (date or time) differs from originals
+  const changed = (origDate !== curDate) || (origTime !== curTime);
+  setSaveEnabled(changed);
+}
+
+// --- Helpers ---
+function startOfToday(){ const d=new Date(); d.setHours(0,0,0,0); return d; }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function addMinutes(d,n){ const x=new Date(d); x.setMinutes(x.getMinutes()+n); return x; }
+function sameDay(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+function roundUpTo(d, mins){ const ms = mins*60000; return new Date(Math.ceil(d.getTime()/ms)*ms); }
+function ampm(d){ let h=d.getHours(); const m=String(d.getMinutes()).padStart(2,'0'); const ap=h>=12?'PM':'AM'; h=h%12; if(h===0) h=12; return `${h}:${m} ${ap}`; }
+function hhmm24(d){ return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+
+function parseDateSafe(str){
+  if(!str) return null;
+  if(/^\d{4}[-/]\d{2}[-/]\d{2}$/.test(str)){ const [y,m,d]=str.split(/[-/]/).map(Number); return new Date(y,m-1,d); }
+  if(/^\d{1,2}[-/]\d{1,2}[-/]\d{4}$/.test(str)){ const [m,d,y]=str.split(/[-/]/).map(Number); return new Date(y,m-1,d); }
+  const d2=new Date(str); return isNaN(d2)?null:new Date(d2.getFullYear(),d2.getMonth(),d2.getDate());
+}
+
+// Earliest allowed calendar day based on option
+// "Standard Service" â†’ today + 5 days; else today
+function minDateForOption(option){
+  const opt = String(option || '').toLowerCase();
+  return opt.includes('standard service') ? addDays(startOfToday(), 5) : startOfToday();
+}
+
+// Build time slots into the dropdown for a selected date
+function updateTimeOptionsForDate(selectedDate, preferredTimeStr){
+  if(!selectedDate) return;
+
+  const timeSelect = document.getElementById('timeSelect');
+  timeSelect.innerHTML = '';
+
+  // Base window: 7:00 AM â€“ 8:00 PM
+  let open  = new Date(selectedDate); open.setHours(7,0,0,0);
+  let close = new Date(selectedDate); close.setHours(20,0,0,0);
+
+  // If today â†’ earliest = now + 2h, rounded UP to next :00 or :30
+  if (sameDay(selectedDate, startOfToday())) {
+    const earliest = roundUpTo(addMinutes(new Date(), 120), 30);
+    if (earliest > open) open = earliest;
+  }
+
+  // If no time left, bump to next allowed day and rebuild
+  if (open >= close) {
+    const minAllowed = minDateForOption(currentEditOption);
+    let nextDay = addDays(selectedDate, 1);
+    if (nextDay < minAllowed) nextDay = minAllowed;
+    datePicker.setDate(nextDay, true);
+    return updateTimeOptionsForDate(nextDay, preferredTimeStr);
+  }
+
+  // Build 30-min slots (include exactly 8:00 PM)
+  const slots = [];
+  let cursor = new Date(open);
+  while (cursor <= close) {
+    slots.push(new Date(cursor));
+    cursor = addMinutes(cursor, 30);
+  }
+
+  // Group into Morning (7â€“11:30), Afternoon (12â€“4:30), Evening (5â€“8)
+  const morning=[], afternoon=[], evening=[];
+  for (const d of slots) {
+    const h = d.getHours();
+    const label = ampm(d);
+    if (h < 12)      morning.push(label);
+    else if (h < 17) afternoon.push(label);
+    else             evening.push(label);
+  }
+
+  const appendGroup = (label, arr) => {
+    if (!arr.length) return;
+    const og = document.createElement('optgroup');
+    og.label = label;
+    arr.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t;
+      opt.textContent = t;
+      og.appendChild(opt);
+    });
+    timeSelect.appendChild(og);
+  };
+
+  appendGroup('Morning',   morning);
+  appendGroup('Afternoon', afternoon);
+  appendGroup('Evening',   evening);
+
+  // Preselect preferred time if it exists; else first option
+  const match = preferredTimeStr && timeSelect.querySelector(`option[value="${preferredTimeStr}"]`);
+  timeSelect.value = match ? preferredTimeStr : (timeSelect.querySelector('option')?.value || '');
+}
+
+
+
+let currentEditJobId = '';
+let currentEditOption = '';
+
+window.editBooking = async (jobId) => {
+  currentEditJobId = jobId;
+
+  const jobRef  = doc(db, 'jobs', jobId);
+  const metaRef = doc(db, 'jobs', jobId, 'cart_info', 'metadata');
+
+  try {
+    const [jobSnap, metaSnap] = await Promise.all([getDoc(jobRef), getDoc(metaRef)]);
+    if (!jobSnap.exists()) throw new Error('No such job document!');
+
+    const job  = jobSnap.data();
+    const meta = metaSnap.exists() ? metaSnap.data() : {};
+
+    // Exact values stored in Firestore (used for display + change detection)
+    const rawStartDate = job.startDate || meta.date || '';
+    const rawStartTime = job.startTime || meta.time || '';
+
+    // Which option was chosen when booked (controls earliest selectable date)
+    currentEditOption = meta.option || job.option || '';
+
+    // Enforce min date based on option (Standard Service => today + 5)
+    const minAllowed = minDateForOption(currentEditOption);
+    datePicker.set('minDate', minAllowed);
+
+    // Prefill date; if current date violates rules, bump to earliest allowed
+    const dateObj   = parseDateSafe(rawStartDate);
+    const dateToSet = (dateObj && dateObj >= minAllowed) ? dateObj : minAllowed;
+
+    // Set date + rebuild time dropdown for that date
+    datePicker.clear();
+    datePicker.setDate(dateToSet, true); // "m-d-Y" configured in init
+    updateTimeOptionsForDate(dateToSet, rawStartTime); // fills #timeSelect
+
+    // Show the exact current schedule (as stored)
+    document.getElementById('currentSchedule').textContent =
+      `Currently scheduled: ${rawStartDate || 'N/A'}${rawStartTime ? ` at ${rawStartTime}` : ''}`;
+
+    // Track originals for Save-button enable/disable logic
+    originalDateStr = rawStartDate || '';
+    originalTimeStr = rawStartTime || '';
+
+    // Make the Save button reflect current state (disabled if no changes)
+    updateSaveButtonState();
+
+    // Finally, open the modal
+    document.getElementById('editModal').style.display = 'flex';
+  } catch (err) {
+    console.error('editBooking error:', err);
+    showToast('Could not load booking. Please try again.', { type: 'error' });
+  }
+};
+
+
+// --- Save guard (date + time) ---
+document.getElementById('saveEditBtn').addEventListener('click', async () => {
+  const timeSelect = document.getElementById('timeSelect');
+  const pickedDate = datePicker.selectedDates[0];
+  const minAllowedDate = minDateForOption(currentEditOption);
+
+  // Date guard
+  if (!pickedDate || pickedDate < minAllowedDate) {
+    const earliest = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric'}).format(minAllowedDate);
+    showToast(`Earliest available date is ${earliest}.`, { type: 'warning' });
+    datePicker.setDate(minAllowedDate, true);
+    updateTimeOptionsForDate(minAllowedDate);
+    return;
+  }
+
+  // Day window
+  const open  = new Date(pickedDate); open.setHours(7,0,0,0);
+  const close = new Date(pickedDate); close.setHours(20,0,0,0);
+
+  // Today rule: now + 2h â†’ round up to next :00 / :30
+  let minTime = open;
+  if (sameDay(pickedDate, startOfToday())) {
+    const earliestHalfHour = roundUpTo(addMinutes(new Date(), 120), 30);
+    if (earliestHalfHour > minTime) minTime = earliestHalfHour;
+  }
+
+  // No time left today
+  if (minTime > close) {
+    let next = addDays(pickedDate, 1);
+    if (next < minAllowedDate) next = minAllowedDate;
+    datePicker.setDate(next, true);
+    updateTimeOptionsForDate(next);
+    alert('No start times remain today. Moved to the next available day.');
+    return;
+  }
+
+  // Selected dropdown value "h:mm AM/PM"
+  const newTimeStr = timeSelect.value;
+  if (!newTimeStr) { alert('Please choose a time.'); return; }
+
+  const mt = newTimeStr.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!mt) { alert('Invalid time selected.'); return; }
+
+  let h = parseInt(mt[1], 10), mins = parseInt(mt[2], 10);
+  const ap = mt[3].toUpperCase();
+  if (ap === 'PM' && h !== 12) h += 12;
+  if (ap === 'AM' && h === 12) h = 0;
+  const chosen = new Date(pickedDate); chosen.setHours(h, mins, 0, 0);
+
+  if (chosen < minTime || chosen > close) {
+    alert(`Please choose a time between ${ampm(minTime)} and 8:00 PM.`);
+    timeSelect.value = ampm(minTime);
+    return;
+  }
+
+  const newDateStr = datePicker.formatDate(pickedDate, "m-d-Y"); // MM-DD-YYYY
+
+  try {
+    const jobRef = doc(db, 'jobs', currentEditJobId);
+    const metadataRef = doc(db, 'jobs', currentEditJobId, 'cart_info', 'metadata');
+
+    await updateDoc(jobRef, { startDate: newDateStr, startTime: newTimeStr });
+   await setDoc(metadataRef, { date: newDateStr, time: newTimeStr }, { merge: true });
+
+    showToast('Booking updated!', { type: 'success', duration: 2800 });
+    document.getElementById('editModal').style.display = 'none';
+  } catch (e) {
+    console.error(e);
+    showToast('Error updating booking. Please try again.', { type: 'error', duration: 3800 });
+
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+  // Date picker (keep Flatpickr for date only)
+  // In your flatpickr init:
+window.datePicker = flatpickr("#dateInput", {
+  dateFormat: "m-d-Y",
+  altInput: true,
+  altFormat: "F j, Y",
+  altInputClass: "hp-input",   // <-- important
+  allowInput: true,
+  minDate: "today",
+  onChange: ([sel]) => { if (sel) updateTimeOptionsForDate(sel, getCurrentTimeStr?.()); updateSaveButtonState?.(); }
+
+});
+
+// Watch the time dropdown for user changes
+document.getElementById('timeSelect').addEventListener('change', updateSaveButtonState);
+
+
+  // No time flatpickr anymore â€” weâ€™re using a <select>
+
+
+
+
+
+  // ðŸ”¥ Enforce active tab view on load
+  const currentTab = document.querySelector('.tab.active')?.id;
+  if (currentTab === 'tab-current') {
+    switchTab('current');
+  } else {
+    switchTab('past');
+  }
+
+});
+
+
+  document.getElementById('cancelEditBtn').addEventListener('click', () => {
+    document.getElementById('editModal').style.display = 'none';
+  });
+  document.getElementById('confirmCompleteBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('confirmCompleteBtn');
+  const spinner = btn.querySelector('i');
+  const text = btn.querySelector('.btn-text');
+  spinner.style.display = 'inline-block';
+  text.textContent = 'Checking...';
+  btn.disabled = true;
+
+  try {
+    const user = getAuth().currentUser;
+    if (!user) throw new Error('You must be signed in.');
+    const idToken = await user.getIdToken(true);
+
+    // 1) Ask backend what to do for this job (no-charge vs collect remainder)
+    const startResp = await fetch('https://us-central1-hp24app1.cloudfunctions.net/startJobCompletion', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ jobId: currentCompleteJobId }),
+    });
+
+    const startData = await startResp.json();
+    if (!startResp.ok || startData?.error) {
+      throw new Error(startData?.error || 'Failed to start job completion.');
+    }
+
+    const action = startData?.data?.action;
+    const completionToken = startData?.data?.completionToken;
+
+        // 🔹 If we’re collecting a remainder, remember it for the crypto button
+    const remainderCents = startData?.data?.remainderCents;
+    if (typeof remainderCents === 'number') {
+      completionJobId   = currentCompleteJobId;
+      completionJobCode = currentCompleteJobCode || currentCompleteJobId;
+      completionAmount  = remainderCents / 100; // convert cents → USD
+    }
+
+
+    if (!completionToken) throw new Error('Missing completion token.');
+
+    if (action === 'no_charge_needed') {
+      // 2a) Nothing to charge — finalize immediately
+      await finalizeCompletion({ jobId: currentCompleteJobId, completionToken, idToken });
+      return;
+    }
+
+    if (action === 'collect_remainder') {
+      // 2b) Show Stripe Payment Element and confirm payment, then finalize
+      const clientSecret = startData?.data?.clientSecret;
+      if (!clientSecret) throw new Error('Missing Stripe clientSecret.');
+
+      // Hide the confirm modal, show payment modal
+      document.getElementById('completeModal').style.display = 'none';
+      await renderAndHandlePaymentElement({
+        clientSecret,
+        completionToken,
+        jobId: currentCompleteJobId,
+        idToken,
+      });
+      return;
+    }
+
+    throw new Error('Unexpected completion action.');
+  } catch (error) {
+    console.error('Complete error:', error);
+    alert('❌ ' + (error?.message || 'Something went wrong.'));
+  } finally {
+    spinner.style.display = 'none';
+    text.textContent = 'Yes, Complete';
+    btn.disabled = false;
+  }
+});
+
+
+
+const cancelCompleteBtn = document.getElementById('cancelCompleteBtn');
+if (cancelCompleteBtn) {
+  cancelCompleteBtn.addEventListener('click', () => {
+    document.getElementById('completeModal').style.display = 'none';
+  });
+}
+
+
+function showCompleteError(message) {
+  const modalContent = document.getElementById('completeModalContent');
+  modalContent.innerHTML = `
+    <h3 style="color: #ef4444;">Error</h3>
+    <p>${message}</p>
+    <div class="modal-buttons">
+      <button id="cancelCompleteBtn" style="background-color: #ef4444; color: white;">Go Back</button>
+    </div>
+  `;
+  document.getElementById('cancelCompleteBtn').addEventListener('click', () => {
+    document.getElementById('completeModal').style.display = 'none';
+  });
+}
+
+
+let currentCancelJobId = '';
+
+window.cancelBooking = (jobId) => {
+  currentCancelJobId = jobId;
+  document.getElementById('cancelModal').style.display = 'flex';
+};
+
+document.getElementById('confirmCancelBtn').addEventListener('click', async () => {
+  try {
+    const jobRef = doc(db, 'jobs', currentCancelJobId);
+
+    await updateDoc(jobRef, {
+      status: 'Cancelled',
+      statusLastUpdated: serverTimestamp(),   // âœ… server time (allowed)
+      // choose one:
+      proId: null,                             // blank itâ€¦
+      // proId: deleteField(),                 // â€¦or remove the field
+
+      // âœ… use client timestamp inside arrayUnion (allowed)
+      statusHistory: arrayUnion({
+        status: 'Cancelled',
+        timestamp: Timestamp.now(),           // â— NOT serverTimestamp()
+        by: 'client',
+        reason: ''                             // optional
+      })
+    });
+
+    showCancelSuccess();
+  } catch (error) {
+    console.error('Error cancelling job:', error);
+    showCancelError(error.message);
+  }
+});
+
+const cancelCancelBtn = document.getElementById('cancelCancelBtn');
+if (cancelCancelBtn) {
+  cancelCancelBtn.addEventListener('click', () => {
+    document.getElementById('cancelModal').style.display = 'none';
+  });
+}
+
+
+function showCancelSuccess() {
+  const modalContent = document.getElementById('cancelModalContent');
+  modalContent.innerHTML = `
+    <h3 style="color: #10b981;">Booking Cancelled Successfully!</h3>
+    <p>This window will close automatically.</p>
+  `;
+  setTimeout(() => {
+    document.getElementById('cancelModal').style.display = 'none';
+    window.location.reload(); // Refresh to show updated status
+  }, 2000);
+}
+
+function showCancelError(message) {
+  const modalContent = document.getElementById('cancelModalContent');
+  modalContent.innerHTML = `
+    <h3 style="color: #ef4444;">Error</h3>
+    <p>${message}</p>
+    <div class="modal-buttons">
+      <button id="cancelCancelBtn" style="background-color: #ef4444; color: white;">Go Back</button>
+    </div>
+  `;
+  document.getElementById('cancelCancelBtn').addEventListener('click', () => {
+    document.getElementById('cancelModal').style.display = 'none';
+  });
+}
+
+let currentReviewJobId = '';
+
+window.openReviewScreen = (jobId) => {
+  currentReviewJobId = jobId;
+  document.getElementById('reviewModal').style.display = 'flex';
+};
+
+
+document.getElementById('submitReviewBtn').addEventListener('click', async () => {
+  const reviewText = document.getElementById('reviewText').value.trim();
+
+  if (reviewText.length < 10) {
+    alert('Please enter at least 10 characters.');
+    return;
+  }
+
+  try {
+    await updateDoc(doc(db, 'jobs', currentReviewJobId), {
+      review: reviewText,
+      reviewed: true,
+    });
+    showReviewSuccess();
+  } catch (error) {
+    console.error('Error submitting review:', error);
+    showReviewError(error.message);
+  }
+});
+
+document.getElementById('cancelReviewBtn').addEventListener('click', () => {
+  document.getElementById('reviewModal').style.display = 'none';
+});
+
+function showReviewSuccess() {
+  const modalContent = document.getElementById('reviewModalContent');
+  modalContent.innerHTML = `
+    <h3 style="color: #10b981;">Thank you for your review!</h3>
+    <p>We appreciate your feedback.</p>
+  `;
+  setTimeout(() => {
+    document.getElementById('reviewModal').style.display = 'none';
+    window.location.reload();
+  }, 2000);
+}
+
+function showReviewError(message) {
+  const modalContent = document.getElementById('reviewModalContent');
+  modalContent.innerHTML = `
+    <h3 style="color: #ef4444;">Error</h3>
+    <p>${message}</p>
+    <div class="modal-buttons">
+      <button id="cancelReviewBtn" style="background-color: #ef4444; color: white;">Go Back</button>
+    </div>
+  `;
+  document.getElementById('cancelReviewBtn').addEventListener('click', () => {
+    document.getElementById('reviewModal').style.display = 'none';
+  });
+}
+
+
+function renderButtons(status, jobId, reviewed) {
+  if (status === 'Processed' || status === 'Closed') {
+    return `
+      <div class="actions">
+        <button class="complete-btn" disabled>Completed</button>
+        ${reviewed ? `
+          <button class="review-btn" disabled>Reviewed</button>
+        ` : `
+         <a href="reviewJob.html?jobId=${jobId}" class="review-btn button-link">Leave Review</a>
+
+        `}
+      </div>
+    `;
+  } else {
+    return `
+      <div class="actions">
+        <button class="edit-btn" onclick="editBooking('${jobId}')">Edit Booking</button>
+        <button class="cancel-btn" onclick="cancelBooking('${jobId}')">Cancel Booking</button>
+        <button class="complete-btn" onclick="completeJob('${jobId}', '${jobCode}')">Complete</button>
+      </div>
+    `;
+  }
+}
+
+function goToCart() {
+  window.location.href = 'cart.html';
+}
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    loadAccountSidebar(null, null, app);
+    return;
+  }
+
+  loadAccountSidebar(user.uid, user.email, app);
+
+});
+
+const denyCancelBtn = document.getElementById('denyCancelBtn');
+if (denyCancelBtn) {
+  denyCancelBtn.addEventListener('click', () => {
+    document.getElementById('cancelModal').style.display = 'none';
+  });
+}
+
+function showToast(message, { type='success', duration=3000 } = {}) {
+  const root = document.getElementById('toast-root') || (() => {
+    const el = document.createElement('div'); el.id='toast-root'; document.body.appendChild(el); return el;
+  })();
+
+  const toast = document.createElement('div');
+  toast.className = `toast toast--${type}`;
+
+  const icon = document.createElement('div');
+  icon.className = 'toast__icon';
+  icon.innerHTML = ({
+    success: '<i class="fa-solid fa-check-circle"></i>',
+    error:   '<i class="fa-solid fa-triangle-exclamation"></i>',
+    warning: '<i class="fa-solid fa-circle-exclamation"></i>',
+    info:    '<i class="fa-solid fa-circle-info"></i>'
+  })[type] || '<i class="fa-solid fa-bell"></i>';
+
+  const body = document.createElement('div');
+  body.className = 'toast__body';
+  body.textContent = message;
+
+  const close = document.createElement('button');
+  close.className = 'toast__close';
+  close.setAttribute('aria-label','Close notification');
+  close.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+
+  const progress = document.createElement('div');
+  progress.className = 'toast__progress';
+  progress.style.animationDuration = `${duration}ms`;
+
+  toast.append(icon, body, close);
+  toast.appendChild(progress);
+  root.appendChild(toast);
+
+  requestAnimationFrame(() => toast.classList.add('show'));
+
+  const remove = () => {
+    toast.classList.add('hide');
+    setTimeout(() => toast.remove(), 200);
+  };
+
+  const t = setTimeout(remove, duration);
+  close.addEventListener('click', () => { clearTimeout(t); remove(); });
+}
+
+
+// 🔹 "Pay with Crypto" handler
+const completionCryptoBtn = document.getElementById('completionCryptoBtn');
+if (completionCryptoBtn) {
+  completionCryptoBtn.addEventListener('click', () => {
+    if (!completionJobId || !completionAmount) {
+      alert('Missing payment details. Please try again.');
+      return;
+    }
+
+    const params = new URLSearchParams({
+      jobId:   completionJobId,
+      jobCode: completionJobCode || completionJobId,
+      amount:  completionAmount.toFixed(2),  // USD remainder
+    });
+
+    window.location.href = `/crypto-payment.html?${params.toString()}`;
+  });
+}
+
+
+</script>
+
+<script>
+    function openReviewScreen(jobId) {
+  window.location.href = `reviewJob.html?jobId=${jobId}`;
+}
+
+  </script>
+  
+  <script type="module" src="./widgets/accountHeader.js"></script>
+  
+  
+
+
+<div id="editModal" style="display:none;">
+  <div id="editModalContent">
+    <h3>Edit Booking</h3>
+
+    <p id="currentSchedule" style="margin:6px 0 14px; font-size:14px; color:#475569; font-weight:500;"></p>
+
+    <div class="form-group">
+      <label for="dateInput">New Date</label>
+      <input type="text" id="dateInput" placeholder="Select a date">
+      <!-- Flatpickr will render a visible input with class 'hp-input' via altInputClass in JS -->
+    </div>
+
+    <div class="form-group">
+  <label for="timeSelect">New Time</label>
+  <select id="timeSelect" class="hp-input">
+    <option value="" disabled selected>Select a time</option>
+  </select>
+</div>
+
+
+    <div class="modal-buttons">
+      <button id="saveEditBtn" disabled>Save</button>
+      <button id="cancelEditBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  <div id="cancelModal" style="display:none;">
+    <div id="cancelModalContent">
+      <h3>Cancel Booking</h3>
+      <p>Are you sure you want to cancel this booking?</p>
+      <div class="modal-buttons">
+        <button id="confirmCancelBtn">Yes, Cancel</button>
+        <button id="denyCancelBtn">No, Keep Booking</button>
+      </div>
+    </div>
+  </div>
+  
+  
+  <div id="completeModal" style="display:none;">
+    <div id="completeModalContent">
+      <h3>Complete Job</h3>
+      <p>Are you sure you want to mark this job as completed and transfer payment?</p>
+      <div class="modal-buttons">
+        <button id="confirmCompleteBtn" class="complete-btn">
+            <span class="btn-text">Yes, Complete</span>
+            <i class="fa fa-spinner fa-spin" style="margin-left: 8px; display: none;"></i>
+          </button>          
+        <button id="cancelCompleteBtn">No, Go Back</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="paymentModal" style="display:none;">
+  <div id="paymentModalContent">
+    <h3>Pay Remaining Balance</h3>
+    <p id="piSummary" class="pi-summary" style="margin:6px 0 12px; font-weight:600;"></p>
+    <div id="payment-element" style="margin:12px 0;"></div>
+    <div class="modal-buttons" style="margin-top:12px;">
+      <button id="confirmPaymentBtn" class="complete-btn">
+        <span class="btn-text">Pay & Complete</span>
+        <i class="fa fa-spinner fa-spin" style="margin-left: 8px; display: none;"></i>
+      </button>
+      <!-- 👇 NEW: Crypto option -->
+<button id="completionCryptoBtn" type="button" class="crypto-btn">
+  Pay with Crypto
+</button>
+      <button id="cancelPaymentBtn">Cancel</button>
+    </div>
+    <p id="paymentError" style="color:#ef4444; display:none; margin-top:10px;"></p>
+  </div>
+</div>
+
+  
+
+  <div id="reviewModal" style="display:none;">
+    <div id="reviewModalContent" class="modal">
+      <h3>Leave a Review</h3>
+      <textarea id="reviewText" placeholder="Write your feedback here..." style="width: 100%; height: 120px; padding: 10px; border: 1px solid #ccc; border-radius: 8px; margin-top: 12px;"></textarea>
+      <div class="modal-buttons" style="margin-top: 16px;">
+        <button id="submitReviewBtn" style="background-color: #10b981; color: white;">Submit</button>
+        <button id="cancelReviewBtn" style="background-color: #ef4444; color: white;">Cancel</button>
+      </div>
+    </div>
+  </div>
+<script>
+  const hamburgerBtn = document.getElementById('hamburger-btn');
+  const sidebar = document.getElementById('sidebar-container');
+  const overlay = document.getElementById('overlay');
+
+  hamburgerBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('show');
+    overlay.classList.toggle('show');
+  });
+
+  overlay.addEventListener('click', () => {
+    sidebar.classList.remove('show');
+    overlay.classList.remove('show');
+  });
+</script>
+<div id="toast-root" aria-live="polite" aria-atomic="true"></div>
+
+</body> 

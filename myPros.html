@@ -1,0 +1,416 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Pros</title>
+
+  <link rel="stylesheet" href="styles/sidebar.css" />
+  <link rel="stylesheet" href="styles/accountHeader.css">
+  <link rel="stylesheet" href="styles/spinner.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"/>
+  <link rel="stylesheet" href="styles/myPros.css" />
+
+</head>
+<body>
+    <div id="sidebar-container"></div>
+      
+  <main class="main-content">
+    <div class="container" id="pro-container">
+    </div>
+  </main>
+
+
+  <script type="module">
+  import { app } from './widgets/firebase/firebaseInit.js';
+
+  import {
+    getFirestore,
+    collection, getDocs, getDoc, doc, deleteDoc
+  } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+
+  import {
+    getAuth, onAuthStateChanged
+  } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js';
+
+  import { loadAccountSidebar } from './widgets/accountSidebar.js';
+  import { showSpinner, hideSpinner } from './widgets/spinner.js';
+  import { loadAccountServices } from './widgets/accountHeader.js';
+
+  // Bind to initialized app
+  const db   = getFirestore(app);
+  const auth = getAuth(app);
+
+  let currentUser = null;
+  let pendingAction = null; // resume point after successful login
+
+  // Element refs (declare ONCE)
+  const proContainer = document.getElementById('pro-container');
+
+  // ================================
+  // Login Gate loader + fallback
+  // ================================
+  const gateModPromise = import('/widgets/loginGate.noback.js').catch((e) => {
+    console.error('[loginGate] import failed', e);
+    return null;
+  });
+
+  function ensureFallbackLoginModal() {
+    if (document.getElementById('hp-login-fallback')) return;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'hp-login-fallback';
+    overlay.style = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);' +
+                    'z-index:99999;justify-content:center;align-items:center;';
+
+    const box = document.createElement('div');
+    box.style = 'background:#fff;border-radius:12px;max-width:560px;width:92vw;max-height:86vh;' +
+                'padding:12px 12px 0 12px;overflow:hidden;box-shadow:0 10px 35px rgba(0,0,0,.25);';
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = '×';
+    close.setAttribute('aria-label', 'Close');
+    close.style = 'float:right;border:none;background:none;font-size:22px;cursor:pointer;line-height:1;';
+    close.addEventListener('click', () => overlay.style.display = 'none');
+
+    const iframe = document.createElement('iframe');
+    iframe.id = 'hp-login-iframe';
+    iframe.src = 'login.html';
+    iframe.scrolling = 'no';
+    iframe.style = 'display:block;width:100%;height:520px;border:none;overflow:hidden;';
+
+    box.appendChild(close);
+    box.appendChild(iframe);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+
+    // Postmessage hooks
+    const msgHandler = async (event) => {
+      if (event.origin !== location.origin) return;
+      if (event.data?.type === 'login-iframe-height') {
+        const h = Math.min(Math.max(event.data.height, 320), 720);
+        iframe.style.height = h + 'px';
+      }
+      if (event.data?.type === 'login-success') {
+        overlay.style.display = 'none';
+        try { await auth.currentUser?.getIdToken(true); } catch {}
+        if (typeof pendingAction === 'function' && auth.currentUser && !auth.currentUser.isAnonymous) {
+          const fn = pendingAction; pendingAction = null;
+          setTimeout(() => fn(), 80);
+        }
+      }
+    };
+    window.addEventListener('message', msgHandler);
+  }
+
+  async function requireAuthOrGate({ reason = 'to continue' } = {}) {
+    const u = auth.currentUser;
+    const isRealUser = !!(u && !u.isAnonymous);
+    if (isRealUser) return true;
+
+    const gateMod = await gateModPromise;
+    const openGate = gateMod?.openLoginGate || gateMod?.showLoginGate || gateMod?.default;
+
+    if (!openGate) {
+      // Fallback: iframe modal
+      ensureFallbackLoginModal();
+      const overlay = document.getElementById('hp-login-fallback');
+      overlay.style.display = 'flex';
+
+      return new Promise((resolve) => {
+        const onAuth = async (user) => {
+          if (user && !user.isAnonymous) {
+            try { await user.getIdToken(true); } catch {}
+            cleanup();
+            resolve(true);
+          }
+        };
+        const focusCheck = () => {
+          const ok = !!(auth.currentUser && !auth.currentUser.isAnonymous);
+          if (ok) { cleanup(); resolve(true); }
+        };
+        const cleanup = () => {
+          unsub?.();
+          window.removeEventListener('focus', focusCheck);
+        };
+        const unsub = onAuthStateChanged(auth, onAuth);
+        window.addEventListener('focus', focusCheck);
+      });
+    }
+
+    // Use gate module
+    return new Promise((resolve) => {
+      openGate({
+        title: 'Sign in required',
+        message: 'Please create an account or sign in ' + reason + '.',
+        noBack: true,
+        ctaText: 'Sign In',
+        onSuccess: async (user) => {
+          const ok = !!(user && !user.isAnonymous);
+          if (ok) { try { await user.getIdToken(true); } catch {} }
+          resolve(ok);
+        },
+        onClose: () => resolve(false)
+      });
+    });
+  }
+
+  // ================================
+  // Data / UI
+  // ================================
+  const categories = [
+    { title: 'Appliance Technician', category: 'Appliance Repair and Installation', icon: '🛠️' },
+    { title: 'Artisan', category: 'Artisan Work', icon: '🎭' },
+    { title: 'Installer', category: 'Assembly and Installation', icon: '🪛' },
+    { title: 'Basement and Attic Specialist', category: 'Basement and Attic Services', icon: '🏚️' },
+    { title: 'Carpenter', category: 'Carpentry', icon: '🪵' },
+    { title: 'Cleaner', category: 'Cleaning Services', icon: '🧼' },
+    { title: 'Electrician', category: 'Electrical', icon: '💡' },
+    { title: 'Emergency Responder', category: 'Emergency Services', icon: '🚨' },
+    { title: 'Energy Consultant', category: 'Energy Efficiency Upgrades', icon: '⚡' },
+    { title: 'Landscape Designer', category: 'Exterior Landscaping Features', icon: '🌿' },
+    { title: 'Exterior Repair Specialist', category: 'Exterior Repairs', icon: '🏡' },
+    { title: 'Chimney Specialist', category: 'Fireplace and Chimney Services', icon: '🔥' },
+    { title: 'Flooring Specialist', category: 'Flooring', icon: '🪑' },
+    { title: 'Foundation Specialist', category: 'Foundation Repair', icon: '🧱' },
+    { title: 'Garage Specialist', category: 'Garage Maintenance', icon: '🚗' },
+    { title: 'Handyman', category: 'General Repairs and Maintenance', icon: '🛠️' },
+    { title: 'Sustainability Specialist', category: 'Green Living and Sustainability Solutions', icon: '🌎' },
+    { title: 'HVAC Technician', category: 'HVAC (Heating, Ventilation, and Air Conditioning)', icon: '❄️' },
+    { title: 'Hardscape Specialist', category: 'Hardscape Projects', icon: '🏞️' },
+    { title: 'Home Organizer', category: 'Home Organization', icon: '🗄️' },
+    { title: 'Renovation Specialist', category: 'Home Renovations', icon: '🏠' },
+    { title: 'Security Specialist', category: 'Home Security Enhancements', icon: '🔐' },
+    { title: 'Interior Designer', category: 'Interior Design and Decor', icon: '🛋️' },
+    { title: 'Landscaper', category: 'Landscaping and Yard Work', icon: '🌱' },
+    { title: 'Masonry Specialist', category: 'Masonry Work', icon: '🧱' },
+    { title: 'General Specialist', category: 'Miscellaneous Services', icon: '🧰' },
+    { title: 'Painter', category: 'Painting and Finishing', icon: '🎨' },
+    { title: 'Exterminator', category: 'Pest Control', icon: '🐜' },
+    { title: 'Pet-Friendly Specialist', category: 'Pet-Friendly Home Adjustments', icon: '🐶' },
+    { title: 'Plumber', category: 'Plumbing', icon: '🔧' },
+    { title: 'Pool Specialist', category: 'Pool and Spa Maintenance', icon: '🏊' },
+    { title: 'Roofer', category: 'Roofing', icon: '🏘️' },
+    { title: 'Accessibility Specialist', category: 'Safety and Accessibility Upgrades', icon: '♿' },
+    { title: 'Seasonal Specialist', category: 'Seasonal Maintenance', icon: '🍂' },
+    { title: 'Septic Specialist', category: 'Septic System Maintenance', icon: '🚽' },
+    { title: 'Smart Home Technician', category: 'Smart Home Installation', icon: '📱' },
+    { title: 'Specialized Cleaner', category: 'Specialized Cleaning Services', icon: '🧽' },
+    { title: 'Storm Specialist', category: 'Storm Preparedness and Recovery', icon: '🌪️' },
+    { title: 'Waterproofing Specialist', category: 'Waterproofing and Sealing', icon: '💧' },
+    { title: 'Window and Door Specialist', category: 'Windows and Doors', icon: '🚪' }
+  ];
+
+  async function openProPickerForCategory(cat) {
+    const snap = await getDocs(collection(db, 'professionals'));
+    const pros = [];
+    snap.forEach(d => {
+      const data = d.data();
+      if ((data.skills || []).includes(cat.category)) pros.push({ id: d.id, ...data });
+    });
+
+    const overlay = document.createElement('div');
+    overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;' +
+                    'justify-content:center;align-items:center;z-index:9999;';
+    const modal = document.createElement('div');
+    modal.style = 'background:#fff;padding:20px;border-radius:12px;max-height:80vh;overflow:auto;' +
+                  'width:90%;max-width:540px;';
+
+    const close = document.createElement('button');
+    close.textContent = '×';
+    close.style = 'float:right;font-size:20px;border:none;background:none;cursor:pointer';
+    close.onclick = () => overlay.remove();
+
+    const h = document.createElement('h3');
+    h.textContent = `Select a ${cat.title}`;
+    h.style = 'margin:0 0 12px 0';
+
+    modal.appendChild(close);
+    modal.appendChild(h);
+
+    if (!pros.length) {
+      const none = document.createElement('p');
+      none.textContent = 'No professionals available for this category yet.';
+      none.style = 'color:#6b7280';
+      modal.appendChild(none);
+    } else {
+      pros.forEach(p => {
+        const row = document.createElement('div');
+        row.style = 'display:flex;align-items:center;gap:12px;padding:10px 0;' +
+                    'border-bottom:1px solid #eee;cursor:pointer';
+        row.onclick = () => { window.location.href = `proProfile.html?proId=${p.id}`; };
+
+        const img = document.createElement('img');
+        img.src = p.profilePic || 'assets/images/placeholder.png';
+        img.style = 'width:44px;height:44px;border-radius:50%;object-fit:cover';
+
+        const name = document.createElement('div');
+        name.style = 'font-weight:600';
+        name.textContent = `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim() || 'Professional';
+
+        row.appendChild(img);
+        row.appendChild(name);
+        modal.appendChild(row);
+      });
+    }
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+  }
+
+  // ================================
+// Render + Auth listeners
+// ================================
+onAuthStateChanged(auth, async (user) => {
+  currentUser = user;
+
+  // Sidebar/header reflect state
+  loadAccountSidebar(user?.uid ?? null, user?.email ?? null, app);
+  loadAccountServices();
+
+  showSpinner();
+  proContainer.classList.remove('loaded');
+
+  const isRealUser = !!(user && !user.isAnonymous);
+  let savedPros = [];
+
+  if (isRealUser) {
+    const savedSnap = await getDocs(collection(db, 'clients', user.uid, 'savedProfessionals'));
+    for (const d of savedSnap.docs) {
+      const proId = d.id;
+      const pSnap = await getDoc(doc(db, 'professionals', proId));
+      if (pSnap.exists()) savedPros.push({ id: proId, ...pSnap.data() });
+    }
+  }
+
+  // Sort categories so ones with saved pros float to the top
+  const sorted = [...categories].sort((a, b) => {
+    const hasA = savedPros.some(p => (p.skills || []).includes(a.category));
+    const hasB = savedPros.some(p => (p.skills || []).includes(b.category));
+    return (hasB ? 1 : 0) - (hasA ? 1 : 0);
+  });
+
+  proContainer.innerHTML = '';
+
+  for (const cat of sorted) {
+    const matches = savedPros.filter(p => (p.skills || []).includes(cat.category));
+
+    const section = document.createElement('div');
+    section.className = 'category-section';
+
+    const header = document.createElement('div');
+    header.className = 'category-title';
+
+    const title = document.createElement('span');
+    title.textContent = `${cat.icon} ${cat.title}`;
+
+    header.appendChild(title);
+
+    const list = document.createElement('div');
+    list.className = 'pro-list';
+
+    if (!matches.length) {
+      // Compact row: text on the left, Book Now on the right
+      const row = document.createElement('div');
+      row.style = [
+        'display:flex',
+        'justify-content:space-between',
+        'align-items:center',
+        'gap:12px',
+        'padding:10px 0',
+        'flex-wrap:wrap'
+      ].join(';');
+
+      const msg = document.createElement('p');
+      msg.textContent = `You don’t have a saved ${cat.title} yet.`;
+      msg.style = 'margin:0;color:#6b7280;flex:1 1 auto;';
+
+      const bookBtn = document.createElement('button');
+      bookBtn.textContent = 'Book Now';
+      bookBtn.style = [
+        'padding:8px 16px',
+        'background:#10b981',
+        'color:white',
+        'border:none',
+        'border-radius:999px',
+        'font-size:14px',
+        'font-weight:600',
+        'cursor:pointer',
+        'white-space:nowrap'
+      ].join(';');
+
+      bookBtn.onclick = () => {
+        const url = `/jobCategory.html?category=${encodeURIComponent(cat.category)}`;
+        window.location.href = url;
+      };
+
+      row.appendChild(msg);
+      row.appendChild(bookBtn);
+      list.appendChild(row);
+    } else {
+      // Show saved pros for this category
+      matches.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'pro-card';
+
+        const left = document.createElement('div');
+        left.className = 'pro-left';
+
+        const avatar = document.createElement('img');
+        avatar.className = 'pro-avatar';
+        avatar.src = p.profilePic || 'assets/images/placeholder.png';
+
+        const name = document.createElement('p');
+        name.className = 'pro-name';
+        name.textContent = `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim() || 'Professional';
+
+        left.appendChild(avatar);
+        left.appendChild(name);
+
+        const actions = document.createElement('div');
+        actions.className = 'pro-actions';
+
+        const viewBtn = document.createElement('button');
+        viewBtn.className = 'view-btn';
+        viewBtn.textContent = 'View Profile';
+        viewBtn.onclick = () => {
+          window.location.href = `proProfile.html?proId=${p.id}`;
+        };
+
+        const removeBtn = document.createElement('button');
+        removeBtn.className = 'remove-btn';
+        removeBtn.textContent = 'Remove';
+        removeBtn.onclick = async () => {
+          await deleteDoc(doc(db, 'clients', currentUser.uid, 'savedProfessionals', p.id));
+          location.reload();
+        };
+
+        actions.appendChild(viewBtn);
+        actions.appendChild(removeBtn);
+        card.appendChild(left);
+        card.appendChild(actions);
+        list.appendChild(card);
+      });
+    }
+
+    section.appendChild(header);
+    section.appendChild(list);
+    proContainer.appendChild(section);
+  }
+
+  proContainer.classList.add('loaded');
+  hideSpinner();
+});
+
+
+  // If auth flips to real user while gate is open, resume pending action
+  onAuthStateChanged(auth, (user) => {
+    if (user && !user.isAnonymous && typeof pendingAction === 'function') {
+      const fn = pendingAction; pendingAction = null;
+      setTimeout(() => fn(), 80);
+    }
+  });
+</script>
+</body>
+</html>

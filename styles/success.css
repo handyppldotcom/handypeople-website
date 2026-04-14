@@ -1,0 +1,116 @@
+/* styles/success.css */
+.success-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+  }
+  
+  .success-modal {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 30px 40px;
+    max-width: 400px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    animation: fadeIn 0.3s ease;
+  }
+  
+  .success-modal .checkmark {
+    font-size: 48px;
+    color: #10b981;
+    margin-bottom: 20px;
+  }
+  
+  .success-modal h2 {
+    font-size: 22px;
+    color: #047857;
+    margin-bottom: 10px;
+  }
+  
+  .success-modal p {
+    font-size: 16px;
+    color: #374151;
+    margin-bottom: 20px;
+  }
+  
+  .success-modal button {
+    background-color: #10b981;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 6px;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.3s ease;
+  }
+  
+  .success-modal button:hover {
+    background-color: #047857;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  @media (max-width: 1024px) {
+  .success-modal {
+    padding: 24px 32px;
+    max-width: 340px;
+  }
+
+  .success-modal .checkmark {
+    font-size: 40px;
+    margin-bottom: 16px;
+  }
+
+  .success-modal h2 {
+    font-size: 20px;
+  }
+
+  .success-modal p {
+    font-size: 15px;
+  }
+
+  .success-modal button {
+    font-size: 15px;
+    padding: 8px 18px;
+  }
+}
+
+
+@media (max-width: 480px) {
+  .success-modal {
+    padding: 20px;
+    width: 90%;
+    max-width: 90%;
+    border-radius: 10px;
+  }
+
+  .success-modal .checkmark {
+    font-size: 36px;
+    margin-bottom: 14px;
+  }
+
+  .success-modal h2 {
+    font-size: 18px;
+  }
+
+  .success-modal p {
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+
+  .success-modal button {
+    font-size: 14px;
+    padding: 8px 16px;
+  }
+}
+
+  

@@ -1,0 +1,697 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job Details Questionnaire</title>
+  <link rel="stylesheet" href="styles/sidebar.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="styles/spinner.css" />
+  <link rel="stylesheet" href="styles/accountHeader.css">
+  <link rel="stylesheet" href="styles/popularBookings.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/details.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+    
+  <script type="module" src="./widgets/firebase/firebaseInit.js"></script>
+
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+</head>
+<body>
+    <!-- Sidebar -->
+    <div id="sidebar-container"></div>
+    <button id="hamburger-btn" class="hamburger">
+  <i class="fas fa-bars"></i>
+</button>
+<div id="overlay" class="overlay"></div>
+  
+    <!-- Main Content -->
+    <div class="main-content" style="flex: 1; padding: 30px;">
+  
+      <!-- Questionnaire -->
+      <div class="questionnaire-wrapper">
+        <h2 id="jobTitle">Loading...</h2>
+
+<!-- New Details Section -->
+<div id="jobDetails" style="max-width: 600px; margin: 0 auto 1rem; font-size: 1rem; color: #555;">
+
+  <!-- Top row: time left, price right -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: bold;">
+    <div><i class="fas fa-clock" style="margin-right: 5px; color: #10b981;"></i> <span id="averageTime"></span></div>
+    <div><i class="fas fa-dollar-sign" style="margin-right: 5px; color: #10b981;"></i> <span id="averagePrice"></span></div>
+  </div>
+
+  <!-- Long description -->
+  <p id="longDescription" style="text-align: center;"></p>
+
+</div>
+        <div id="questionsContainer"></div>
+        <div id="consultationSuggestion">
+          <p>Not sure? Schedule a pro...</p>
+          <a href="#" id="scheduleProLink" class="consultation-link">Yes, let's do that instead!</a>
+        </div>
+      </div>
+  
+      <!-- Review Modal -->
+      <div id="reviewModal" class="modal" style="display:none;">
+        <div class="modal-content">
+          <h3>Review Your Answers</h3>
+          <div id="reviewList" style="margin-bottom: 20px;"></div>
+          <div style="text-align: right;">
+            <button id="cancelReview" style="margin-right: 10px;">Cancel</button>
+            <button id="finalSubmit">Submit</button>
+          </div>
+        </div>
+      </div>
+  
+      <!-- Done Modal -->
+      <div id="doneModal" class="modal" style="display:none;">
+       <div class="modal-content">
+  <h3>Great Job!</h3>
+  
+  <!-- ðŸ§® Calculator Icon -->
+  <div class="modal-icon">
+    <i class="fas fa-calculator"></i>
+  </div>
+
+  <p>
+    Thanks! We got your answers. We're now calculating your price.<br>
+    Please hang tight<span id="loadingDots">.</span>
+  </p>
+
+  <div class="button-wrapper">
+    <button id="doneBtn">Calculating...</button>
+  </div>
+</div>
+      </div>
+  
+      <!-- Completed Screen -->
+<div id="completedScreen" class="success-wrapper" style="display:none;">
+  <div class="checkmark-wrapper">
+    <i class="fa-solid fa-circle-check success-check"></i>
+    <h1 class="completed-title">COMPLETED!</h1>
+    <p class="completed-thankyou">Thank you for your responses.</p>
+    <button onclick="window.location.href='booking.html'" class="completed-btn">
+      Go to Cart
+    </button>
+  </div>
+</div>
+
+
+
+  
+    </div> <!-- end .main-content -->
+
+    <!-- Auth Required Modal -->
+<div id="authRequiredModal" class="modal" style="display:none;">
+  <div class="modal-content" style="text-align: center;">
+    <h3>Please Sign In</h3>
+    <p>You need to sign in to continue.</p>
+    <div style="margin-top: 20px;">
+      <button onclick="window.location.href='login.html'" style="margin: 0 10px;">Login</button>
+      <button onclick="window.location.href='signup.html'" style="margin: 0 10px;">Sign Up</button>
+    </div>
+  </div>
+</div>
+
+
+    <script type="module">
+import { app, db, auth } from './widgets/firebase/firebaseInit.js';
+
+// Firestore/Auth helpers — same version as firebaseInit.js (10.8.1)
+import { doc, getDoc, setDoc, collection } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js';
+
+import { loadAccountSidebar } from './widgets/accountSidebar.js';
+import { loadAccountServices } from './widgets/accountHeader.js';
+import { showSpinner, hideSpinner } from './widgets/spinner.js';
+
+
+// ── header/auth wiring (unchanged behavior)
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    localStorage.setItem('userId', user.uid);
+    loadAccountSidebar(user.uid, user.email, app);
+    loadAccountServices();
+  } else {
+    loadAccountSidebar(null, null, app);
+  }
+});
+
+const selectedJob = JSON.parse(localStorage.getItem('hp_selected_job'));
+if (selectedJob) {
+  console.log('Selected job:', selectedJob);
+  document.getElementById('jobTitle').innerText = selectedJob.title;
+  const categoryName = selectedJob.categoryName;
+  const jobTitle = selectedJob.title;
+  loadQuestions(categoryName, jobTitle);
+}
+
+// 1) fetchQuestions (kept)
+async function fetchQuestions(categoryName, jobTitle) {
+  const detailsDoc = doc(db, "services", categoryName, "Jobs", jobTitle, "jobDetails", "detailsForm");
+  const snap = await getDoc(detailsDoc);
+  return snap.exists() ? snap.data().questions || [] : [];
+}
+
+// 2) loadQuestions (kept)
+async function loadQuestions(categoryName, jobTitle) {
+  const questions = await fetchQuestions(categoryName, jobTitle);
+  if (!questions.length) {
+    document.body.innerHTML = "<p>No questions found for this job.</p>";
+    return;
+  }
+  localStorage.setItem("hp_questions", JSON.stringify(questions));
+  console.log("Loaded questions:", questions.length);
+}
+
+window.addEventListener("DOMContentLoaded", async () => {
+  showSpinner(); // start spinner
+
+  // auth gate (kept)
+  await new Promise((resolve) => {
+    const unsubscribe = auth.onAuthStateChanged(user => {
+      if (!user) {
+        localStorage.setItem("hp_return_after_auth", window.location.pathname);
+        document.getElementById("authRequiredModal").style.display = "flex";
+        hideSpinner();
+      }
+      unsubscribe();
+      resolve();
+    });
+  });
+
+  const selected = JSON.parse(localStorage.getItem("hp_selected_job") || "{}");
+  const durEl  = document.getElementById("jobDuration");
+  const descEl = document.getElementById("jobLongDesc");
+  if (durEl)  durEl.textContent  = selected.duration || "Varies";
+  if (descEl) descEl.textContent = selected.longDescription || "No description available.";
+
+  const job = JSON.parse(localStorage.getItem("hp_selected_job"));
+  let questions = JSON.parse(localStorage.getItem("hp_questions"));
+
+  if (!job || !job.categoryName || !job.title) {
+    document.body.innerHTML = "<p>Missing job or question data. Please go back and select a service again.</p>";
+    hideSpinner();
+    return;
+  }
+
+  if (!questions || !Array.isArray(questions) || questions.length === 0) {
+    const fetchedQuestions = await fetchQuestions(job.categoryName, job.title);
+    if (fetchedQuestions.length === 0) {
+      document.body.innerHTML = "<p>No questions found for this job.</p>";
+      hideSpinner();
+      return;
+    }
+    localStorage.setItem("hp_questions", JSON.stringify(fetchedQuestions));
+    window.location.reload();
+    return;
+  }
+
+  // fill job details (kept)
+  document.getElementById("jobTitle").innerText = job.title;
+  document.getElementById("longDescription").innerText =
+    job.longDescription || job.serviceDescription?.long || "No description available.";
+
+  const avgPriceStr = String(job.averagePrice || job.price || "").trim();
+  document.getElementById("averagePrice").innerText = avgPriceStr !== "" ? `${avgPriceStr} USD` : "Varies";
+
+  const avgTimeStr = String(job.duration || job.averageTime || job.timeLimit || "").trim();
+  document.getElementById("averageTime").innerText = avgTimeStr !== "" ? `${avgTimeStr}` : "Varies";
+
+  hideSpinner();
+  document.querySelector('.main-content').classList.add('loaded');
+
+  let currentQuestionIndex = 0;
+  let responses = {};
+  const container = document.getElementById("questionsContainer");
+
+  // start questionnaire (kept)
+  showQuestion(currentQuestionIndex);
+
+  async function showQuestion(index, direction = "forward") {
+    const existingBlock = container.querySelector(".question-block");
+    if (existingBlock) {
+      existingBlock.classList.add(direction === "backward" ? "fade-out-reverse" : "fade-out");
+      await new Promise(resolve => setTimeout(resolve, 400));
+      container.innerHTML = "";
+    }
+
+    const q = questions[index];
+    const block = document.createElement("div");
+    block.className = `question-block ${direction === "backward" ? "slide-in-reverse" : ""}`;
+
+    let inputHTML = "";
+    if (q.type === "multiple_choice" && Array.isArray(q.options)) {
+      const isFourOptions = q.options.length === 4;
+      const containerClass = isFourOptions ? "question-options-grid" : "";
+      inputHTML = `<div class="${containerClass}">` +
+        q.options.map(opt => `<label><input type="radio" name="answer" value="${opt}"> ${opt}</label>`).join("") +
+        `</div>`;
+    } else if (q.type === "dropdown" && Array.isArray(q.options)) {
+      inputHTML = `<div class="dropdown-wrapper">
+          <select name="answer">
+            ${q.options.map(opt => `<option value="${opt}">${opt}</option>`).join("")}
+          </select>
+        </div>`;
+    } else if (q.type === "boolean") {
+      inputHTML = `
+        <label><input type="radio" name="answer" value="Yes"> Yes</label>
+        <label><input type="radio" name="answer" value="No"> No</label>`;
+    } else {
+      inputHTML = `<input type="text" name="answer" placeholder="Your answer">`;
+    }
+
+    block.innerHTML = `
+      <h3>Question ${index + 1} of ${questions.length}</h3>
+      <div class="question-text"><p>${q.question}</p></div>
+      ${inputHTML}
+      <br><br>
+      <div class="question-buttons-wrapper">
+        <div class="question-buttons">
+          ${index > 0 ? `<button id="backQuestionBtn">Back</button>` : ""}
+          ${index < questions.length - 1
+            ? `<button id="nextQuestionBtn">Next</button>`
+            : `<button id="reviewAnswersBtn">Review & Submit</button>`}
+        </div>
+      </div>
+    `;
+
+    container.appendChild(block);
+
+    // restore previous answer (kept)
+    const previousAnswer = responses[q.question];
+    if (previousAnswer) {
+      document.querySelector(`[value="${previousAnswer}"]`)?.setAttribute('checked', 'checked');
+      const selectEl = document.querySelector("select[name='answer']");
+      if (selectEl) selectEl.value = previousAnswer;
+      const inputEl = document.querySelector("input[name='answer'][type='text']");
+      if (inputEl) inputEl.value = previousAnswer;
+    }
+
+    // NEXT
+    document.getElementById("nextQuestionBtn")?.addEventListener("click", () => {
+      const answerInput = document.querySelector("[name='answer']:checked") || document.querySelector("[name='answer']");
+      const answer = answerInput?.value || "";
+      if (!answer.trim()) return alert("Please provide an answer.");
+      responses[q.question] = answer;
+      currentQuestionIndex = index + 1;
+      showQuestion(currentQuestionIndex, "forward");
+    });
+
+    // BACK
+    document.getElementById("backQuestionBtn")?.addEventListener("click", () => {
+      currentQuestionIndex = index - 1;
+      showQuestion(currentQuestionIndex, "backward");
+    });
+  }
+
+  // review & submit (kept)
+  document.body.addEventListener("click", (e) => {
+    if (e.target.id !== "reviewAnswersBtn") return;
+
+    const currentQ = questions[currentQuestionIndex];
+    const answerInput = document.querySelector("[name='answer']:checked") || document.querySelector("[name='answer']");
+    const answer = answerInput?.value || "";
+    responses[currentQ.question] = answer;
+
+    const reviewList = document.getElementById("reviewList");
+    reviewList.innerHTML = "";
+    questions.forEach((q) => {
+      reviewList.innerHTML += `<p><strong>${q.question}</strong><br>${responses[q.question] || "(no answer)"}</p>`;
+    });
+
+    document.getElementById("reviewModal").style.display = "flex";
+    document.getElementById("cancelReview").onclick = () => {
+      document.getElementById("reviewModal").style.display = "none";
+    };
+
+    document.getElementById("finalSubmit").onclick = async () => {
+      document.getElementById("reviewModal").style.display = "none";
+      document.getElementById("doneModal").style.display = "flex";
+
+      await submitResponsesToFirestore(responses);
+
+      setTimeout(() => {
+        const doneBtn = document.getElementById("doneBtn");
+        if (!doneBtn) return;
+
+        doneBtn.onclick = async () => {
+          doneBtn.disabled = true;
+          doneBtn.innerHTML = "Processing...⏳";
+
+          document.getElementById("questionsContainer").style.display = "none";
+          document.getElementById("jobTitle").style.display = "none";
+          document.getElementById("jobDetails").style.display = "none";
+
+          await new Promise(resolve => {
+            const unsubscribe = auth.onAuthStateChanged(user => {
+              if (!user) {
+                localStorage.setItem("hp_return_after_auth", window.location.pathname);
+                document.getElementById("authRequiredModal").style.display = "flex";
+                hideSpinner();
+              } else {
+                resolve(user.uid);
+              }
+              unsubscribe();
+            });
+          });
+
+          const userId = auth.currentUser?.uid;
+
+          try {
+            const res = await fetch("https://calculatetotal-z4qyl76lqq-uc.a.run.app", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ uid: userId }),
+            });
+            if (!res.ok) throw new Error("Failed to calculate total");
+
+            doneBtn.style.backgroundColor = "#00c853";
+            doneBtn.innerHTML = "Completed ✅";
+
+            document.getElementById("doneModal").style.display = "none";
+            document.getElementById("completedScreen").style.display = "flex";
+
+            let dotInterval = setInterval(() => {
+              const el = document.getElementById('loadingDots');
+              if (!el) return clearInterval(dotInterval);
+              el.textContent = el.textContent.length >= 3 ? '.' : el.textContent + '.';
+            }, 500);
+
+            const consultBox = document.getElementById("consultationSuggestion");
+            if (consultBox) consultBox.style.display = "none";
+          } catch (err) {
+            alert("Error calculating total: " + err.message);
+          }
+        };
+
+        // auto-click after 2s
+        setTimeout(() => doneBtn.click(), 2000);
+      }, 100);
+    };
+  });
+
+  // util (kept)
+  function lockScroll() { document.body.style.overflow = 'hidden'; }
+  function unlockScroll() { document.body.style.overflow = ''; }
+
+  // schedule link (kept)
+  const scheduleLink = document.getElementById("scheduleProLink");
+  if (scheduleLink) {
+    scheduleLink.addEventListener("click", async (e) => {
+      e.preventDefault();
+
+      const userId = await new Promise((resolve) => {
+        const unsubscribe = auth.onAuthStateChanged(user => {
+          if (!user) {
+            localStorage.setItem("hp_return_after_auth", window.location.pathname);
+            document.getElementById("authRequiredModal").style.display = "flex";
+            hideSpinner();
+          } else {
+            resolve(user.uid);
+            unsubscribe();
+          }
+        });
+      });
+
+      const job = JSON.parse(localStorage.getItem("hp_selected_job"));
+      if (!userId || !job || !job.categoryName || !job.title) {
+        alert("Something went wrong. Please make sure you're signed in and selected a job.");
+        return;
+      }
+
+      try {
+        const categoryRef = doc(db, "services", job.categoryName);
+        const categorySnap = await getDoc(categoryRef);
+        if (!categorySnap.exists()) {
+          alert("Service category not found.");
+          return;
+        }
+
+        const categoryData = categorySnap.data();
+        const consultationDescription = categoryData?.consultationDescription || {};
+
+        const cartInfoRef = collection(db, "clients", userId, "cart_info");
+        const metadataRef = doc(cartInfoRef, "metadata");
+
+        await setDoc(doc(cartInfoRef, "responses1"), {
+          jobTitle: `${job.title} Consultation`,
+          categoryName: job.categoryName,
+          basePrice: 20.0,
+          calculatedPrice: 20.0,
+          quantity: 1,
+          timestamp: new Date(),
+        });
+
+        await setDoc(metadataRef, {
+          availableOptions: ["Consultation"],
+          categoryName: job.categoryName,
+          consultationDescription,
+          quantity: 1,
+          proPay: 20.0,
+          totalPrice: { subtotal: 20.0, savings: 0.0, grandTotal: 20.0 },
+          timeLimit: 30,
+        });
+
+        alert("Consultation added to your cart!");
+        window.location.href = "booking.html";
+      } catch (err) {
+        console.error("Error scheduling consultation:", err);
+        alert("Something went wrong. Please try again.");
+      }
+    });
+  }
+
+  // legacy submit button listener (kept but guarded)
+  const submitBtn = document.getElementById("submitResponses");
+  if (submitBtn) {
+    submitBtn.addEventListener("click", async () => {
+      const userId = await new Promise((resolve) => {
+        const unsubscribe = auth.onAuthStateChanged(user => {
+          if (!user) {
+            localStorage.setItem("hp_return_after_auth", window.location.pathname);
+            document.getElementById("authRequiredModal").style.display = "flex";
+            hideSpinner();
+          } else {
+            resolve(user.uid);
+            unsubscribe();
+          }
+        });
+      });
+
+      const job = JSON.parse(localStorage.getItem("hp_selected_job"));
+      const questions = JSON.parse(localStorage.getItem("hp_questions"));
+      if (!auth.currentUser) {
+        localStorage.setItem("hp_return_after_auth", window.location.pathname);
+        document.getElementById("authRequiredModal").style.display = "flex";
+        hideSpinner();
+      }
+
+      const responses = {};
+      questions.forEach((q, i) => {
+        const el = document.querySelector(`[name='q${i}']:checked`) || document.querySelector(`[name='q${i}']`);
+        responses[q.question] = el?.value || "";
+      });
+
+      if (Object.values(responses).some(val => val.trim() === "")) {
+        return alert("Please answer all questions.");
+      }
+
+      try {
+        const jobRef = doc(db, "services", job.categoryName, "Jobs", job.title);
+        const jobSnap = await getDoc(jobRef);
+        if (!jobSnap.exists()) return alert("Job not found.");
+        const jobData = jobSnap.data();
+
+        const categoryRef = doc(db, "services", job.categoryName);
+        const categorySnap = await getDoc(categoryRef);
+        const categoryData = categorySnap.exists() ? categorySnap.data() : {};
+
+        const pricingRef = doc(db, "services", job.categoryName, "Jobs", job.title, "jobDetails", "pricingParameters");
+        const pricingSnap = await getDoc(pricingRef);
+        const pricingParams = pricingSnap.exists() ? pricingSnap.data() : {};
+        const basePrice = typeof pricingParams.basePrice === 'number' ? pricingParams.basePrice : Number(job.price) || 0;
+        const maxPrice = pricingParams.maxPrice || 0;
+        delete pricingParams.basePrice;
+        delete pricingParams.maxPrice;
+        const hourly = categoryData.hourly || 0;
+        const fireSale = jobData.fireSale || 0;
+        const timeLimit = jobData.timeLimit || 0;
+
+        let availableOptions = [];
+        try {
+          if (Array.isArray(jobData.availableOptions)) {
+            availableOptions = jobData.availableOptions;
+          } else if (typeof jobData.availableOptions === "string") {
+            availableOptions = JSON.parse(jobData.availableOptions);
+          }
+        } catch (e) {
+          console.warn("Failed to parse availableOptions", e);
+          availableOptions = [];
+        }
+
+        const filteredResponses = {};
+        for (const [question, answer] of Object.entries(responses)) {
+          if (pricingParams[question]) {
+            filteredResponses[question] = { question, answer, value: pricingParams[question][answer] || 0 };
+          }
+        }
+
+        const cartInfoRef = collection(db, "clients", userId, "cart_info");
+        const metadataRef = doc(db, "clients", userId, "cart_info", "metadata");
+        const metadataSnap = await getDoc(metadataRef);
+
+        if (metadataSnap.exists()) {
+          const existing = metadataSnap.data();
+          if (existing.categoryName !== job.categoryName) {
+            return alert("You can only shop one category at a time. Please complete or clear your cart first.");
+          }
+          const updatedSavings = (existing.totalPrice?.savings || 0) + fireSale;
+          if (!basePrice || basePrice <= 0) {
+            return alert("This job has no price. Please contact support.");
+          }
+          await setDoc(metadataRef, {
+            categoryName: job.categoryName,
+            availableOptions,
+            serviceDescription: categoryData.serviceDescription || {},
+            timeLimit,
+            hourly: categoryData.hourly || 0,
+            totalPrice: { subtotal: basePrice, grandTotal: basePrice, savings: updatedSavings }
+          });
+        } else {
+          await setDoc(metadataRef, {
+            categoryName: job.categoryName,
+            availableOptions,
+            serviceDescription: categoryData.serviceDescription || {},
+            timeLimit,
+            hourly: categoryData.hourly || 0,
+            totalPrice: { subtotal: basePrice, grandTotal: basePrice, savings: fireSale }
+          });
+        }
+
+        let counter = 1;
+        let nextId = `responses${counter}`;
+        while ((await getDoc(doc(cartInfoRef, nextId))).exists()) {
+          counter++;
+          nextId = `responses${counter}`;
+        }
+
+        await setDoc(doc(cartInfoRef, nextId), {
+          jobTitle: job.title,
+          categoryName: job.categoryName,
+          quantity: 1,
+          basePrice,
+          maxPrice,
+          responses: filteredResponses,
+          savings: fireSale,
+          timestamp: new Date(),
+          proID: job.proID || "No Pro Assigned"
+        });
+
+        alert("Job added to cart!");
+        window.location.href = "booking.html";
+      } catch (e) {
+        console.error(e);
+        alert("Error adding to cart: " + e.message);
+      }
+    });
+  }
+}); // closes DOMContentLoaded
+
+// kept: submitResponsesToFirestore
+async function submitResponsesToFirestore(responses) {
+  const job = JSON.parse(localStorage.getItem("hp_selected_job"));
+
+  await new Promise(resolve => {
+    const unsubscribe = auth.onAuthStateChanged(user => {
+      if (!user) {
+        localStorage.setItem("hp_return_after_auth", window.location.pathname);
+        document.getElementById("authRequiredModal").style.display = "flex";
+        hideSpinner();
+      } else {
+        resolve(user.uid);
+      }
+      unsubscribe();
+    });
+  });
+
+  const userId = auth.currentUser?.uid;
+  const questions = JSON.parse(localStorage.getItem("hp_questions"));
+
+  const jobRef = doc(db, "services", job.categoryName, "Jobs", job.title);
+  const jobSnap = await getDoc(jobRef);
+  const jobData = jobSnap.exists() ? jobSnap.data() : {};
+
+  const categoryRef = doc(db, "services", job.categoryName);
+  const categorySnap = await getDoc(categoryRef);
+  const categoryData = categorySnap.exists() ? categorySnap.data() : {};
+
+  const pricingRef = doc(db, "services", job.categoryName, "Jobs", job.title, "jobDetails", "pricingParameters");
+  const pricingSnap = await getDoc(pricingRef);
+  const pricingParams = pricingSnap.exists() ? pricingSnap.data() : {};
+  const basePrice = typeof pricingParams.basePrice === 'number' ? pricingParams.basePrice : Number(job.price) || 0;
+  const maxPrice = pricingParams.maxPrice || 0;
+  delete pricingParams.basePrice;
+  delete pricingParams.maxPrice;
+
+  let availableOptions = Array.isArray(jobData.availableOptions) ? jobData.availableOptions : [];
+  const fireSale = jobData.fireSale || 0;
+  const timeLimit = jobData.timeLimit || 0;
+  const durationStr = `${Math.floor(timeLimit / 60)} hr ${timeLimit % 60} min`;
+
+  const filteredResponses = {};
+  for (const [question, answer] of Object.entries(responses)) {
+    if (pricingParams[question]) {
+      filteredResponses[question] = { question, answer, value: pricingParams[question][answer] || 0 };
+    }
+  }
+
+  const cartInfoRef = collection(db, "clients", userId, "cart_info");
+  const metadataRef = doc(db, "clients", userId, "cart_info", "metadata");
+  const metadataSnap = await getDoc(metadataRef);
+  const updatedSavings = ((metadataSnap.data()?.totalPrice?.savings) || 0) + fireSale;
+
+  await setDoc(metadataRef, {
+    categoryName: job.categoryName,
+    availableOptions,
+    serviceDescription: categoryData.serviceDescription || {},
+    timeLimit,
+    hourly: categoryData.hourly || 0,
+    totalPrice: { subtotal: basePrice, grandTotal: basePrice, savings: updatedSavings }
+  }, { merge: true });
+
+  let counter = 1;
+  let nextId = `responses${counter}`;
+  while ((await getDoc(doc(cartInfoRef, nextId))).exists()) {
+    counter++;
+    nextId = `responses${counter}`;
+  }
+
+  await setDoc(doc(cartInfoRef, nextId), {
+    jobTitle: job.title,
+    categoryName: job.categoryName,
+    quantity: 1,
+    basePrice,
+    maxPrice,
+    responses: filteredResponses,
+    savings: fireSale,
+    duration: durationStr,
+    timestamp: new Date(),
+    proID: job.proID ?? "",
+  });
+}
+</script>
+
+  <script type="module" src="./widgets/accountHeader.js"></script>
+  </body>
+</html>

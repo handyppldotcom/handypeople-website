@@ -1,0 +1,1469 @@
+<!-- dashboard.html (HP V1.6.4 - iOS SAFARI HARDENED + ProSearch flash-guard + Safe-bottom sheet + VH fix + Map invalidate) -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Handy People • Dashboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- ✅ Google Maps (ZIP geocoding + Places for ProSearchSheet address suggestions) -->
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyC84NLj_xRWVV3XhPjhAw9cEllDFrDhqfQ&libraries=places&loading=async" async defer></script>
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Widgets (must be NON-module scripts) -->
+  <script defer src="/widgets/proSearchSheet.js"></script>
+
+  <style>
+    :root{
+      --bg:#f7faf9;
+      --ink:#0b1220;
+      --muted:#64748b;
+
+      /* Handy People */
+      --hp:#10b981;
+      --hp2:#0f766e;
+
+      --line: rgba(15,23,42,.10);
+      --shadow: 0 16px 50px rgba(2,6,23,.12);
+      --shadow2: 0 10px 26px rgba(2,6,23,.10);
+
+      --r16:16px;
+      --r22:22px;
+
+      --safeTop: env(safe-area-inset-top, 0px);
+      --safeBottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+  margin:0;
+  font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  color:var(--ink);
+
+  background:
+    radial-gradient(980px 520px at 18% -12%, rgba(16,185,129,.22), transparent 55%),
+    radial-gradient(980px 520px at 86% -14%, rgba(15,118,110,.18), transparent 58%),
+    linear-gradient(180deg, rgba(255,255,255,.94), rgba(247,250,249,.94)),
+    var(--bg);
+
+  overflow:hidden;
+  height:100vh;
+  overscroll-behavior:none;
+  touch-action: manipulation;
+}
+
+    .hp-app{
+      position:relative;
+      height:100vh;
+      width:100%;
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+    }
+
+    /* Top header area */
+    .hp-top{
+      padding: calc(var(--safeTop) + 14px) 16px 12px;
+      flex: 0 0 auto;
+      position:relative;
+      z-index:5;
+    }
+
+    /* Glass header card */
+    .hp-topCard{
+      border-radius: 22px;
+      border: 1px solid rgba(15,23,42,.10);
+      background:
+        radial-gradient(900px 420px at 10% 10%, rgba(16,185,129,.10), transparent 55%),
+        radial-gradient(900px 420px at 90% 10%, rgba(15,118,110,.10), transparent 55%),
+        rgba(255,255,255,.78);
+      box-shadow: var(--shadow2);
+      backdrop-filter: blur(12px);
+      padding: 14px 14px 12px;
+      position:relative;
+      overflow:hidden;
+    }
+    .hp-topCard::before{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      pointer-events:none;
+      background:
+        radial-gradient(520px 260px at 30% 0%, rgba(16,185,129,.10), transparent 60%),
+        radial-gradient(520px 260px at 80% 0%, rgba(15,118,110,.10), transparent 60%);
+      opacity:.9;
+    }
+    .hp-topInner{ position:relative; z-index:1; }
+
+    .hp-greeting{
+      font-weight:950;
+      letter-spacing:-.03em;
+      font-size:24px;
+      margin:0 0 4px;
+    }
+    .hp-subline{
+      margin:0 0 12px;
+      font-size:13px;
+      font-weight:850;
+      color:rgba(100,116,139,.95);
+    }
+
+    .hp-searchRow{
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+
+    /* fake search pill (opens ProSearchSheet) */
+    .hp-searchPill{
+      flex:1;
+      height:46px;
+      border-radius:999px;
+      background: rgba(255,255,255,.92);
+      border:1px solid rgba(15,23,42,.10);
+      box-shadow: 0 10px 22px rgba(2,6,23,.06);
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:0 14px;
+      cursor:pointer;
+      user-select:none;
+      transition: transform .06s ease, box-shadow .15s ease, border-color .15s ease;
+      position:relative;
+      overflow:hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .hp-searchPill::after{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      pointer-events:none;
+      background:
+        radial-gradient(180px 120px at 20% 40%, rgba(16,185,129,.10), transparent 70%),
+        radial-gradient(180px 120px at 80% 20%, rgba(15,118,110,.08), transparent 70%);
+      opacity:.8;
+    }
+    .hp-searchPill:hover{
+      border-color: rgba(16,185,129,.30);
+      box-shadow: 0 14px 28px rgba(2,6,23,.08);
+    }
+    .hp-searchPill:active{ transform: translateY(1px); }
+
+    .hp-searchIcon{
+      width:18px;height:18px;
+      opacity:.60;
+      position:relative;
+      z-index:1;
+    }
+    .hp-searchText{
+      font-weight:900;
+      color:rgba(100,116,139,.95);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      position:relative;
+      z-index:1;
+    }
+
+    .hp-btn{
+      height:46px;
+      padding:0 14px;
+      border-radius:999px;
+      background: rgba(255,255,255,.92);
+      border:1px solid rgba(15,23,42,.10);
+      box-shadow: 0 10px 22px rgba(2,6,23,.06);
+      font-weight:950;
+      cursor:pointer;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      white-space:nowrap;
+      transition: transform .06s ease, box-shadow .15s ease, border-color .15s ease, filter .15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .hp-btn:hover{
+      border-color: rgba(16,185,129,.30);
+      box-shadow: 0 14px 28px rgba(2,6,23,.08);
+      filter: brightness(1.01);
+    }
+    .hp-btn:active{ transform: translateY(1px); }
+
+    .hp-chips{
+      display:flex;
+      gap:8px;
+      margin-top:12px;
+      overflow:auto;
+      padding-bottom:6px;
+      -webkit-overflow-scrolling:touch;
+      scrollbar-width: none;
+    }
+    .hp-chips::-webkit-scrollbar{ display:none; }
+
+    .hp-chip{
+      flex:0 0 auto;
+      border-radius:999px;
+      border:1px solid rgba(15,23,42,.10);
+      background: rgba(255,255,255,.92);
+      padding:10px 12px;
+      font-weight:950;
+      font-size:12px;
+      cursor:pointer;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      box-shadow: 0 10px 22px rgba(2,6,23,.06);
+      transition: transform .06s ease, border-color .15s ease, box-shadow .15s ease, background .15s ease;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .hp-chip:hover{
+      border-color: rgba(16,185,129,.35);
+      box-shadow: 0 14px 28px rgba(2,6,23,.08);
+    }
+    .hp-chip:active{ transform: translateY(1px); }
+
+    /* Map area */
+    .hp-mapWrap{
+      position:relative;
+      flex: 1 1 auto;
+      min-height:0;
+      overflow:hidden;
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      box-shadow: 0 -18px 55px rgba(2,6,23,.06);
+    }
+
+    #map{
+      position:absolute;
+      inset:0;
+      border-top-left-radius:22px;
+      border-top-right-radius:22px;
+    }
+
+    /* small tag */
+    .hp-mapTag{
+      position:absolute;
+      left:14px;
+      top:14px;
+      z-index:500;
+      padding:10px 12px;
+      background:
+        radial-gradient(520px 260px at 20% 10%, rgba(16,185,129,.12), transparent 60%),
+        rgba(255,255,255,.92);
+      border:1px solid rgba(15,23,42,.10);
+      border-radius:16px;
+      box-shadow: var(--shadow2);
+      max-width:min(560px, calc(100% - 28px));
+      backdrop-filter: blur(10px);
+    }
+    #mapTagTitle{ font-weight:950; font-size:13px; }
+    #mapTagSub{ margin-top:2px; font-size:12px; font-weight:850; color:rgba(100,116,139,.95); }
+
+    /* ZIP lock overlay */
+    .hp-zipLock{
+      position:absolute;
+      inset:0;
+      z-index:800;
+      background: rgba(2,6,23,.45);
+      backdrop-filter: blur(7px);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 22px 16px;
+    }
+    .hp-zipCard{
+      width:min(520px, 100%);
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,.18);
+      background:
+        radial-gradient(900px 420px at 15% 0%, rgba(16,185,129,.18), transparent 60%),
+        radial-gradient(900px 420px at 85% 0%, rgba(15,118,110,.18), transparent 60%),
+        rgba(255,255,255,.10);
+      box-shadow: 0 28px 80px rgba(0,0,0,.35);
+      padding: 16px;
+      color: #fff;
+    }
+    .hp-zipTitle{
+      font-weight:950;
+      letter-spacing:-.02em;
+      font-size:18px;
+      margin: 2px 0 6px;
+    }
+    .hp-zipSub{
+      margin:0 0 12px;
+      font-weight:850;
+      font-size:13px;
+      color: rgba(255,255,255,.78);
+      line-height:1.35;
+    }
+    .hp-zipPill{
+      height: 54px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.20);
+      background: rgba(255,255,255,.92);
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      padding: 0 14px;
+      box-shadow: 0 16px 45px rgba(2,6,23,.22);
+      overflow:hidden;
+    }
+    .hp-zipPill input{
+      flex:1;
+      border:0;
+      outline:none;
+      background:transparent;
+      font-size:16px; /* ✅ iOS: prevent zoom */
+      font-weight:950;
+      letter-spacing:.06em;
+      text-transform:uppercase;
+      color: rgba(11,18,32,.95);
+    }
+    .hp-zipPill input::placeholder{
+      letter-spacing:.08em;
+      color: rgba(100,116,139,.95);
+      font-weight:950;
+    }
+    .hp-zipGo{
+      height: 40px;
+      border-radius: 999px;
+      border: 0;
+      padding: 0 14px;
+      font-weight:950;
+      cursor:pointer;
+      color:#fff;
+      background: linear-gradient(135deg, var(--hp), var(--hp2));
+      box-shadow: 0 14px 30px rgba(16,185,129,.20);
+      transition: transform .06s ease, filter .15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .hp-zipGo:active{ transform: translateY(1px); }
+    .hp-zipGo[disabled]{ opacity:.55; cursor:not-allowed; }
+
+    .hp-zipErr{
+      margin-top:10px;
+      font-weight:900;
+      font-size:12px;
+      color: rgba(255,255,255,.86);
+      opacity:.9;
+      display:none;
+      word-break:break-word;
+    }
+    .hp-zipErr.show{ display:block; }
+
+    /* toast */
+    .hp-toast{
+      position:fixed;
+      left:50%;
+      bottom: calc(var(--safeBottom) + 18px);
+      transform:translateX(-50%);
+      background: rgba(11,18,32,.92);
+      color:#fff;
+      border-radius: 999px;
+      padding:10px 14px;
+      font-weight:950;
+      font-size:13px;
+      box-shadow: var(--shadow);
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .18s ease, transform .18s ease;
+      z-index: 9999;
+    }
+    .hp-toast.show{
+      opacity:1;
+      transform:translateX(-50%) translateY(-4px);
+    }
+
+    /* -------- Auth debug overlay -------- */
+    .hp-authBlock{
+      position:fixed;
+      inset:0;
+      z-index:100000;
+      background: rgba(2,6,23,.72);
+      backdrop-filter: blur(10px);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 20px;
+    }
+    .hp-authCard{
+      width:min(720px, 100%);
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.16);
+      background:
+        radial-gradient(900px 420px at 15% 0%, rgba(16,185,129,.18), transparent 60%),
+        radial-gradient(900px 420px at 85% 0%, rgba(15,118,110,.18), transparent 60%),
+        rgba(17,24,39,.72);
+      color:#fff;
+      box-shadow: 0 30px 90px rgba(0,0,0,.45);
+      padding: 18px;
+    }
+    .hp-authTitle{
+      font-weight:950;
+      font-size:18px;
+      letter-spacing:-.02em;
+      margin:0 0 6px;
+    }
+    .hp-authRow{
+      font-weight:900;
+      color: rgba(255,255,255,.80);
+      font-size:13px;
+      line-height:1.4;
+    }
+    .hp-authRow b{ color:#fff; }
+    .hp-authPre{
+      margin:12px 0 0;
+      padding:12px;
+      border-radius:14px;
+      background: rgba(0,0,0,.35);
+      border: 1px solid rgba(255,255,255,.10);
+      font-size:12px;
+      line-height:1.35;
+      max-height: 260px;
+      overflow:auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .hp-authActions{
+      display:flex;
+      gap:10px;
+      margin-top:14px;
+      flex-wrap:wrap;
+    }
+    .hp-authBtn{
+      height:42px;
+      padding:0 14px;
+      border-radius:999px;
+      border:0;
+      font-weight:950;
+      cursor:pointer;
+    }
+    .hp-authBtnLight{
+      background:#fff;
+      color:#0b1220;
+    }
+    .hp-authBtnGreen{
+      background: linear-gradient(135deg, rgba(16,185,129,1), rgba(15,118,110,1));
+      color:#fff;
+    }
+    .hp-authBtnGhost{
+      background: transparent;
+      border:1px solid rgba(255,255,255,.20);
+      color: rgba(255,255,255,.92);
+    }
+    .hp-authTip{
+      margin-top:10px;
+      font-size:12px;
+      font-weight:850;
+      color: rgba(255,255,255,.70);
+    }
+
+    /* =========================
+       iOS Safari + Mobile hardening
+       ========================= */
+
+    @supports (height: 100dvh){
+      body{ height: 100dvh; }
+      .hp-app{ height: 100dvh; }
+    }
+    @supports not (height: 100dvh){
+      body{ height: calc(var(--vh, 1vh) * 100); }
+      .hp-app{ height: calc(var(--vh, 1vh) * 100); }
+    }
+    @supports (-webkit-touch-callout: none){
+  body{
+    min-height: -webkit-fill-available;
+    -webkit-text-size-adjust: 100%;
+  }
+  .hp-app{
+    min-height: -webkit-fill-available;
+  }
+}
+
+
+    /* Keep header tight on small devices */
+    .hp-top{
+      padding-top: calc(var(--safeTop) + 12px);
+      padding-bottom: 10px;
+    }
+
+    /* Leaflet iOS GPU + sizing */
+    #map, .leaflet-container{
+      height: 100%;
+      width: 100%;
+      -webkit-transform: translateZ(0);
+      transform: translateZ(0);
+    }
+
+    /* =========================
+       ProSearchSheet flash-guard + safe bottom
+       - We hide the sheet by default. JS toggles markSheetOpen/Closed.
+       ========================= */
+    #proSearchSheet,
+    .proSearchSheet,
+    .hp-prosearch,
+    .hp-bottomSheet,
+    .hp-sheet,
+    .sheetRoot,
+    .sheet-overlay,
+    [data-sheet-root],
+    [data-hp-sheet-root]{
+      display:none;
+    }
+
+    /* ✅ ProSearchSheet flash-guard (REAL root id) */
+#hpProSearchRoot{ display:none !important; }
+#hpProSearchRoot.is-open{ display:block !important; }
+
+
+    #proSearchSheet.is-open,
+    .proSearchSheet.is-open,
+    .hp-prosearch.is-open,
+    .hp-bottomSheet.is-open,
+    .hp-sheet.is-open,
+    .sheetRoot.is-open,
+    .sheet-overlay.is-open,
+    [data-sheet-root].is-open,
+    [data-hp-sheet-root].is-open{
+      display:block;
+    }
+
+    #proSearchSheet .sheetPanel,
+    .proSearchSheet .sheetPanel,
+    .hp-prosearch .sheetPanel,
+    .hp-bottomSheet .sheetPanel,
+    .hp-sheet .sheetPanel,
+    .sheetRoot .sheetPanel,
+    .sheet-overlay .sheetPanel,
+    #proSearchSheet .panel,
+    .proSearchSheet .panel,
+    .hp-prosearch .panel,
+    .hp-bottomSheet .panel,
+    .hp-sheet .panel{
+      padding-bottom: calc(var(--safeBottom) + 12px) !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      transform: translate3d(0,0,0);
+    }
+
+    #proSearchSheet,
+    .proSearchSheet,
+    .hp-prosearch,
+    .hp-bottomSheet,
+    .hp-sheet,
+    .sheetRoot,
+    .sheet-overlay{
+      will-change: transform;
+      transform: translate3d(0,0,0);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="hp-app">
+    <header class="hp-top">
+      <div class="hp-topCard">
+        <div class="hp-topInner">
+          <div class="hp-greeting">Dashboard</div>
+          <div class="hp-subline">Enter your ZIP, then pick a pro. Fast booking, clean flow.</div>
+
+          <div class="hp-searchRow">
+            <div class="hp-searchPill" id="openProSearch" role="button" aria-label="Open pro search">
+              <svg class="hp-searchIcon" viewBox="0 0 24 24" fill="none">
+                <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="2" opacity=".7"/>
+                <path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+              </svg>
+              <div class="hp-searchText">Who do you need?</div>
+            </div>
+
+            <button class="hp-btn" id="btnChangeZip" type="button" title="Change ZIP">
+              <span style="font-size:16px;">📍</span>
+              ZIP
+            </button>
+          </div>
+
+          <div class="hp-chips" id="chips" aria-label="Categories">
+            <button class="hp-chip" type="button" data-category="Plumber">🔧 Plumber</button>
+            <button class="hp-chip" type="button" data-category="Electrician">⚡ Electrician</button>
+            <button class="hp-chip" type="button" data-category="Handyman">🛠️ Handyman</button>
+            <button class="hp-chip" type="button" data-category="Appliance Technician">🧰 Appliance</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="hp-mapWrap">
+      <div class="hp-mapTag">
+        <div id="mapTagTitle">Live pros</div>
+        <div id="mapTagSub">Enter your ZIP to unlock the map.</div>
+      </div>
+
+      <div id="map"></div>
+
+      <!-- ZIP Lock Overlay -->
+      <div class="hp-zipLock" id="zipLock">
+        <div class="hp-zipCard">
+          <div class="hp-zipTitle">ENTER ZIP CODE</div>
+          <div class="hp-zipSub">We’ll zoom the map to your area and show Handy People pros nearby.</div>
+
+          <div class="hp-zipPill">
+            <span style="opacity:.75; font-size:16px;">📍</span>
+            <input id="zipInput" inputmode="numeric" autocomplete="postal-code" placeholder="#####" maxlength="5" />
+            <button class="hp-zipGo" id="zipGo" type="button" disabled>Go</button>
+          </div>
+
+          <div class="hp-zipErr" id="zipErr">That ZIP didn’t work. Try another 5-digit ZIP.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="hp-toast" id="toast">Toast</div>
+
+  <script>
+    // ----------------------------
+    // helpers
+    // ----------------------------
+    const $ = (sel) => document.querySelector(sel);
+
+    function showToast(msg, ms=1400){
+      const t = $("#toast");
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => t.classList.remove("show"), ms);
+    }
+
+    function clampZip(v){
+      return String(v || "").replace(/\D/g, "").slice(0,5);
+    }
+
+    function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+    function withTimeout(promise, ms=6000){
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))
+      ]);
+    }
+
+    function escapeHtml(s){
+      return String(s)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+
+    // ----------------------------
+    // state
+    // ----------------------------
+    const state = {
+  map: null,
+  markers: [],
+  zip: localStorage.getItem("hp_zip") || "",
+  zipCenter: null, // {lat,lng}
+
+  // ✅ live pros
+  proMarkersById: new Map(),  // proId -> Leaflet marker
+  prosUnsub: null,            // onSnapshot unsubscribe
+};
+
+    // ----------------------------
+    // iOS viewport height fix (visualViewport) + orientation fixes
+    // ----------------------------
+    function setVH(){
+      const vv = window.visualViewport;
+      const h = vv?.height || window.innerHeight || document.documentElement.clientHeight;
+      document.documentElement.style.setProperty("--vh", (h * 0.01) + "px");
+    }
+
+    function invalidateMapSoon(){
+      try { state.map?.invalidateSize(true); } catch(_){}
+    }
+
+    setVH();
+    window.addEventListener("resize", setVH);
+    window.addEventListener("orientationchange", () => setTimeout(setVH, 200));
+    window.visualViewport?.addEventListener("resize", setVH);
+
+    window.addEventListener("resize", () => setTimeout(invalidateMapSoon, 250));
+    window.addEventListener("orientationchange", () => setTimeout(invalidateMapSoon, 350));
+    window.visualViewport?.addEventListener("resize", () => setTimeout(invalidateMapSoon, 250));
+
+    // ----------------------------
+    // ProSearchSheet open/close markers (CSS flash-guard)
+    // ----------------------------
+    function sheetRootEl(){
+  return document.querySelector(
+    "#hpProSearchRoot," + // ✅ ADD THIS
+    "#proSearchSheet,.proSearchSheet,.hp-prosearch,.hp-bottomSheet,.hp-sheet,.sheetRoot,.sheet-overlay,[data-sheet-root],[data-hp-sheet-root]"
+  );
+}
+
+    function markSheetOpen(){
+      const el = sheetRootEl();
+      if (el) el.classList.add("is-open");
+    }
+    function markSheetClosed(){
+      const el = sheetRootEl();
+      if (el) el.classList.remove("is-open");
+    }
+
+    // ----------------------------
+    // Leaflet Map init
+    // ----------------------------
+    function initMap(){
+      const el = document.getElementById("map");
+      if (!el || !window.L) return;
+
+      state.map = L.map(el, { zoomControl: false }).setView([33.7839, -116.9586], 11);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: ""
+      }).addTo(state.map);
+
+      // iOS: ensure proper initial sizing after layout settles
+      setTimeout(() => invalidateMapSoon(), 250);
+    }
+
+    function clearPins(){
+      state.markers.forEach(m => { try { m.remove(); } catch (_) {} });
+      state.markers = [];
+    }
+
+    function hpPinIcon(){
+      return L.divIcon({
+        className: "",
+        html: `
+          <div style="
+            width:44px;height:44px;border-radius:999px;
+            border:4px solid rgba(16,185,129,.95);
+            background:rgba(255,255,255,.95);
+            display:grid;place-items:center;
+            box-shadow:0 14px 30px rgba(2,6,23,.18);
+            font-weight:950;color:rgba(11,18,32,.92);
+            position:relative;
+            overflow:hidden;
+          ">
+            <span style="
+              position:absolute; inset:-2px; pointer-events:none;
+              background: radial-gradient(16px 16px at 28% 22%, rgba(255,255,255,.7), transparent 65%),
+                          radial-gradient(120px 80px at 60% 110%, rgba(16,185,129,.16), transparent 65%);
+              opacity:.9;
+            "></span>
+            <span style="position:relative; z-index:1;">HP</span>
+          </div>
+        `,
+        iconSize: [44,44],
+        iconAnchor: [22,22],
+      });
+    }
+
+    function proPinIcon(label = "HP"){
+  return L.divIcon({
+    className: "",
+    html: `
+      <div style="
+        width:44px;height:44px;border-radius:999px;
+        border:4px solid rgba(16,185,129,.95);
+        background:rgba(255,255,255,.95);
+        display:grid;place-items:center;
+        box-shadow:0 14px 30px rgba(2,6,23,.18);
+        font-weight:950;color:rgba(11,18,32,.92);
+        position:relative;
+        overflow:hidden;
+      ">
+        <span style="
+          position:absolute; inset:-2px; pointer-events:none;
+          background:
+            radial-gradient(18px 18px at 28% 22%, rgba(255,255,255,.7), transparent 65%),
+            radial-gradient(140px 90px at 60% 120%, rgba(16,185,129,.18), transparent 65%);
+          opacity:.95;
+        "></span>
+        <span style="position:relative; z-index:1;">${escapeHtml(label)}</span>
+      </div>
+    `,
+    iconSize: [44,44],
+    iconAnchor: [22,22],
+  });
+}
+
+function milesBetween(a, b){
+  // haversine
+  const R = 3958.8; // miles
+  const toRad = (x)=> (x*Math.PI/180);
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const s =
+    Math.sin(dLat/2)**2 +
+    Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+
+function fitMapToPros(center, points){
+  if (!state.map) return;
+  const bounds = [];
+  if (center) bounds.push([center.lat, center.lng]);
+  (points || []).forEach(p => bounds.push([p.lat, p.lng]));
+  if (bounds.length >= 2){
+    try { state.map.fitBounds(bounds, { padding:[50,50] }); }
+    catch { state.map.setView([center.lat, center.lng], 12); }
+  } else if (center){
+    state.map.setView([center.lat, center.lng], 12);
+  }
+  setTimeout(() => invalidateMapSoon(), 150);
+}
+
+function clearAllProMarkers(){
+  for (const [, m] of state.proMarkersById){
+    try { m.remove(); } catch {}
+  }
+  state.proMarkersById.clear();
+}
+
+function upsertProMarker({ id, lat, lng, label, popup }){
+  if (!state.map) return;
+
+  const key = String(id);
+  const existing = state.proMarkersById.get(key);
+
+  if (existing){
+    try { existing.setLatLng([lat,lng]); } catch {}
+    return;
+  }
+
+  const icon = proPinIcon(label || "HP");
+  const m = L.marker([lat,lng], { icon }).addTo(state.map);
+
+  if (popup){
+    m.bindPopup(popup, { closeButton: true });
+  }
+
+  state.proMarkersById.set(key, m);
+}
+
+function removeProMarker(id){
+  const key = String(id);
+  const m = state.proMarkersById.get(key);
+  if (!m) return;
+  try { m.remove(); } catch {}
+  state.proMarkersById.delete(key);
+}
+
+
+    // ----------------------------
+    // ZIP → Lat/Lng using Google Geocoder
+    // ----------------------------
+    async function waitForGoogleMaps(timeoutMs = 8000){
+      const start = Date.now();
+      while (!window.google?.maps?.Geocoder) {
+        if (Date.now() - start > timeoutMs) throw new Error("maps_not_ready");
+        await sleep(60);
+      }
+      return true;
+    }
+
+    async function geocodeZipToLatLng(zip){
+      const z = String(zip || "").trim();
+      if (!/^\d{5}$/.test(z)) throw new Error("zip_invalid");
+
+      await waitForGoogleMaps(8000);
+
+      const geocoder = new google.maps.Geocoder();
+
+      const { result, status } = await new Promise((resolve) => {
+        geocoder.geocode(
+          { address: z, componentRestrictions: { country: "US" } },
+          (results, st) => resolve({ result: results?.[0] || null, status: st })
+        );
+      });
+
+      if (status !== "OK" || !result) {
+        const err = new Error(`geocode_${status || "UNKNOWN"}`);
+        err.status = status || "UNKNOWN";
+        throw err;
+      }
+
+      const loc = result.geometry.location;
+      return { lat: loc.lat(), lng: loc.lng() };
+    }
+
+    function setMapTag(text){
+      const sub = $("#mapTagSub");
+      if (sub) sub.textContent = text;
+    }
+
+    function lockZip(){
+      $("#zipErr")?.classList.remove("show");
+      const lock = $("#zipLock");
+      if (lock) lock.style.display = "flex";
+      setMapTag("Enter your ZIP to unlock the map.");
+      setTimeout(() => invalidateMapSoon(), 150);
+    }
+
+    function unlockZip(){
+      const lock = $("#zipLock");
+      if (lock) lock.style.display = "none";
+      setTimeout(() => invalidateMapSoon(), 150);
+    }
+
+    async function applyZip(zip){
+      const z = clampZip(zip);
+      if (!/^\d{5}$/.test(z)) throw new Error("zip_invalid");
+
+      const center = await geocodeZipToLatLng(z);
+
+      state.zip = z;
+      state.zipCenter = center;
+      localStorage.setItem("hp_zip", z);
+
+      unlockZip();
+      setMapTag(`Showing pros near ${z}. Tap a category to pick a pro.`);
+      // ✅ real pros (safe global call)
+if (typeof window.subscribeLiveProsForZip === "function") {
+  window.subscribeLiveProsForZip(z, center);
+} else {
+  console.warn("[pros] subscribeLiveProsForZip not ready yet");
+}
+
+
+
+      showToast(`ZIP set to ${z} ✅`, 1200);
+    }
+
+    // ----------------------------
+    // ProSearch interactions
+    // ----------------------------
+    function openProSearchPrefilled(title){
+      if (!window.ProSearchSheet) return showToast("Pro search is still loading…", 1200);
+
+      if (!state.zip || !state.zipCenter){
+        showToast("Enter your ZIP first.", 1200);
+        lockZip();
+        setTimeout(() => $("#zipInput")?.focus(), 50);
+        return;
+      }
+      markSheetOpen();
+      ProSearchSheet.open({ proTitle: title || "", address: "" });
+      setTimeout(() => invalidateMapSoon(), 300);
+    }
+
+    /* =========================
+       ✅ AUTH GUARD (DEBUG MODE — NO AUTO REDIRECT)
+       ========================= */
+    const START_URL = "https://handyppl.com/start";
+    const AUTH_DEBUG_NO_REDIRECT = true; // ✅ turn off auto redirect until solved
+
+    function renderAuthBlock(reason, details){
+      document.getElementById("hpAuthBlock")?.remove();
+
+      const wrap = document.createElement("div");
+      wrap.id = "hpAuthBlock";
+      wrap.className = "hp-authBlock";
+
+      const msg = String(reason || "auth_required");
+      const det = String(details || "");
+
+      wrap.innerHTML = `
+        <div class="hp-authCard">
+          <div class="hp-authTitle">Dashboard blocked (debug mode)</div>
+          <div class="hp-authRow">Reason: <b>${escapeHtml(msg)}</b></div>
+          ${det ? `<pre class="hp-authPre">${escapeHtml(det)}</pre>` : ""}
+          <div class="hp-authActions">
+            <button class="hp-authBtn hp-authBtnLight" id="hpAuthRetry">Retry auth check</button>
+            <button class="hp-authBtn hp-authBtnGreen" id="hpAuthToStart">Go to Start</button>
+            <button class="hp-authBtn hp-authBtnGhost" id="hpAuthDismiss">Dismiss overlay</button>
+          </div>
+          <div class="hp-authTip">Tip: open DevTools Console for the full stack trace.</div>
+        </div>
+      `;
+      document.body.appendChild(wrap);
+
+      $("#hpAuthRetry")?.addEventListener("click", () => location.reload());
+      $("#hpAuthDismiss")?.addEventListener("click", () => wrap.remove());
+      $("#hpAuthToStart")?.addEventListener("click", () => {
+        const next = encodeURIComponent(location.href);
+        location.href = `${START_URL}?next=${next}&reason=${encodeURIComponent(msg)}`;
+      });
+    }
+
+    function hardRedirectToStart(reason="", details=""){
+      const msg = String(reason || "auth_required");
+
+      // ✅ persist always (even in debug mode)
+      try{
+        localStorage.setItem("hp_last_redirect_reason", msg);
+        localStorage.setItem("hp_last_redirect_from", location.href);
+        localStorage.setItem("hp_last_redirect_at", new Date().toISOString());
+      }catch{}
+
+      if (AUTH_DEBUG_NO_REDIRECT){
+        renderAuthBlock(msg, details || "");
+        return;
+      }
+
+      try{
+        const next = encodeURIComponent(location.href);
+        location.replace(`${START_URL}?next=${next}&reason=${encodeURIComponent(msg)}`);
+      }catch{
+        location.href = START_URL;
+      }
+    }
+
+    async function requireSignedInAndAuthorized(){
+      let mod;
+      try{
+        mod = await import(`/widgets/firebase/firebaseInit.js`);
+      }catch(err){
+        console.error("[auth] firebaseInit import failed:", err);
+        throw new Error("firebaseInit_import_failed");
+      }
+
+      const authSdk = await import(`https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js`);
+      const { getAuth, onAuthStateChanged } = authSdk;
+
+      const authFromInit = mod.auth || mod.firebaseAuth || null;
+      const auth = authFromInit || getAuth(mod.app || undefined);
+
+      const user = await new Promise((resolve) => {
+        const unsub = onAuthStateChanged(auth, (u) => { unsub(); resolve(u || null); });
+      });
+
+      if (!user){
+        throw new Error("not_signed_in");
+      }
+
+      const fs = await import(`https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js`);
+      const { getFirestore, doc, getDoc } = fs;
+
+      const app = mod.app;
+      if (!app){
+        console.warn("[auth] Firebase app missing from firebaseInit; allowing signed-in user only.");
+        return { user };
+      }
+
+      const db = getFirestore(app);
+
+// 🔁 If your collection is "users", change "clients" -> "users"
+const clientRef = doc(db, "clients", user.uid);
+
+let snap;
+try{
+  snap = await getDoc(clientRef);
+
+      }catch(err){
+        console.error("[auth] Firestore read failed:", err);
+
+        const code = err?.code ? `code=${err.code}` : "";
+        const emsg = err?.message ? `message=${err.message}` : "";
+        const extra = [code, emsg].filter(Boolean).join(" | ") || "unknown";
+        const e2 = new Error("firestore_read_failed");
+        e2._details = extra;
+        throw e2;
+      }
+
+      if (!snap.exists()){
+        throw new Error("missing_client_doc");
+      }
+
+      const data = snap.data() || {};
+      if (data.disabled === true || data.blocked === true || data.banned === true){
+        throw new Error("account_disabled");
+      }
+
+      return { user, client: data, db, clientRef };
+    }
+
+    // ----------------------------
+    // Start Dashboard (UI wires)
+    // ----------------------------
+    function startDashboard(authCtx){
+    // make auth ctx accessible to applyZip without rewriting structure
+window.__hpAuthCtxForPros = authCtx;
+
+
+async function saveZipToFirestoreViaFunction(zip){
+  const z = String(zip || "").trim().replace(/\D/g, "").slice(0,5);
+  if (!/^\d{5}$/.test(z)) throw new Error("zip_invalid");
+
+  const mod = await import(`/widgets/firebase/firebaseInit.js`);
+  const fnSdk = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-functions.js");
+  const { getFunctions, httpsCallable } = fnSdk;
+
+  const fns = getFunctions(mod.app, "us-central1");
+  const call = httpsCallable(fns, "saveClientZip");
+
+  await call({ zip: z });
+  return z;
+}
+
+
+
+
+  // ✅ Persist ZIP into clients/{uid}.identity.* WITHOUT replacing identity map
+// - Safe if identity already has many fields (name, phone, street, etc.)
+// - Only writes two leaf fields using field paths
+// - Skips write if zip is invalid or unchanged (optional but recommended)
+
+async function subscribeLiveProsForZip(zip, center){
+  try{
+    // stop previous listener
+    if (typeof state.prosUnsub === "function"){
+      try { state.prosUnsub(); } catch {}
+      state.prosUnsub = null;
+    }
+    clearAllProMarkers();
+
+    if (!authCtx?.db){
+      console.warn("[pros] missing db");
+      return;
+    }
+    if (!/^\d{5}$/.test(String(zip||"")) || !center){
+      console.warn("[pros] zip/center missing");
+      return;
+    }
+
+    const fs = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js");
+    const { collection, query, where, limit, onSnapshot } = fs;
+
+    const prosRef = collection(authCtx.db, "professionals");
+
+    // ✅ Option A (best): pros store a list of zips they serve
+    //   serviceAreaZips: ["92583","92584",...]
+    //
+    // ✅ Option B: pros store identity.zipcode for their “home” zip
+    //
+    // We'll do BOTH, but safely: run ONE query that is guaranteed to exist:
+    // online == true (fast) then filter zip + distance in JS.
+    //
+    // Later, you can tighten it with:
+    // query(prosRef, where("online","==",true), where("serviceAreaZips","array-contains",zip))
+    // (Firestore will prompt you to build an index)
+
+    const q = query(
+      prosRef,
+      where("online", "==", true),
+      limit(250)
+    );
+
+    const maxMiles = 25; // ✅ tune this (radius around ZIP center)
+
+    state.prosUnsub = onSnapshot(q, (snap) => {
+      const seen = new Set();
+      const points = [];
+
+      snap.forEach((docSnap) => {
+        const id = docSnap.id;
+        const d = docSnap.data() || {};
+
+        // location can be nested like your screenshot: location.lat / location.lng
+        const lat = Number(d?.location?.lat);
+        const lng = Number(d?.location?.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+        // ZIP matching (either home zip or served zips)
+        const homeZip =
+          String(d?.identity?.zipcode || d?.identity?.zip || d?.zipcode || d?.zip || "").trim();
+        const servedZips = Array.isArray(d?.serviceAreaZips) ? d.serviceAreaZips : [];
+
+        const zipMatch =
+          homeZip === zip ||
+          servedZips.includes(zip);
+
+        if (!zipMatch) return;
+
+        const dist = milesBetween(center, { lat, lng });
+        if (dist > maxMiles) return;
+
+        seen.add(id);
+        points.push({ lat, lng });
+
+        const label =
+          (String(d?.proTitle || d?.title || "HP").trim().slice(0,2) || "HP").toUpperCase();
+
+        const popup = `
+          <div style="font-family:Inter,system-ui; font-weight:900;">
+            <div style="font-size:13px; font-weight:950;">${escapeHtml(d?.displayName || d?.name || "Pro")}</div>
+            <div style="font-size:12px; opacity:.8; margin-top:2px;">${escapeHtml(d?.proTitle || "Professional")}</div>
+            <div style="font-size:12px; opacity:.75; margin-top:6px;">~${Math.round(dist)} mi • Online</div>
+          </div>
+        `;
+
+        upsertProMarker({ id, lat, lng, label, popup });
+      });
+
+      // remove markers that disappeared
+      for (const [id] of state.proMarkersById){
+        if (!seen.has(id)) removeProMarker(id);
+      }
+
+      // update tag text
+      setMapTag(seen.size
+        ? `Showing ${seen.size} online pro${seen.size===1?"":"s"} near ${zip}.`
+        : `No pros online in ${zip} yet.`
+      );
+
+      // keep map framed nicely
+      fitMapToPros(center, points);
+    }, (err) => {
+      console.warn("[pros] onSnapshot error:", err);
+      setMapTag("Pros unavailable (permissions/index).");
+    });
+
+  }catch(err){
+    console.warn("[pros] subscribe failed:", err);
+    setMapTag("Pros unavailable (setup error).");
+  }
+}
+
+window.subscribeLiveProsForZip = subscribeLiveProsForZip;
+
+  initMap();
+
+  // ----------------------------
+  // Mount ProSearchSheet once
+  // ----------------------------
+  if (window.ProSearchSheet && typeof window.ProSearchSheet.mount === "function"){
+    ProSearchSheet.mount({
+      onSubmit: ({ proTitle, address, lat, lng }) => {
+        console.log("PRO_SEARCH_SUBMIT", { proTitle, address, lat, lng, zip: state.zip, zipCenter: state.zipCenter });
+
+        const t = (proTitle || "").trim();
+        const a = (address || "").trim();
+
+        showToast("Got it ✅", 900);
+
+        const qt = encodeURIComponent(t);
+        const qa = encodeURIComponent(a);
+
+        const qlat = Number.isFinite(lat) ? `&lat=${encodeURIComponent(lat)}` : "";
+        const qlng = Number.isFinite(lng) ? `&lng=${encodeURIComponent(lng)}` : "";
+
+        markSheetClosed();
+        window.location.href = `/bookingflow.html?proTitle=${qt}&address=${qa}${qlat}${qlng}`;
+      },
+      onSchedule: () => showToast("Schedule ahead (wire later)"),
+      onChangeRider: () => showToast("Change rider (wire later)"),
+      onHome: () => showToast("Add home (wire later)"),
+      onWork: () => showToast("Add work (wire later)"),
+      onCustomShortcut: () => showToast("Add shortcut (wire later)"),
+    });
+
+    // ✅ iOS: prevent “flash open” on mount
+    try{
+      if (typeof ProSearchSheet.close === "function") ProSearchSheet.close();
+      markSheetClosed();
+    }catch(_){}
+  } else {
+    console.warn("ProSearchSheet not available yet");
+  }
+
+  // ----------------------------
+  // ZIP UI elements + validation
+  // ----------------------------
+  const zipInput = $("#zipInput");
+  const zipGo = $("#zipGo");
+  const zipErr = $("#zipErr");
+
+  function validateZip(){
+    const v = clampZip(zipInput?.value || "");
+    if (zipInput) zipInput.value = v;
+
+    const ok = /^\d{5}$/.test(v);
+    if (zipGo) zipGo.disabled = !ok;
+    if (zipErr) zipErr.classList.remove("show");
+  }
+
+  // ----------------------------
+  // Open Pro Search
+  // ----------------------------
+  $("#openProSearch")?.addEventListener("click", () => {
+    if (!window.ProSearchSheet) return showToast("Pro search is still loading…", 1200);
+
+    if (!state.zip || !state.zipCenter){
+      showToast("Enter your ZIP first.", 1200);
+      lockZip();
+      setTimeout(() => $("#zipInput")?.focus(), 50);
+      setTimeout(() => validateZip(), 0);
+      return;
+    }
+
+    markSheetOpen();
+    ProSearchSheet.open();
+    setTimeout(() => invalidateMapSoon(), 300);
+  });
+
+  // Category chips -> prefill pro title
+  $("#chips")?.addEventListener("click", (e) => {
+    const el = e.target.closest(".hp-chip");
+    if (!el) return;
+    const cat = String(el.dataset.category || "").trim();
+    openProSearchPrefilled(cat);
+  });
+
+  // ✅ Run immediately so button enables even if input already has value
+  validateZip();
+
+  // ----------------------------
+  // ✅ Preferred ZIP: Firestore > localStorage
+  // (Also prevents double-apply/double-geocode)
+  // ----------------------------
+  const fsZipRaw =
+  authCtx?.client?.identity?.zip ??
+  authCtx?.client?.zip ??
+  authCtx?.client?.identity?.zipcode ??  // (optional legacy fallback)
+  authCtx?.client?.zipcode ??            // (optional legacy fallback)
+  "";
+
+
+const fsZip = clampZip(fsZipRaw);
+const hasFsZip = /^\d{5}$/.test(fsZip);
+
+if (hasFsZip){
+  // ✅ If Firestore already has ZIP, never ask for it
+  state.zip = fsZip;
+  localStorage.setItem("hp_zip", fsZip);
+  if (zipInput) zipInput.value = fsZip;
+  validateZip();
+
+  const sub = document.querySelector(".hp-subline");
+  if (sub) sub.textContent = "Pick a pro. We’ll use your saved ZIP automatically.";
+
+  setTimeout(async () => {
+    try { await applyZip(fsZip); }
+    catch { lockZip(); setTimeout(validateZip, 0); }
+  }, 120);
+
+} else {
+  // ✅ No Firestore ZIP → show overlay (but can prefill from localStorage)
+  const ls = clampZip(localStorage.getItem("hp_zip") || "");
+  if (zipInput && /^\d{5}$/.test(ls)) zipInput.value = ls;
+
+  lockZip();
+  setTimeout(() => $("#zipInput")?.focus(), 50);
+  setTimeout(() => validateZip(), 0);
+}
+
+
+  // ----------------------------
+  // ZIP input listeners
+  // ----------------------------
+  ["input", "keyup", "change", "paste"].forEach(evt => {
+    zipInput?.addEventListener(evt, () => setTimeout(validateZip, 0));
+  });
+
+  zipInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter"){
+      e.preventDefault();
+      validateZip();
+      if (zipGo && !zipGo.disabled) zipGo.click();
+    }
+  });
+
+  // ----------------------------
+  // ZIP Go button
+  // ----------------------------
+  zipGo?.addEventListener("click", async () => {
+  if (zipGo?.disabled) return;
+
+  const z = clampZip(zipInput?.value || "");
+  zipGo.disabled = true;
+  zipErr?.classList.remove("show");
+
+  try{
+    // 1) zoom + unlock + subscribe pros
+    await applyZip(z);
+
+    // 2) ONLY save if Firestore doesn’t already have a zip
+    const existing =
+  clampZip(authCtx?.client?.identity?.zip || authCtx?.client?.zip || "");
+
+
+    if (!/^\d{5}$/.test(existing)){
+      const saved = await saveZipToFirestoreViaFunction(z);
+
+      // keep local client cache in sync so we don’t prompt again this session
+      authCtx.client = authCtx.client || {};
+      authCtx.client.identity = authCtx.client.identity || {};
+      authCtx.client.identity.zip = saved;
+    }
+
+  }catch(err){
+    const msg = String(err?.message || err?.status || "");
+    console.warn("ZIP apply/save failed:", err);
+
+    if (zipErr){
+      if (msg.includes("REQUEST_DENIED")) {
+        zipErr.textContent = "Google blocked the request (REQUEST_DENIED). Check API key restrictions, billing, and Geocoding API.";
+      } else if (msg.includes("OVER_QUERY_LIMIT")) {
+        zipErr.textContent = "Google says OVER_QUERY_LIMIT. Billing/quota issue.";
+      } else if (msg.includes("ZERO_RESULTS")) {
+        zipErr.textContent = "ZIP not found (ZERO_RESULTS). Try another ZIP.";
+      } else if (msg.includes("maps_not_ready")) {
+        zipErr.textContent = "Google Maps still loading. Refresh and try again.";
+      } else if (msg.includes("zip_invalid")) {
+        zipErr.textContent = "Enter a valid 5-digit ZIP.";
+      } else {
+        zipErr.textContent = `ZIP failed: ${msg}`;
+      }
+      zipErr.classList.add("show");
+    }
+
+    showToast("ZIP failed.", 1100);
+    lockZip();
+    setTimeout(validateZip, 0);
+  }finally{
+    validateZip();
+  }
+});
+
+
+  // Change ZIP button
+  $("#btnChangeZip")?.addEventListener("click", () => {
+    lockZip();
+    setTimeout(() => $("#zipInput")?.focus(), 50);
+    setTimeout(() => validateZip(), 0);
+  });
+}
+
+
+    /* ✅ Auth-gated boot (DEBUG MODE prevents auto redirect) */
+   window.addEventListener("DOMContentLoaded", async () => {
+  try{
+    const authCtx = await withTimeout(requireSignedInAndAuthorized(), 8000);
+    startDashboard(authCtx);
+  }catch(e){
+        console.error("[auth_guard_failed]", e);
+
+        const reason = String(e?.message || "auth_guard_failed");
+        const details =
+          `message: ${String(e?.message || "")}\n` +
+          `code: ${String(e?.code || "")}\n` +
+          `extra: ${String(e?._details || "")}\n` +
+          `name: ${String(e?.name || "")}\n` +
+          `stack:\n${String(e?.stack || "")}`;
+
+        hardRedirectToStart(reason, details);
+        return;
+      }
+    });
+  </script>
+</body>
+</html>

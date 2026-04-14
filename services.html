@@ -1,0 +1,769 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Handy People - Home</title>
+    <link rel="stylesheet" href="styles/services.css" />
+    <link rel="icon" type="image/png" href="images/HPICON.png" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles/header.css" />
+    <link rel="stylesheet" href="styles/spinner.css" />
+    <link rel="stylesheet" href="styles/footer.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"/>
+
+
+  <script type="module" src="./widgets/firebase/firebaseInit.js"></script>
+
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+</head>
+<body>
+
+  <div id="header"></div>
+
+  <!-- Main Container as Flex Container -->
+  <div class="main-container" style="display: flex; align-items: flex-start;">
+    
+   <div id="sidebarTab" class="sidebar-tab">></div>
+
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="category-list">
+        <h3 class="sidebar-title">CATEGORIES</h3>
+        <ul id="category-links"></ul>
+      </div>
+    </aside>
+
+    
+
+    <!-- Services Section -->
+    <div class="services-container">
+      <div id="services-list" class="service-list">
+        <p>Loading services...</p>
+      </div>
+    </div>
+
+  </div> <!-- END of .main-container -->
+
+  <!-- MODAL STRUCTURE -->
+  <div id="serviceModal" class="modal" style="display:none;">
+    <div class="modal-content">
+      <button class="close" aria-label="Close">&times;</button>
+      <div class="modal-body">
+        <h2 id="modalTitle">Service Title</h2>
+        <div class="modal-meta">
+          <div><strong>Duration:</strong> <span id="modalDuration"></span></div>
+          <div><strong>Avg. Price:</strong> <span id="modalAvgPrice"></span></div>
+        </div>
+        <p id="modalLongDesc" class="modal-description"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="addToCartBtn">Add to Cart</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login Modal -->
+<div id="loginModal" class="modal" style="display:none;">
+  <div class="modal-content login-modal-box">
+    <button class="close" aria-label="Close">&times;</button>
+    <iframe
+  id="loginIframe"
+  src="login.html"
+  scrolling="no"
+  style="display:block; width:100%; height:520px; border:none; overflow:hidden;"
+></iframe>
+  </div>
+</div>
+
+
+  <div id="footer"></div>
+</body>
+
+
+
+        <!-- Old (compat, uses eval) -->
+<!-- REMOVE THESE -->
+<!--
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+-->
+
+<script type="module">
+ // ✅ Use your already-initialized app/db/auth
+  import { app, db, auth } from '/widgets/firebase/firebaseInit.js';
+
+  // ✅ Helpers (same SDK version as firebaseInit.js)
+  import { collection, doc, getDoc, setDoc, getDocs, updateDoc } 
+  from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+import { onAuthStateChanged } 
+  from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js';
+
+  // ✅ Fix spinner path for /services
+  import { showSpinner, hideSpinner } from '/widgets/spinner.js';
+
+
+  localStorage.setItem("hp_user_id", "test-user-id");
+
+
+  window.addEventListener("load", async () => {
+    showSpinner();
+
+    // queue to resume work after login
+window._hpPendingAction = null;
+
+// resume after iframe reports success
+window.addEventListener('message', async (event) => {
+  if (event?.data?.type === 'login-success') {
+    // close the login modal
+    document.getElementById("loginModal").style.display = "none";
+
+    // ensure parent auth token is hydrated
+    try { await auth.currentUser?.getIdToken(true); } catch (e) {}
+
+    // run the queued action
+    if (typeof window._hpPendingAction === 'function') {
+      const fn = window._hpPendingAction;
+      window._hpPendingAction = null;
+      setTimeout(fn, 100); // tiny delay to avoid race w/ Firestore rules
+    }
+  }
+});
+
+window.addEventListener('message', (event) => {
+  if (event.origin !== location.origin) return;
+  if (event.data?.type === 'login-iframe-height') {
+    const h = Math.min(Math.max(event.data.height, 320), 720); // clamp for safety
+    const iframe = document.getElementById('loginIframe');
+    if (iframe) iframe.style.height = h + 'px';
+  }
+});
+
+
+// extra safety net: if auth flips to logged in, also resume
+onAuthStateChanged(auth, async (user) => {
+  if (user && typeof window._hpPendingAction === 'function') {
+    try { await user.getIdToken(true); } catch (e) {}
+    const fn = window._hpPendingAction;
+    window._hpPendingAction = null;
+    setTimeout(fn, 50);
+  }
+});
+
+
+
+  const categoryLinks = document.getElementById("category-links");
+  const servicesList = document.getElementById("services-list");
+
+  try {
+    const servicesSnap = await getDocs(collection(db, "services"));
+    let serviceNames = [];
+
+    servicesSnap.forEach(docSnap => {
+      serviceNames.push(docSnap.id);
+    });
+
+
+      servicesList.innerHTML = "";
+
+
+      for (const name of serviceNames) {
+  const anchorId = name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9\-]/g, "");
+
+  const jobsSnap = await getDocs(collection(db, "services", name, "Jobs"));
+  if (jobsSnap.empty) continue;
+
+  const jobsArray = [];
+  jobsSnap.forEach(doc => jobsArray.push({ id: doc.id, ...doc.data() }));
+  const jobsToShow = [...jobsArray.slice(0, 4)];
+
+// Pad with empty jobs if less than 4
+while (jobsToShow.length < 4) {
+  jobsToShow.push({ title: "", disabled: true });
+}
+
+
+  const li = document.createElement("li");
+  li.innerHTML = `<a href="#${anchorId}">${name}</a>`;
+  categoryLinks.appendChild(li);
+
+  const section = document.createElement("div");
+  section.id = anchorId;
+  section.className = "service-item";
+
+  const titleEl = document.createElement("h3");
+  titleEl.textContent = name;
+  section.appendChild(titleEl);
+
+  const jobsContainer = document.createElement("div");
+  jobsContainer.className = "sub-services";
+
+  jobsToShow.forEach(job => {
+  const jobCard = document.createElement("span");
+  jobCard.className = "job-badge";
+
+  if (job.disabled) {
+    jobCard.style.visibility = "hidden"; // Empty slot placeholder
+  } else {
+    jobCard.textContent = job.title || job.id;
+    jobCard.addEventListener("click", () => openModal(job, name));
+  }
+
+  jobsContainer.appendChild(jobCard);
+});
+
+// at top-level (outside functions)
+let pendingJob = window.pendingJob || null;
+let isRetryingAfterLogin = false;
+
+// listen for child iframe login success
+window.addEventListener('message', (event) => {
+  if (event?.data?.type === 'login-success') {
+    document.getElementById("loginModal").style.display = "none";
+
+    const tryProceed = () => {
+      if (auth.currentUser && pendingJob && !isRetryingAfterLogin) {
+        isRetryingAfterLogin = true;
+        const jobToResume = pendingJob;
+        pendingJob = null;
+        setTimeout(() => {
+          handleAddToCart(jobToResume);
+          isRetryingAfterLogin = false;
+        }, 100);
+      }
+    };
+
+    tryProceed();
+    setTimeout(tryProceed, 150);
+  }
+});
+
+
+
+// Wrap badges
+section.appendChild(jobsContainer); // âœ… Add grid to card
+
+const viewMoreWrapper = document.createElement("div"); // âœ… Wrapper
+viewMoreWrapper.className = "view-more-wrapper";
+
+const viewMoreBtn = document.createElement("button");
+viewMoreBtn.className = "btn-secondary view-more-btn";
+viewMoreBtn.textContent = "View More";
+viewMoreBtn.setAttribute("data-category", name);
+
+viewMoreWrapper.appendChild(viewMoreBtn); // âœ… Button inside wrapper
+section.appendChild(viewMoreWrapper);     // âœ… Wrapper outside grid
+
+servicesList.appendChild(section);        // âœ… Done
+
+
+}
+
+document.querySelectorAll('#category-links a').forEach(link => {
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    const targetId = link.getAttribute('href').substring(1);
+    const target = document.getElementById(targetId);
+    if (!target) return;
+
+    const elementRect = target.getBoundingClientRect();
+    const absoluteElementTop = elementRect.top + window.scrollY;
+    const middle = absoluteElementTop - (window.innerHeight / 2) + (elementRect.height / 2);
+    const headerHeight = 100;
+const offsetTop = absoluteElementTop - (window.innerHeight / 2) + (elementRect.height / 2) - headerHeight;
+
+
+window.scrollTo({
+  top: offsetTop,
+  behavior: 'smooth'
+});
+
+
+    // Highlight logic
+    document.querySelectorAll('.service-item').forEach(el => el.classList.remove('highlighted'));
+    target.classList.add('highlighted');
+    setTimeout(() => target.classList.remove('highlighted'), 2500);
+  });
+});
+} catch (err) {
+    servicesList.innerHTML = `<p style="color:red;">Error loading services: ${err.message}</p>`;
+  } finally {
+    hideSpinner();
+
+  }
+});
+
+/* ---------- Minimal Toast System (drop-in) ---------- */
+(() => {
+  // inject CSS once
+  if (!document.getElementById("hp-toast-style")) {
+    const css = `
+      .hp-toast-wrap{position:fixed;inset:16px 0 auto 0;display:flex;justify-content:center;z-index:99999;pointer-events:none}
+      .hp-toast-stack{display:flex;flex-direction:column;gap:10px;max-width:min(520px,92vw);pointer-events:auto}
+      .hp-toast{
+        display:flex; align-items:flex-start; gap:10px;
+        background:#111827; color:#fff; border-radius:12px; padding:12px 14px;
+        box-shadow:0 10px 30px rgba(0,0,0,.18); opacity:0; transform:translateY(-10px) scale(.98);
+        transition:opacity .22s ease, transform .22s ease;
+        font:500 14px/1.35 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+      }
+      .hp-toast.show{opacity:1; transform:translateY(0) scale(1)}
+      .hp-toast .hp-icon{flex:0 0 auto; width:18px; height:18px; margin-top:2px; opacity:.95}
+      .hp-toast .hp-text{flex:1 1 auto; word-break:break-word}
+      .hp-toast .hp-close{
+        border:0; background:transparent; color:#cbd5e1; cursor:pointer; padding:2px 4px; margin-left:6px;
+        border-radius:8px; font-size:16px; line-height:1;
+      }
+      .hp-toast .hp-close:hover{color:#fff}
+      /* variants */
+      .hp-toast.info{background:#111827}
+      .hp-toast.success{background:#065f46}
+      .hp-toast.error{background:#7f1d1d}
+      @media (prefers-reduced-motion: reduce){
+        .hp-toast{transition:none}
+      }
+    `;
+    const style = document.createElement("style");
+    style.id = "hp-toast-style";
+    style.textContent = css;
+    document.head.appendChild(style);
+  }
+
+  // container once
+  let wrap = document.getElementById("hp-toast-wrap");
+  if (!wrap) {
+    wrap = document.createElement("div");
+    wrap.id = "hp-toast-wrap";
+    wrap.className = "hp-toast-wrap";
+    wrap.innerHTML = `<div class="hp-toast-stack" role="region" aria-live="polite" aria-atomic="true"></div>`;
+    document.body.appendChild(wrap);
+  }
+})();
+
+export function toast(message, opts = {}) {
+  const { type = "info", duration = 2800 } = opts;
+  const stack = document.querySelector("#hp-toast-wrap .hp-toast-stack");
+  if (!stack) return;
+
+  // icon per type
+  const icons = {
+    info:   `<svg class="hp-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 .001 20.001A10 10 0 0 0 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>`,
+    success:`<svg class="hp-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 .001 20.001A10 10 0 0 0 12 2zm-1 14l-4-4 1.4-1.4L11 13.2l5.6-5.6L18 9l-7 7z"/></svg>`,
+    error:  `<svg class="hp-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 .001 20.001A10 10 0 0 0 12 2zm1 11v4h-2v-4h2zm0-6v4h-2V7h2z"/></svg>`
+  };
+
+  const el = document.createElement("div");
+  el.className = `hp-toast ${type}`;
+  el.role = "status";
+  el.innerHTML = `
+    ${icons[type] || icons.info}
+    <div class="hp-text">${message}</div>
+    <button class="hp-close" aria-label="Close">Ã—</button>
+  `;
+
+  // events
+  const remove = () => {
+    el.classList.remove("show");
+    setTimeout(() => el.remove(), 200);
+  };
+  el.querySelector(".hp-close").addEventListener("click", remove);
+
+  stack.appendChild(el);
+  // allow transition
+  requestAnimationFrame(() => el.classList.add("show"));
+
+  // auto dismiss
+  const timer = setTimeout(remove, duration);
+  // pause on hover
+  el.addEventListener("mouseenter", () => clearTimeout(timer), { once: true });
+}
+/* ---------- End Toast System ---------- */
+
+function requireUserOrLogin(job) {
+  const user = auth.currentUser;
+  if (!user) {
+    pendingJob = job || pendingJob;
+    document.getElementById("loginModal").style.display = "flex";
+    toast("Please sign in to add items to your cart.", { type: "info" });
+    return null;
+  }
+  return user;
+}
+
+
+
+
+  function openModal(jobData, categoryName) {
+  document.getElementById("modalTitle").innerText = jobData.title || "No title";
+  document.getElementById("modalDuration").innerText = jobData.duration || "N/A";
+  document.getElementById("modalAvgPrice").innerText = formatUSD(jobData.averagePrice || "0");
+  document.getElementById("modalLongDesc").innerText = jobData.longDescription || "No description available.";
+
+  document.getElementById("addToCartBtn").onclick = async () => {
+  document.getElementById("serviceModal").style.display = "none";
+  await handleAddToCart({ ...jobData, categoryName });
+};
+
+
+
+
+
+  document.getElementById("serviceModal").style.display = "flex";
+}
+
+
+
+
+
+const formatUSD = (str) => {
+  const parts = str.split("-");
+  if (parts.length === 2) {
+    const [min, max] = parts.map(p => p.trim().replace(/[^\d]/g, ''));
+    return `$${Number(min).toLocaleString()} - $${Number(max).toLocaleString()}`;
+  }
+  return `$${str.trim()}`;
+};
+
+
+document.querySelector(".modal .close").addEventListener("click", () => {
+  document.getElementById("serviceModal").style.display = "none";
+});
+
+
+
+  window.addEventListener("click", function (e) {
+    if (e.target.classList.contains("modal")) {
+      document.getElementById("serviceModal").style.display = "none";
+    }
+  });
+
+  let pendingJob = null;
+
+window.addEventListener('message', (event) => {
+  if (event.data?.type === 'login-success') {
+    document.getElementById("loginModal").style.display = "none";
+    if (pendingJob) {
+      handleAddToCart(pendingJob);
+      pendingJob = null;
+    }
+  }
+});
+
+
+
+async function handleAddToCart(job) {
+  if (!auth.currentUser) {
+    // queue the exact action to run after login
+    window._hpPendingAction = () => handleAddToCart(job);
+    document.getElementById("loginModal").style.display = "flex";
+    toast("Please sign in to add items to your cart.", { type: "info" });
+    return;
+  }
+
+  const userId = auth.currentUser.uid;
+
+  const cartRef = collection(db, "clients", userId, "cart_info");
+  const metadataDoc = await getDoc(doc(db, "clients", userId, "cart_info", "metadata"));
+  const availableOptions = metadataDoc.exists() ? metadataDoc.data().availableOptions || [] : [];
+  const existingCategory = metadataDoc.exists() ? metadataDoc.data().categoryName : null;
+
+  if (existingCategory && existingCategory !== job.categoryName) {
+    toast(`You currently have items from the "${existingCategory}" category in your cart. Please complete or clear that first.`, { type: "error" });
+    return;
+  }
+
+  if (job.consultation) {
+    if (availableOptions.includes("Consultation")) {
+      toast("You already have a consultation in your cart. Please complete or clear it first.", { type: "error" });
+      return;
+    }
+
+    await setDoc(doc(cartRef, "responses1"), {
+      jobTitle: (job.title || job.id || "Unknown") + " Consultation",
+      categoryName: job.categoryName,
+      basePrice: Number(job.price) || 0,
+      calculatedPrice: 20.0,
+      quantity: 1,
+      timestamp: new Date(),
+      maxPrice: Number(job.maxPrice) || 0,
+      proID: job.proID || "",
+    });
+
+    await setDoc(doc(db, "clients", userId, "cart_info", "metadata"), {
+      availableOptions: ["Consultation"],
+      categoryName: job.categoryName,
+      consultationDescription: job.consultationDescription || {},
+      quantity: 1,
+      proPay: 20.0,
+      totalPrice: {
+        subtotal: Number(job.price) || 0,
+        savings: 0,
+        grandTotal: Number(job.price) || 0,
+      },
+      timeLimit: 30,
+    });
+
+    toast("Consultation added to cart!", { type: "success" });
+    await new Promise(r => setTimeout(r, 600));
+    window.location.href = "booking.html";
+  } else {
+    if (availableOptions.includes("Consultation")) {
+      toast("Please complete or clear your consultation cart before adding this service.", { type: "error" });
+      return;
+    }
+
+    const questionsDoc = await getDoc(
+      doc(db, "services", job.categoryName, "Jobs", job.title, "jobDetails", "detailsForm")
+    );
+    const questions = questionsDoc.exists() ? questionsDoc.data().questions || [] : [];
+
+    if (!questions.length) {
+      toast("No questions found for this job.", { type: "error" });
+      await new Promise(r => setTimeout(r, 600));
+      window.location.href = "booking.html";
+      return;
+    }
+
+    localStorage.setItem("hp_selected_job", JSON.stringify({
+  title: job.title || job.id || "Unknown",
+  categoryName: job.categoryName,
+  price: job.price || 0,
+  averagePrice: job.averagePrice || 0,
+  consultation: job.consultation || false,
+  maxPrice: job.maxPrice || 0,
+  proID: job.proID || "",
+  consultationDescription: job.consultationDescription || {},
+  availableOptions: job.availableOptions || [],
+
+  // âœ… add these two:
+  duration: job.duration || "",                 // e.g. "2â€“3 hrs" / "Varies"
+  longDescription: job.longDescription || ""    // full text
+}));
+
+
+    localStorage.setItem("hp_questions", JSON.stringify(questions));
+    window.location.href = "details.html";
+  }
+}
+
+const submitBtn = document.getElementById("submitResponses");
+submitBtn?.addEventListener("click", async () => {
+  const user = requireUserOrLogin();
+  if (!user) return;
+  const userId = user.uid;
+
+  const job = JSON.parse(localStorage.getItem("hp_selected_job"));
+  const questions = JSON.parse(localStorage.getItem("hp_questions"));
+
+  if (!job || !questions || !job.title || !job.categoryName) {
+    toast("Missing job or questions data.", { type: "error" });
+    return;
+  }
+
+  const responses = {};
+  questions.forEach((q, i) => {
+    const el = document.querySelector(`[name='q${i}']:checked`) || document.querySelector(`[name='q${i}']`);
+    responses[q.question] = el?.value || "";
+  });
+
+  if (Object.values(responses).some(val => val.trim() === "")) {
+    toast("Please answer all questions.", { type: "error" });
+    return;
+  }
+
+  try {
+    const jobDocRef = doc(db, "services", job.categoryName, "Jobs", job.title);
+    const jobDocSnap = await getDoc(jobDocRef);
+    if (!jobDocSnap.exists()) {
+      toast("Job not found.", { type: "error" });
+      return;
+    }
+    const jobData = jobDocSnap.data();
+
+    const fireSale = jobData.fireSale || 0;
+    const timeLimit = jobData.timeLimit || 0;
+    const availableOptions = Array.isArray(jobData.availableOptions) ? jobData.availableOptions : [];
+
+    let serviceDescription = {};
+    let hourly = 0;
+    const categoryDocSnap = await getDoc(doc(db, "services", job.categoryName));
+    if (categoryDocSnap.exists()) {
+      const categoryData = categoryDocSnap.data();
+      serviceDescription = categoryData.serviceDescription || {};
+      hourly = categoryData.hourly || 0;
+    }
+
+    const pricingSnap = await getDoc(
+      doc(db, "services", job.categoryName, "Jobs", job.title, "jobDetails", "pricingParameters")
+    );
+    const pricingParams = pricingSnap.exists() ? pricingSnap.data() : {};
+    const basePrice = typeof pricingParams.basePrice === "number" ? pricingParams.basePrice : Number(job.price) || 0;
+    const maxPrice = pricingParams.maxPrice || 0;
+    delete pricingParams.basePrice;
+    delete pricingParams.maxPrice;
+
+    const filteredResponses = {};
+    for (const [question, answer] of Object.entries(responses)) {
+      if (pricingParams[question]) {
+        filteredResponses[question] = {
+          question,
+          answer,
+          value: pricingParams[question][answer] || 0
+        };
+      }
+    }
+
+    const cartInfoRef = collection(db, "clients", userId, "cart_info");
+    const metadataRef = doc(db, "clients", userId, "cart_info", "metadata");
+    const metadataSnap = await getDoc(metadataRef);
+
+    if (metadataSnap.exists()) {
+      const existing = metadataSnap.data();
+      if (existing.categoryName !== job.categoryName) {
+        toast("You can only shop one category at a time. Please complete or clear your cart first.", { type: "error" });
+        return;
+      }
+
+      const updatedSavings = (existing.totalPrice?.savings || 0) + fireSale;
+
+      if (!basePrice || basePrice <= 0) {
+        toast("This job has no price. Please contact support.", { type: "error" });
+        return;
+      }
+
+      await updateDoc(metadataRef, {
+        categoryName: job.categoryName,
+        availableOptions,
+        serviceDescription,
+        quantity: 1,
+        proPay: 0,
+        timeLimit,
+        hourly,
+        "totalPrice.subtotal": Object.values(filteredResponses).reduce((sum, r) => sum + (r.value || 0), 0) || basePrice,
+        "totalPrice.grandTotal": Object.values(filteredResponses).reduce((sum, r) => sum + (r.value || 0), 0) || basePrice,
+        "totalPrice.savings": updatedSavings
+      });
+    } else {
+      await setDoc(metadataRef, {
+        categoryName: job.categoryName,
+        availableOptions,
+        serviceDescription,
+        quantity: 1,
+        proPay: 0,
+        timeLimit,
+        hourly,
+        totalPrice: {
+          subtotal: basePrice,
+          grandTotal: basePrice,
+          savings: fireSale
+        }
+      });
+    }
+
+    let counter = 1;
+    let nextId = `responses${counter}`;
+    while ((await getDoc(doc(cartInfoRef, nextId))).exists()) {
+      counter++;
+      nextId = `responses${counter}`;
+    }
+
+    await setDoc(doc(cartInfoRef, nextId), {
+      jobTitle: job.title,
+      categoryName: job.categoryName,
+      quantity: 1,
+      basePrice,
+      maxPrice,
+      responses: filteredResponses,
+      savings: fireSale,
+      timestamp: new Date(),
+      proID: job.proID || "No Pro Assigned"
+    });
+
+    toast("Job added to cart!", { type: "success" });
+    await new Promise(r => setTimeout(r, 600));
+    window.location.href = "booking.html";
+  } catch (e) {
+    console.error(e);
+    toast("Error adding to cart: " + e.message, { type: "error" });
+  }
+});
+
+// View More: go to jobCategory.html for that category (login-gated)
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".view-more-btn");
+  if (!btn) return;
+
+  const category = btn.dataset.category; // set earlier with data-category
+  if (!category) return;
+
+  const user = auth.currentUser;
+
+  if (user) {
+    // ✅ Already signed in → go straight to the category page
+    const encoded = encodeURIComponent(category);
+    window.location.href = `jobCategory.html?category=${encoded}`;
+  } else {
+    // ❌ Not signed in → open login, then redirect after login
+    window._hpPendingAction = () => {
+      const encoded = encodeURIComponent(category);
+      window.location.href = `jobCategory.html?category=${encoded}`;
+    };
+
+    document.getElementById("loginModal").style.display = "flex";
+    toast("Please sign in to view this category.", { type: "info" });
+  }
+});
+
+
+// Close login modal
+document.querySelector("#loginModal .close").addEventListener("click", () => {
+  document.getElementById("loginModal").style.display = "none";
+});
+
+// Optional: Close if clicked outside
+window.addEventListener("click", function (e) {
+  if (e.target.id === "loginModal") {
+    document.getElementById("loginModal").style.display = "none";
+  }
+});
+
+
+
+  
+</script>    
+<script type="module" src="widgets/header.js"></script>
+<script type="module" src="widgets/footer.js"></script>
+<script type="module" src="widgets/spinner.js"></script>
+
+<script>
+  const tab = document.getElementById("sidebarTab");
+  const sidebar = document.querySelector(".sidebar");
+
+  tab.addEventListener("click", () => {
+    sidebar.classList.toggle("open");
+    document.body.classList.toggle("sidebar-open");
+  });
+
+  // Optional: click outside to close
+  window.addEventListener("click", (e) => {
+    if (
+      sidebar.classList.contains("open") &&
+      !sidebar.contains(e.target) &&
+      !tab.contains(e.target)
+    ) {
+      sidebar.classList.remove("open");
+      document.body.classList.remove("sidebar-open");
+    }
+  });
+</script>
+</body>
+</html>

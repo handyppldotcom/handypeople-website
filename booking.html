@@ -1,0 +1,1540 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Booking - Handy People</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"/>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="/styles/sidebar.css" />
+  <link rel="stylesheet" href="styles/accountHeader.css">
+  <link rel="stylesheet" href="styles/spinner.css" />
+  <link rel="stylesheet" href="styles/optionsWidget.css">
+  <link rel="stylesheet" href="styles/booking.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_green.css">
+
+
+<script type="module" src="/widgets/firebase/firebaseInit.js"></script>
+
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+<style>
+  .btn-loading {
+    position: relative;
+    cursor: not-allowed;
+    opacity: 0.9;
+  }
+
+  .btn-loading .btn-spinner {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 999px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: #ffffff;
+    animation: btn-spin 0.6s linear infinite;
+    vertical-align: middle;
+  }
+
+  .btn-loading .btn-spinner + span {
+    margin-left: 0.5rem;
+  }
+
+  @keyframes btn-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+</style>
+
+
+</head>
+ <body>
+
+  <div id="sidebar-container"></div>
+         <button id="hamburger-btn" class="hamburger">
+  <i class="fas fa-bars"></i>
+</button>
+<div id="overlay" class="overlay"></div>
+
+  <div class="main-content">
+    <div class="container">
+      <div class="left-panel">
+        <h1 class="text-3xl font-extrabold text-emerald-700 mb-6 text-center">Book a Professional</h1>
+
+    <div id="cartItems" class="cart-items mt-6"></div>
+
+
+
+        <!-- Service Options Placeholder -->
+        <div id="optionsWidget"></div>
+
+
+        <!-- Address -->
+        <label class="block text-sm font-semibold text-emerald-700 mb-2">Address</label>
+        <select id="addressSelect" class="mb-3 p-3 border border-emerald-300 rounded-lg bg-gray-100 shadow-inner focus:ring-emerald-500 focus:border-emerald-500 transition w-full">
+          <option>Select a Location</option>
+        </select>
+
+        <!-- Address fields (placeholder) -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6"></div>
+
+        <!-- Manage Locations -->
+       <button id="manageLocationsBtn"
+  class="px-4 py-2 bg-emerald-100 text-emerald-700 font-semibold rounded-md shadow-sm hover:bg-emerald-200 transition mb-6 block mx-auto">
+  Manage Locations
+</button>
+
+
+        <!-- Submit -->
+        <div class="flex justify-center">
+          <button id="checkoutBtn" class="submit-btn max-w-md w-full">
+            Checkout
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Summary Panel -->
+      <div class="summary">
+        <p>Subtotal: <strong>$<span id="subtotal">0.00</span></strong></p>
+        <p>Savings: <strong>$<span id="savings">0.00</span></strong></p>
+        <p>Tax: <strong><span id="tax"></span></strong></p>
+
+        <!-- âœ… Applied Coupon Display -->
+        <div id="appliedCouponBox" class="mt-4 hidden">
+          <div class="flex justify-between items-center p-2 bg-emerald-100 border border-emerald-300 rounded-md">
+            <span id="appliedCouponText" class="text-emerald-800 font-medium text-sm"></span>
+            <button id="removeCouponBtn" class="text-red-600 hover:underline text-sm">Remove</button>
+          </div>
+        </div>
+
+        <!-- Coupon Input -->
+        <div class="mt-4">
+          <label for="couponCode" class="block text-sm font-semibold text-emerald-700 mb-1">Promo Code</label>
+          <div class="flex gap-2">
+            <input
+              type="text"
+              id="couponCode"
+              placeholder="Enter code"
+              class="flex-1 px-3 py-2 border border-emerald-300 rounded-md bg-gray-50 shadow-inner focus:ring-emerald-500 focus:border-emerald-500"
+            />
+            <button
+              id="applyCouponBtn"
+              class="px-3 py-2 bg-emerald-600 text-black rounded-md hover:bg-emerald-700 transition text-sm"
+            >
+              Apply
+            </button>
+          </div>
+          <p id="couponMessage" class="text-sm mt-1 text-emerald-600 hidden"></p>
+        </div>
+
+        <p style="font-size: 20px; font-weight: bold; margin-top: 1rem;">
+        Total Before Tax: <strong>$<span id="estimatedTotal">0.00</span></strong>
+        </p>
+      </div>
+    </div>
+   <!-- ðŸ“‹ Responses Modal -->
+<div id="responsesModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+  <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-lg p-6 relative">
+    <h2 class="text-xl font-semibold text-emerald-700 mb-4">Responses</h2>
+    <div id="responsesContent" class="text-gray-700 space-y-3">
+      <!-- Dynamic content goes here -->
+      <p>Loading responses...</p>
+    </div>
+    <button
+      id="closeResponsesBtn"
+      class="absolute top-2 right-2 text-gray-400 hover:text-gray-700 text-lg"
+    >
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+</div>
+
+
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+  <div class="bg-white rounded-lg shadow-lg p-6 max-w-sm w-full">
+    <h2 class="text-lg font-bold mb-4">Remove from Cart</h2>
+    <p class="mb-6 text-gray-700" id="deleteModalText">Are you sure you want to delete this item?</p>
+    <div class="flex justify-end gap-3">
+      <button id="cancelDeleteBtn" class="bg-gray-300 text-gray-800 px-4 py-2 rounded">Cancel</button>
+      <button id="confirmDeleteBtn" class="bg-red-500 text-white px-4 py-2 rounded">OK</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Payment Plan Modal -->
+<div id="paymentPlanModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+  <div class="modal-panel bg-white rounded-xl shadow-xl p-6 relative">
+    <button id="closePlanModal" class="absolute top-2 right-2 text-gray-400 hover:text-gray-700 text-lg">
+      <i class="fas fa-times"></i>
+    </button>
+
+    <h2 class="text-xl font-bold text-emerald-700 mb-4">Choose a payment option</h2>
+
+<div id="payPlanGroup" class="space-y-3" role="radiogroup" aria-label="Payment options">
+  <!-- Pay in full -->
+  <label class="payment-option">
+    <input type="radio" name="payPlan" value="full" checked />
+    <div class="flex-1">
+      <div class="font-semibold">
+        Pay in full today <span class="text-emerald-600">(5% discount)</span>
+      </div>
+      <div class="price">
+        Total after discount: <b id="fullAmountText">$0.00</b>
+      </div>
+    </div>
+  </label>
+
+  <!-- Deposit -->
+  <label class="payment-option">
+    <input type="radio" name="payPlan" value="deposit" />
+    <div class="flex-1">
+      <div class="font-semibold">Deposit + progress payments</div>
+      <div class="price">
+        Deposit today: <b id="depositAmountText">$0.00</b>
+        (<span id="depositPctText">30%</span>)<br />
+        Remaining due at milestones. You’ll see the schedule next.
+      </div>
+    </div>
+  </label>
+</div>
+
+<!-- Step 2: schedule (hidden by default) -->
+<div id="scheduleStep" class="hidden mt-2">
+  <h3 class="text-lg font-semibold text-emerald-700 mb-2">Payment schedule</h3>
+
+  <!-- summary row -->
+  <div id="scheduleSummary" class="text-sm text-gray-700 mb-2"></div>
+
+  <!-- schedule table -->
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm border">
+      <thead>
+        <tr class="bg-emerald-50">
+          <th class="text-left p-2 border">Milestone</th>
+          <th class="text-left p-2 border">Due</th>
+          <th class="text-right p-2 border">Amount</th>
+        </tr>
+      </thead>
+      <tbody id="scheduleRows"></tbody>
+    </table>
+  </div>
+
+  <label class="mt-3 flex items-start gap-2 text-sm">
+    <input type="checkbox" id="agreeSchedule" class="mt-1" />
+    <span>I agree to the payment schedule shown above.</span>
+  </label>
+</div>
+
+
+
+    <div class="mt-6 flex justify-end gap-3">
+      <button id="cancelPlanBtn" class="px-4 py-2 rounded bg-gray-200 text-gray-800">Cancel</button>
+      <button id="confirmPlanBtn" class="px-4 py-2 rounded bg-green-600 hover:bg-green-700 text-white">Continue</button>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- Toast Message -->
+<div id="toastMessage" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-lg text-white text-sm font-semibold shadow-md z-50 hidden bg-red-600">
+  An option must be selected to proceed.
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<!-- 2) Then modules that use Firebase -->
+<script type="module" src="/widgets/addressWidget.js"></script>
+<script type="module" src="/widgets/optionsWidget.js"></script>
+
+<!-- 3) Your inline module (now safe to use getFirestore/getAuth) -->
+<script type="module">
+// 🔹 Use the singletons from firebaseInit.js (already 10.8.1)
+import { app, db, auth } from './widgets/firebase/firebaseInit.js';
+
+// 🔹 Helpers from the SAME version (10.8.1)
+import {
+  doc, getDoc, setDoc, collection,
+  getDocs, addDoc, updateDoc, deleteDoc, deleteField   // ⬅️ add these
+} from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js';
+
+
+import { loadAccountSidebar } from './widgets/accountSidebar.js';
+import { loadAccountServices } from './widgets/accountHeader.js';
+import { showSpinner, hideSpinner } from './widgets/spinner.js';
+import { gatePage, ensureUser, requireUserBefore } from "/widgets/loginGate.noback.js";
+
+
+  let currentUserId = '';
+  let appliedCoupon = 0;
+  let savings = 0;
+let hasItems = false; // âœ… Fixes the ReferenceError
+
+  onAuthStateChanged(auth, (user) => {
+  currentUserId = user?.uid || '';
+  loadAccountSidebar(user?.uid ?? null, user?.email ?? null, app);   // ← add this
+  if (user) {
+    // optional: keep this to auto-populate the cart when signed in
+    loadCart().catch(console.error);
+  }
+});
+
+
+// ---- config you can tweak
+const FULL_DISCOUNT_PCT = 0.05;     // 5% off
+const DEPOSIT_PCT_SMALL  = 0.20;    // <= $1000
+const DEPOSIT_PCT_LARGE  = 0.30;    // >  $1000
+const DEPOSIT_THRESHOLD  = 1000;
+const TAX_RATE = 0.077;             // 7.7% tax
+
+// Compute amounts for UI
+function computePlanAmounts(grandTotal) {
+  const depositPct = grandTotal > DEPOSIT_THRESHOLD ? DEPOSIT_PCT_LARGE : DEPOSIT_PCT_SMALL;
+  const fullAfterDiscount = Math.max(0, grandTotal * (1 - FULL_DISCOUNT_PCT));
+  const depositNow = Math.max(0, grandTotal * depositPct);
+
+  return {
+    depositPct,
+    fullAfterDiscount: Math.round(fullAfterDiscount * 100) / 100,
+    depositNow: Math.round(depositNow * 100) / 100,
+  };
+}
+
+function openPaymentPlanModal(grandTotal) {
+  const { depositPct, fullAfterDiscount, depositNow } = computePlanAmounts(grandTotal);
+  document.getElementById('fullAmountText').textContent    = `$${fullAfterDiscount.toFixed(2)}`;
+  document.getElementById('depositAmountText').textContent = `$${depositNow.toFixed(2)}`;
+  document.getElementById('depositPctText').textContent    = `${Math.round(depositPct*100)}%`;
+
+  document.getElementById('paymentPlanModal').classList.remove('hidden');
+}
+
+function closePaymentPlanModal() {
+  const modal = document.getElementById('paymentPlanModal');
+  if (modal) modal.classList.add('hidden');
+
+  // Reset to Step 1 and clear checkbox so the next open is clean
+  const step1 = document.getElementById('payPlanGroup');
+  const step2 = document.getElementById('scheduleStep');
+  if (step1 && step2) { step1.classList.remove('hidden'); step2.classList.add('hidden'); }
+  const agree = document.getElementById('agreeSchedule');
+  if (agree) agree.checked = false;
+}
+
+
+// Builds a normalized schedule object for *display* and for saving.
+// Tune the milestone labels and distribution to your business.
+/**
+ * Heuristic: infer job length from metadata.
+ * Uses minutes in metadata.timeLimit if present (e.g. 90 = 1h30m),
+ * else falls back to estimated hours/days, else defaults to short.
+ */
+function inferJobLength(metadata = {}) {
+  // Prefer explicit timeLimit in minutes if you store it
+  const minutes = Number(metadata.timeLimit ?? 0);
+  if (minutes > 0) {
+    if (minutes < 8 * 60) return 'short_under_8h';      // < 8 hours
+    if (minutes < 2 * 8 * 60) return 'mid_2_days';       // < ~2 workdays
+    return 'long_3plus_days';
+  }
+
+  // Try explicit fields if you store them
+  const hours = Number(metadata.estimatedHours ?? metadata.durationHours ?? 0);
+  const days  = Number(metadata.estimatedDays  ?? metadata.durationDays  ?? 0);
+
+  // If days present, trust it
+  if (days >= 3) return 'long_3plus_days';
+  if (days >= 2) return 'mid_2_days';
+  if (days > 0)  return (days * 8) < 8 ? 'short_under_8h' : 'mid_2_days';
+
+  // No days? Check hours
+  if (hours > 0) {
+    if (hours < 8)  return 'short_under_8h';
+    if (hours < 16) return 'mid_2_days';
+    return 'long_3plus_days';
+  }
+
+  // Fallback
+  return 'short_under_8h';
+}
+// Small helper to lock a button and show a spinner
+function setButtonLoading(btn, isLoading, loadingLabel = 'Processing...') {
+  if (!btn) return;
+
+  if (isLoading) {
+    if (btn.dataset.loading === 'true') return; // already loading
+    btn.dataset.loading = 'true';
+    btn.dataset.originalText = btn.textContent.trim();
+    btn.disabled = true;
+    btn.classList.add('btn-loading');
+    btn.innerHTML = `
+      <span class="btn-spinner" aria-hidden="true"></span>
+      <span>${loadingLabel}</span>
+    `;
+  } else {
+    btn.dataset.loading = 'false';
+    btn.disabled = false;
+    btn.classList.remove('btn-loading');
+    if (btn.dataset.originalText) {
+      btn.textContent = btn.dataset.originalText;
+    }
+  }
+}
+
+/**
+ * Decide milestone structure by job length.
+ */
+function chooseMilestonesByLength(jobLength) {
+  switch (jobLength) {
+    case 'short_under_8h':
+      // Deposit + Final
+      return [
+        { key: 'deposit', label: 'Deposit (today)', due: 'now' },
+        { key: 'final',   label: 'Final payment',   due: 'milestone:final' },
+      ];
+    case 'mid_2_days':
+      // Deposit + Mid + Final
+      return [
+        { key: 'deposit', label: 'Deposit (today)', due: 'now' },
+        { key: 'mid',     label: 'Mid job',         due: 'milestone:mid' },
+        { key: 'final',   label: 'Final payment',   due: 'milestone:final' },
+      ];
+    default:
+      // long_3plus_days → Deposit + Start + Half + Final
+      return [
+        { key: 'deposit', label: 'Deposit (today)',   due: 'now' },
+        { key: 'start',   label: 'Start of work',     due: 'milestone:start' },
+        { key: 'half',    label: 'Halfway',           due: 'milestone:half' },
+        { key: 'final',   label: 'Final walkthrough', due: 'milestone:final' },
+      ];
+  }
+}
+
+/**
+ * Build amounts for chosen structure.
+ * - deposit = grandTotal * depositPct
+ * - remaining is split across the non-deposit milestones.
+ */
+function buildPaymentSchedule({ grandTotal, depositPct, metadata }) {
+  const jobLength = inferJobLength(metadata);
+  const structure = chooseMilestonesByLength(jobLength);
+
+  const deposit   = +(grandTotal * depositPct).toFixed(2);
+  const remaining = +(grandTotal - deposit).toFixed(2);
+
+  let splits;
+  if (structure.length === 2) {           // [deposit, final]
+    splits = [1.00];
+  } else if (structure.length === 3) {    // [deposit, mid, final]
+    splits = [0.50, 0.50];
+  } else {                                 // [deposit, start, half, final]
+    splits = [0.40, 0.30, 0.30];
+  }
+
+  const milestones = [];
+  let remainder = remaining;
+  let nonDepositIndex = 0;
+  const nonDepositCount = structure.filter(m => m.key !== 'deposit').length;
+
+  for (const m of structure) {
+    if (m.key === 'deposit') {
+      milestones.push({ ...m, amount: deposit });
+      continue;
+    }
+    const isLastNonDeposit = (nonDepositIndex === nonDepositCount - 1);
+    let amount;
+    if (isLastNonDeposit) {
+      amount = remainder;                        // soak up rounding
+    } else {
+      amount = +(remaining * splits[nonDepositIndex]).toFixed(2);
+      remainder = +(remainder - amount).toFixed(2);
+    }
+    milestones.push({ ...m, amount });
+    nonDepositIndex++;
+  }
+
+  return {
+    totals: { grandTotal, deposit, remaining },
+    milestones,
+  };
+}
+
+
+
+function renderSchedule(schedule){
+  const rows = schedule.milestones.map(m =>
+    `<tr>
+      <td class="p-2 border">${m.label}</td>
+      <td class="p-2 border">${m.due === 'now' ? 'Today' : m.due.replace('milestone:', '').replace(/^\w/, c=>c.toUpperCase())}</td>
+      <td class="p-2 border text-right">$${m.amount.toFixed(2)}</td>
+    </tr>`
+  ).join('');
+  document.getElementById('scheduleRows').innerHTML = rows;
+
+  document.getElementById('scheduleSummary').innerHTML =
+    `Deposit due today: <b>$${schedule.totals.deposit.toFixed(2)}</b> · Remaining after today: <b>$${schedule.totals.remaining.toFixed(2)}</b> (Total: $${schedule.totals.grandTotal.toFixed(2)})`;
+}
+
+function showStep1(){
+  document.getElementById('payPlanGroup').classList.remove('hidden');
+  document.getElementById('scheduleStep').classList.add('hidden');
+}
+
+function showStep2(){
+  document.getElementById('payPlanGroup').classList.add('hidden');
+  document.getElementById('scheduleStep').classList.remove('hidden');
+}
+
+
+
+
+
+
+async function startPayment({ plan, jobId, jobCode, grandTotal, amountNow, schedule }) {
+  try {
+    const res = await fetch('https://us-central1-hp24app1.cloudfunctions.net/stripePaymentIntentRequest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      // Server should recompute the amount from jobId + plan (don’t trust client)
+      body: JSON.stringify({ jobId, plan })
+    });
+
+    if (!res.ok) throw new Error(await res.text());
+    const { client_secret, amount, currency, paymentIntentId } = await res.json();
+
+    // Hand off to payment.html
+    sessionStorage.setItem('hp_payment', JSON.stringify({
+      clientSecret: client_secret,
+      amount,          // cents
+      currency,        // 'usd'
+      jobId,
+      jobCode,
+      plan,            // 'full' | 'deposit'
+      schedule: schedule || null
+    }));
+
+    window.location.href = `/payment.html?jobId=${encodeURIComponent(jobId)}`;
+  } catch (err) {
+    console.error(err);
+    alert('Could not start payment. Please try again.');
+  } finally {
+    // Reset modal UI state
+    closePaymentPlanModal();
+    const agree = document.getElementById('agreeSchedule');
+    if (agree) agree.checked = false;
+    const step1 = document.getElementById('payPlanGroup');
+    const step2 = document.getElementById('scheduleStep');
+    if (step1 && step2) { step1.classList.remove('hidden'); step2.classList.add('hidden'); }
+  }
+}
+
+
+
+
+  document.getElementById('applyCouponBtn').addEventListener('click', async () => {
+  const codeInput = document.getElementById('couponCode');
+  const code = codeInput.value.trim().toUpperCase();
+  const message = document.getElementById('couponMessage');
+
+  const metadataRef = doc(db, 'clients', currentUserId, 'cart_info', 'metadata');
+  const metadataSnap = await getDoc(metadataRef);
+
+  // 1) Need metadata (and subtotal) first
+  if (!metadataSnap.exists()) {
+    message.textContent = 'You must select a service option before applying a promo code.';
+    message.classList.remove('hidden', 'text-emerald-600');
+    message.classList.add('text-red-500');
+    return;
+  }
+
+  const metadata = metadataSnap.data() || {};
+  const totalPrice = metadata.totalPrice || {};
+  const subtotal = Number(totalPrice.subtotal ?? 0);
+
+  if (subtotal <= 0) {
+    message.textContent = 'Your cart must have at least one service before using a promo code.';
+    message.classList.remove('hidden', 'text-emerald-600');
+    message.classList.add('text-red-500');
+    return;
+  }
+
+  // 2) Block if coupon already applied
+  if (metadata.couponCode) {
+    message.textContent = 'Coupon already applied to this job.';
+    message.classList.remove('hidden', 'text-emerald-600');
+    message.classList.add('text-red-500');
+    return;
+  }
+
+  const promoDocs = ['limitedTime', 'specialOffer', 'newService', 'subOffer']; // 👈 added subOffer
+  const userCategory = metadata.categoryName ?? '';
+  let foundValid = false;
+
+  for (const docName of promoDocs) {
+    const promoRef = doc(db, 'info', docName);
+    const promoSnap = await getDoc(promoRef);
+    if (!promoSnap.exists()) continue;
+
+    const data = promoSnap.data();
+    const offer = data?.couponCode;
+    const promoCategory = data.category || 'Any';
+
+    if (!offer || offer.theCode !== code) continue;
+
+    // 3) Date validity
+    const bookBefore = data.bookBefore ? new Date(data.bookBefore) : null;
+    const today = new Date();
+
+    if (!bookBefore || isNaN(bookBefore.getTime())) {
+      message.textContent = 'Invalid expiration date on this offer.';
+      message.classList.remove('hidden', 'text-emerald-600');
+      message.classList.add('text-red-500');
+      return;
+    }
+
+    if (bookBefore < new Date(today.toDateString())) {
+      const formatted = bookBefore.toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+      message.textContent = `This coupon expired on ${formatted}.`;
+      message.classList.remove('hidden', 'text-emerald-600');
+      message.classList.add('text-red-500');
+      return;
+    }
+
+    // 4) Category check
+    const matchesCategory = promoCategory === 'Any' || promoCategory === userCategory;
+    if (!matchesCategory) {
+      message.textContent = `This promo only applies to bookings in the category: ${promoCategory}`;
+      message.classList.remove('hidden', 'text-emerald-600');
+      message.classList.add('text-red-500');
+      return;
+    }
+
+    // 5) Compute discount: percent or flat
+    const isPercent = !!offer.isPercent; // true = percentage, false/undefined = dollar
+    let discountAmount = 0;
+    let discountLabel = '';
+
+    if (isPercent) {
+      const pct = Number(offer.discountAmount || 0); // e.g. 20
+      const raw = subtotal * (pct / 100);
+      const maxCap = offer.maxDiscount ? Number(offer.maxDiscount) : null;
+      discountAmount = +(maxCap ? Math.min(raw, maxCap) : raw).toFixed(2);
+      discountLabel = `${pct}% off`;
+    } else {
+      discountAmount = Number(offer.discountAmount || 0);
+      discountAmount = +discountAmount.toFixed(2);
+      discountLabel = `$${discountAmount.toFixed(2)} off`;
+    }
+
+    if (discountAmount <= 0) {
+      message.textContent = 'This promo does not provide a valid discount.';
+      message.classList.remove('hidden', 'text-emerald-600');
+      message.classList.add('text-red-500');
+      return;
+    }
+
+    // 6) Apply coupon to metadata
+    const existingSavings = Number(totalPrice.savings ?? 0);
+    const newTotalSavings = existingSavings + discountAmount;
+
+    await setDoc(metadataRef, {
+      couponCode: code,
+      // store some extra info in case you want it later
+      promoMeta: {
+        docName,
+        isPercent: isPercent,
+        discountValue: offer.discountAmount || 0
+      },
+      totalPrice: {
+        savings: newTotalSavings
+      }
+    }, { merge: true });
+
+    // 7) UI messaging
+    if (isPercent) {
+      message.textContent = `Coupon applied! ${discountLabel} – you saved $${discountAmount.toFixed(2)}.`;
+    } else {
+      message.textContent = `Coupon applied! ${discountLabel}`;
+    }
+
+    message.classList.remove('hidden', 'text-red-500');
+    message.classList.add('text-emerald-600');
+
+    const couponDisplay = document.getElementById('appliedCouponText');
+    const couponBox = document.getElementById('appliedCouponBox');
+    if (couponDisplay && couponBox) {
+      couponDisplay.textContent = `Promo "${code}" applied!`;
+      couponBox.classList.remove('hidden');
+    }
+
+    codeInput.value = '';
+    await loadCart(); // refresh totals (subtotal, savings, estimated total)
+    foundValid = true;
+    break;
+  }
+
+  if (!foundValid) {
+    message.textContent = 'Invalid coupon code';
+    message.classList.remove('hidden', 'text-emerald-600');
+    message.classList.add('text-red-500');
+  }
+});
+
+document.getElementById('removeCouponBtn').addEventListener('click', async () => {
+  const message = document.getElementById('couponMessage');
+  const metadataRef = doc(db, 'clients', currentUserId, 'cart_info', 'metadata');
+  const metadataSnap = await getDoc(metadataRef);
+
+  if (!metadataSnap.exists()) {
+    message.textContent = 'No metadata found.';
+    message.classList.remove('hidden', 'text-emerald-600');
+    message.classList.add('text-red-500');
+    return;
+  }
+
+  const metadata = metadataSnap.data();
+  const couponCode = metadata.couponCode || '';
+  const currentSavings = metadata.totalPrice?.savings || 0;
+
+  if (!couponCode || currentSavings <= 0) {
+    message.textContent = 'No coupon to remove.';
+    message.classList.remove('hidden', 'text-emerald-600');
+    message.classList.add('text-red-500');
+    return;
+  }
+
+  // ðŸ§® Reset coupon + zero out savings
+  await setDoc(metadataRef, {
+    couponCode: deleteField(),
+    totalPrice: {
+      ...metadata.totalPrice,
+      savings: 0
+    }
+  }, { merge: true });
+
+  // âœ… Update UI
+  document.getElementById('appliedCouponBox').classList.add('hidden');
+  message.textContent = 'Coupon removed.';
+  message.classList.remove('hidden', 'text-red-500');
+  message.classList.add('text-emerald-600');
+
+  // ðŸ”„ Refresh totals
+  await loadCart();
+});
+
+
+  async function loadCart() {
+  if (!currentUserId) {
+    console.warn('No currentUserId found. Aborting loadCart.');
+    return;
+  }
+
+  console.log('Loading cart for user:', currentUserId);
+  showSpinner();
+
+  const cartSnapshot = await getDocs(collection(db, 'clients', currentUserId, 'cart_info'));
+  const cartContainer = document.getElementById('cartItems');
+
+  if (!cartContainer) {
+    console.error('cartItems container not found in DOM!');
+    return;
+  }
+
+  console.log('Clearing existing cartItems...');
+  cartContainer.innerHTML = '';
+
+  let subtotal = 0;
+  let hasCartItems = false;
+  console.log(`Found ${cartSnapshot.size} cart item(s)`);
+
+  cartSnapshot.forEach(docSnap => {
+    const data = docSnap.data();
+    const docId = docSnap.id;
+
+    if (docId === 'metadata') {
+      console.log('Skipping metadata document.');
+      return;
+    }
+
+    if (data?.jobTitle && data?.quantity && data?.basePrice && data?.calculatedPrice !== undefined) {
+      hasCartItems = true;
+      subtotal += parseFloat(data.calculatedPrice);
+
+      const card = document.createElement('div');
+      card.className = 'mb-4 border border-emerald-300 p-5 rounded-xl bg-white/90 shadow-md backdrop-blur-sm';
+      card.innerHTML = `
+        <div class="flex justify-between items-start mb-3">
+          <div>
+            <h3 class="text-lg font-bold text-emerald-800">${data.quantity} x ${data.jobTitle}</h3>
+            <p class="text-gray-600 text-sm">Base Price: $${data.basePrice.toFixed(2)}</p>
+            <button class="text-sm text-blue-600 hover:underline responses-trigger" data-id="${docId}">Responses</button>
+          </div>
+          <div class="flex flex-col justify-between h-full items-end ml-4" style="min-height: 100px;">
+            <button
+              class="add-another px-3 py-2 rounded-md shadow hover:bg-emerald-700 transition text-sm"
+              style="background-color: #059669; color: white; font-weight: 600;"
+              data-id="${docId}"
+            >+</button>
+          </div>
+        </div>
+        <div class="flex justify-between items-center mt-3">
+          <div>
+            <p class="text-green-600 font-bold mt-1">Total: $${data.calculatedPrice.toFixed(2)}</p>
+          </div>
+          <button
+            class="remove text-sm text-red-500 hover:underline"
+            data-id="${docId}"
+          >
+            Remove
+          </button>
+        </div>
+      `;
+
+      cartContainer.appendChild(card);
+
+      const removeBtn = card.querySelector('.remove');
+if (removeBtn) {
+  removeBtn.addEventListener('click', () => {
+    const modal = document.getElementById('deleteModal');
+    const modalText = document.getElementById('deleteModalText');
+    const cancelBtn = document.getElementById('cancelDeleteBtn');
+    const confirmBtn = document.getElementById('confirmDeleteBtn');
+
+    // Update modal content
+    modalText.textContent = `Are you sure you want to remove "${data.jobTitle}" from your cart?`;
+    modal.classList.remove('hidden');
+
+    // Prevent double-binding by replacing the button
+    const newConfirmBtn = confirmBtn.cloneNode(true);
+    confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
+
+    // Confirm delete only when OK is clicked
+    newConfirmBtn.addEventListener('click', async () => {
+      try {
+        const docRef = doc(db, 'clients', currentUserId, 'cart_info', docId);
+        const metaRef = doc(db, 'clients', currentUserId, 'cart_info', 'metadata');
+
+        const [responseSnap, metadataSnap] = await Promise.all([
+          getDoc(docRef),
+          getDoc(metaRef)
+        ]);
+
+        if (responseSnap.exists() && metadataSnap.exists()) {
+          const responseData = responseSnap.data();
+          const metadataData = metadataSnap.data();
+
+          const calcPrice = parseFloat(responseData.calculatedPrice || 0);
+          const responseSavings = parseFloat(responseData.savings || 0);
+
+          let subtotal = parseFloat(metadataData.totalPrice?.subtotal || 0);
+          let savings = parseFloat(metadataData.totalPrice?.savings || 0);
+
+          subtotal = Math.max(0, subtotal - calcPrice);
+savings = Math.max(0, savings - responseSavings);
+
+await setDoc(metaRef, {
+  totalPrice: {
+    ...metadataData.totalPrice,
+    subtotal,
+    savings
+  }
+}, { merge: true });
+
+
+console.log(`Updated metadata: subtotal=$${subtotal}, savings=$${savings}`);
+        }
+
+        await deleteDoc(docRef);
+        console.log(`Deleted: ${docId}`);
+
+        // Check if other responses exist
+        const cartRef = collection(db, 'clients', currentUserId, 'cart_info');
+        const cartSnapshot = await getDocs(cartRef);
+
+        let hasOtherResponses = false;
+        cartSnapshot.forEach((snap) => {
+          const id = snap.id;
+          if (id !== 'metadata' && id !== docId && id.startsWith('responses')) {
+            hasOtherResponses = true;
+          }
+        });
+
+        if (!hasOtherResponses) {
+          await deleteDoc(metaRef);
+          console.log('Deleted metadata document (no other responses left)');
+        } else {
+          console.log('Other response documents still exist, keeping metadata.');
+        }
+
+        loadCart();
+      } catch (err) {
+        console.error("Error deleting cart item:", err);
+        alert("Something went wrong while trying to delete the item.");
+      } finally {
+        modal.classList.add('hidden');
+      }
+    });
+
+    // Cancel just hides the modal
+    cancelBtn.addEventListener('click', () => {
+      modal.classList.add('hidden');
+    });
+  });
+}
+
+
+
+      const addAnotherBtn = card.querySelector('.add-another');
+      if (addAnotherBtn) {
+        addAnotherBtn.addEventListener('click', async () => {
+          try {
+            const jobDocRef = doc(db, 'services', data.categoryName, 'Jobs', data.jobTitle);
+            const jobSnap = await getDoc(jobDocRef);
+
+            if (!jobSnap.exists()) {
+              alert('Original job not found.');
+              return;
+            }
+
+            const jobData = jobSnap.data();
+            const job = {
+  title: data.jobTitle,
+  categoryName: data.categoryName,
+  price: data.basePrice || jobData.basePrice || 0,
+  averagePrice: jobData.averagePrice || 0,
+  longDescription: jobData.longDescription || jobData.serviceDescription?.long || "No description available.",
+  duration: jobData.duration || jobData.averageTime || jobData.timeLimit || "Varies",
+  consultation: jobData.consultation || false,
+  maxPrice: jobData.maxPrice || 0,
+  proID: jobData.proID || null,
+  consultationDescription: jobData.consultationDescription || {},
+  availableOptions: jobData.availableOptions || []
+};
+
+
+            const questionsDoc = await getDoc(doc(db, "services", job.categoryName, "Jobs", job.title, "jobDetails", "detailsForm"));
+            const questions = questionsDoc.exists() ? questionsDoc.data().questions || [] : [];
+
+            localStorage.setItem("hp_selected_job", JSON.stringify(job));
+            localStorage.setItem("hp_questions", JSON.stringify(questions));
+            setTimeout(() => {
+              window.location.href = "details.html";
+            }, 150);
+          } catch (err) {
+            console.error("Error preparing to add another:", err);
+            alert("Something went wrong. Please try again.");
+          }
+        });
+      }
+    } else {
+      console.warn(`Skipping invalid item in cart:`, data);
+    }
+    
+  });
+  
+  
+
+  // âœ… Show empty cart message if no valid cart items
+  if (!hasCartItems) {
+    cartContainer.innerHTML = `
+      <div class="flex flex-col items-center justify-center mt-12 text-center text-gray-500">
+        <i class="fas fa-shopping-cart text-6xl text-emerald-300 mb-4"></i>
+        <h2 class="text-xl font-semibold mb-2">Your cart is empty</h2>
+        <p class="text-sm">Find jobs to get started!</p>
+      </div>
+    `;
+  }
+
+  console.log('Cart rendering complete. Subtotal:', subtotal);
+  document.getElementById('subtotal').textContent = subtotal.toFixed(2);
+  hideSpinner();
+  document.querySelector('.container').classList.add('loaded');
+
+
+
+    const metadataDoc = await getDoc(doc(db, 'clients', currentUserId, 'cart_info', 'metadata'));
+    const appliedCouponBox = document.getElementById('appliedCouponBox');
+    const appliedCouponText = document.getElementById('appliedCouponText');
+    const couponMessage = document.getElementById('couponMessage');
+    savings = 0;
+
+    if (metadataDoc.exists()) {
+      const metadata = metadataDoc.data();
+      const totalPrice = metadata.totalPrice || {};
+      const couponCode = metadata.couponCode || '';
+      savings = totalPrice.savings || 0;
+      if (!hasItems) subtotal = totalPrice.subtotal || 0;
+
+      if (couponCode && savings > 0) {
+        appliedCouponText.textContent = `Discount "${couponCode}" applied!`;
+        appliedCouponBox.classList.remove('hidden');
+        couponMessage.classList.add('hidden');
+      } else {
+        appliedCouponBox.classList.add('hidden');
+      }
+    } else {
+      appliedCouponBox.classList.add('hidden');
+    }
+
+ // 💰 Calculate tax & estimated total using 7.7% tax
+const taxes = +(subtotal * TAX_RATE).toFixed(2);
+const estimatedTotal = +(subtotal + taxes - savings).toFixed(2);
+
+document.getElementById('subtotal').textContent = subtotal.toFixed(2);
+document.getElementById('savings').textContent = savings.toFixed(2);
+
+// Show tax as dollar amount + rate, e.g. "$7.70 (7.7%)"
+document.getElementById('tax').textContent = `$${taxes.toFixed(2)} (7.7%)`;
+
+document.getElementById('estimatedTotal').textContent = estimatedTotal.toFixed(2);
+
+hideSpinner();
+document.querySelector('.container').classList.add('loaded');
+
+  }
+
+  document.addEventListener('click', async (e) => {
+    const id = e.target.dataset.id;
+    if (!id) return;
+    const ref = doc(db, 'clients', currentUserId, 'cart_info', id);
+
+    if (e.target.classList.contains('increase')) {
+      const snap = await getDoc(ref);
+      await updateDoc(ref, { quantity: snap.data().quantity + 1 });
+      loadCart();
+    }
+    if (e.target.classList.contains('decrease')) {
+      const snap = await getDoc(ref);
+      const qty = snap.data().quantity;
+      if (qty > 1) {
+        await updateDoc(ref, { quantity: qty - 1 });
+        loadCart();
+      }
+    }
+  });
+document.addEventListener('DOMContentLoaded', () => {
+  const checkoutBtn = document.getElementById('checkoutBtn');
+  if (!checkoutBtn) return;
+
+  checkoutBtn.addEventListener('click', async () => {
+    // prevent double taps while in-flight
+    if (checkoutBtn.disabled) return;
+    setButtonLoading(checkoutBtn, true, 'Starting booking...');
+
+    try {
+      // 1) Require sign-in via modal if needed
+      const user = await requireUser('booking_checkout');
+      if (!user) return; // user closed/cancelled the gate
+
+      // 2) If there are absolutely no client details → emerge login module (same gate)
+      const detailsOk = await hasAnyClientDetails(user.uid);
+      if (!detailsOk) {
+        await ensureUser({ nonAnonymous: true, reason: 'no_client_details' });
+        if (!auth.currentUser) return; // still not signed in
+      }
+
+      // ⬇️ keep your existing validation & job creation logic from here down
+      const clientDoc = await getDoc(doc(db, 'clients', user.uid));
+      if (!clientDoc.exists()) {
+        showToast('Client data not found.');
+        return;
+      }
+
+      const clientData = clientDoc.data();
+      const { firstName, lastName, street, city, state, zip } = clientData;
+
+      if (!street || !city || !state || !zip) {
+        showToast('Please complete your address (Street, City, State, Zip).');
+        return;
+      }
+
+      const metadataDoc = await getDoc(doc(db, 'clients', user.uid, 'cart_info', 'metadata'));
+      if (!metadataDoc.exists()) {
+        showToast('You must select a service option to proceed.');
+        return;
+      }
+
+      const metadata = metadataDoc.data();
+      if (!metadata.option) {
+        showToast('An option must be selected to proceed.');
+        return;
+      }
+
+      // Pricing calculations
+      const subtotal = Number(metadata.totalPrice?.subtotal ?? 0);
+      const savings  = Number(metadata.totalPrice?.savings ?? 0);
+      const taxes    = Math.round(subtotal * 0.077 * 100) / 100;
+      const grandTotal = Math.round((subtotal + taxes - savings) * 100) / 100;
+      metadata.totalPrice.taxes = taxes;
+      metadata.totalPrice.grandTotal = grandTotal;
+
+      console.log(`Taxes (7.7%): $${taxes}, Grand Total: $${grandTotal} (Subtotal: $${subtotal}, Savings: $${savings})`);
+
+      await setDoc(doc(db, 'clients', user.uid, 'cart_info', 'metadata'), metadata);
+
+      const formattedAddress = `${street}, ${city}, ${state} ${zip}`;
+      const clientName = `${firstName} ${lastName}`;
+
+      const cartSnapshot = await getDocs(collection(db, 'clients', user.uid, 'cart_info'));
+      const services = [];
+      let proID = '';
+      for (const docSnap of cartSnapshot.docs) {
+        const data = docSnap.data();
+        if (docSnap.id !== 'metadata') {
+          services.push({
+            jobTitle: data.jobTitle ?? 'Unknown Service',
+            price: data.calculatedPrice ?? 0,
+            quantity: data.quantity ?? 1,
+          });
+          if (!proID && data.proID) proID = data.proID;
+        }
+      }
+
+      if (services.length === 0) {
+        alert('No services selected.');
+        return;
+      }
+
+      let proName = "Searching for a pro now...";
+      if (proID) {
+        const proDoc = await getDoc(doc(db, 'professionals', proID));
+        if (proDoc.exists()) {
+          const proData = proDoc.data();
+          proName = `${proData.firstName ?? ''} ${proData.lastName ?? ''}`.trim();
+        } else {
+          proName = "Assigned Professional";
+        }
+      }
+
+      const generatedJobCode = `HP${new Date().getFullYear().toString().slice(-2)}${Math.random().toString(36).substr(2, 5).toUpperCase()}`;
+      const status = proID ? 'Booking Request Sent' : 'Booking Started';
+      const now = new Date().toISOString();
+
+      function formatDateToMMDDYYYY(dateStr) {
+        if (!dateStr) return 'N/A';
+        if (/^\d{2}-\d{2}-\d{4}$/.test(dateStr)) return dateStr;
+        const d = new Date(dateStr);
+        if (isNaN(d)) return 'Invalid Date';
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        const year = d.getFullYear();
+        return `${month}-${day}-${year}`;
+      }
+
+      function formatTimeToAMPM(timeStr) {
+        timeStr = timeStr.trim().split(/[\sAPMapm]+/)[0];
+        const [hourStr, minuteStr] = timeStr.split(":");
+        let hour = parseInt(hourStr, 10);
+        const minute = minuteStr.padStart(2, '0');
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        hour = hour % 12 || 12;
+        return `${hour}:${minute} ${ampm}`;
+      }
+
+      const rawDate = metadata.date ?? "";
+      const startDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+        ? formatDateToMMDDYYYY(rawDate)
+        : rawDate;
+
+      const formattedTime = metadata.time ? formatTimeToAMPM(metadata.time) : "N/A";
+
+      const jobData = {
+        clientId: user.uid,
+        clientName,
+        location: formattedAddress,
+        proName,
+        proId: proID,
+        jobCode: generatedJobCode,
+        status,
+        statusLastUpdated: now,
+        statusHistory: [{ status, timestamp: now }],
+        timestamp: now,
+        paymentStatus: false,
+        services: services.map(s => ({ jobTitle: s.jobTitle })),
+        totalAmount: grandTotal,
+        timeStart: formattedTime,
+        startDate: startDate,
+        jobCategory: metadata.categoryName ?? "General",
+        messagesActive: !!proID,
+      };
+      if (proID) jobData.requested = true;
+
+      const jobRef = await addDoc(collection(db, 'jobs'), jobData);
+
+      // Save metadata and services into job subcollection
+      await setDoc(doc(db, 'jobs', jobRef.id, 'cart_info', 'metadata'), metadata);
+      for (const docSnap of cartSnapshot.docs) {
+        if (docSnap.id !== 'metadata') {
+          await setDoc(doc(db, 'jobs', jobRef.id, 'cart_info', docSnap.id), docSnap.data());
+        }
+      }
+
+      // Store job code + open payment modal
+      localStorage.setItem('jobCode', generatedJobCode);
+      openPaymentPlanModal(grandTotal);
+
+      // Hook modal buttons (unchanged)
+      document.getElementById('closePlanModal').onclick = closePaymentPlanModal;
+      document.getElementById('cancelPlanBtn').onclick = () => {
+        const step2Visible = !document.getElementById('scheduleStep').classList.contains('hidden');
+        if (step2Visible) {
+          document.getElementById('payPlanGroup').classList.remove('hidden');
+          document.getElementById('scheduleStep').classList.add('hidden');
+          const agree = document.getElementById('agreeSchedule');
+          if (agree) agree.checked = false;
+        } else {
+          closePaymentPlanModal();
+        }
+      };
+
+      // ——— confirmPlanBtn logic (next section) still uses jobRef, metadata, generatedJobCode ———
+
+      let _currentPlan = 'full';
+      let _currentSchedule = null;
+
+      const confirmBtn = document.getElementById('confirmPlanBtn');
+
+      confirmBtn.onclick = async () => {
+        if (!confirmBtn || confirmBtn.disabled) return;
+        setButtonLoading(confirmBtn, true, 'Please wait...');
+
+        try {
+          const plan = (document.querySelector('input[name="payPlan"]:checked')?.value || 'full');
+          _currentPlan = plan;
+
+          const grandTotal = metadata.totalPrice?.grandTotal ?? 0;
+          const { depositPct, fullAfterDiscount } = computePlanAmounts(grandTotal);
+
+          // Step 1 visible?
+          if (!document.getElementById('payPlanGroup').classList.contains('hidden')) {
+            if (plan === 'deposit') {
+              _currentSchedule = buildPaymentSchedule({
+                grandTotal,
+                depositPct,
+                metadata
+              });
+              renderSchedule(_currentSchedule);
+
+              await setDoc(doc(db, 'jobs', jobRef.id, 'payments', 'plan'), {
+                plan: 'deposit',
+                draft: true,
+                fullDiscountPct: FULL_DISCOUNT_PCT,
+                grandTotal,
+                createdAt: new Date().toISOString(),
+              }, { merge: true });
+
+              showStep2();
+              return; // finally{} will turn spinner off
+            } else {
+              // pay in full
+              await setDoc(doc(db, 'jobs', jobRef.id, 'payments', 'plan'), {
+                plan: 'full',
+                fullDiscountPct: FULL_DISCOUNT_PCT,
+                grandTotal,
+                amountNow: fullAfterDiscount,
+                createdAt: new Date().toISOString(),
+              }, { merge: true });
+
+              await startPayment({
+                plan: 'full',
+                jobId: jobRef.id,
+                jobCode: generatedJobCode,
+                grandTotal,
+                amountNow: fullAfterDiscount
+              });
+              return;
+            }
+          }
+
+          // Step 2 (schedule) visible…
+          if (_currentPlan === 'deposit') {
+            const agreed = document.getElementById('agreeSchedule').checked;
+            if (!agreed) {
+              showToast('Please agree to the payment schedule to continue.');
+              return;
+            }
+
+            await setDoc(doc(db, 'jobs', jobRef.id, 'payments', 'plan'), {
+              plan: 'deposit',
+              draft: false,
+              schedule: _currentSchedule,
+              fullDiscountPct: FULL_DISCOUNT_PCT,
+              createdAt: new Date().toISOString(),
+            }, { merge: true });
+
+            await startPayment({
+              plan: 'deposit',
+              jobId: jobRef.id,
+              jobCode: generatedJobCode,
+              grandTotal,
+              amountNow: _currentSchedule.totals.deposit,
+              schedule: _currentSchedule
+            });
+          }
+        } catch (err) {
+          console.error('Payment plan continue failed:', err);
+          showToast('Something went wrong. Please try again.');
+        } finally {
+          // Only re-enable if the modal is still open (no redirect yet)
+          const modalVisible = !document.getElementById('paymentPlanModal').classList.contains('hidden');
+          if (modalVisible) {
+            setButtonLoading(confirmBtn, false);
+          }
+        }
+      };
+    } catch (err) {
+      console.error('Checkout flow failed:', err);
+      showToast('Something went wrong. Please try again.');
+    } finally {
+      // If the payment modal is open, we still want Checkout to be tappable later.
+      setButtonLoading(checkoutBtn, false);
+    }
+  }); // end checkoutBtn click handler
+});   // end DOMContentLoaded
+
+
+
+// Try current auth; if missing, open the login gate modal.
+// Resolves with a signed-in, non-anonymous user or returns null if user cancels.
+async function requireUser(reason = 'auth_required') {
+  if (auth.currentUser) return auth.currentUser;
+  try {
+    await ensureUser({ nonAnonymous: true, reason }); // ← now from loginGate.noback.js
+    return auth.currentUser || null;
+  } catch {
+    return null;
+  }
+}
+
+
+
+// “Absolutely no client details?”
+async function hasAnyClientDetails(uid) {
+  if (!uid) return false;
+  const snap = await getDoc(doc(db, 'clients', uid));
+  if (!snap.exists()) return false;
+  const d = snap.data() || {};
+  const fields = [d.firstName, d.lastName, d.email, d.phone, d.street, d.city, d.state, d.zip];
+  return fields.some(v => (typeof v === 'string' ? v.trim() : !!v));
+}
+
+// “At least one address saved?”
+async function hasAtLeastOneAddress(uid) {
+  if (!uid) return false;
+  const q = await getDocs(collection(db, 'clients', uid, 'locations'));
+  return q.size > 0;
+}
+
+
+
+document.addEventListener('DOMContentLoaded', () => {
+  console.log("DOMContentLoaded - initializing service cart...");
+  initServiceCart();
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  const manageBtn = document.querySelector('#manageLocationsBtn');
+  if (!manageBtn) return;
+
+  manageBtn.addEventListener('click', async () => {
+    // 1) Require sign-in via modal if needed
+    const user = await requireUser('manage_locations');
+    if (!user) return;
+
+    // 2) If there is NOT a single saved address → emerge login module too
+    const hasAddr = await hasAtLeastOneAddress(user.uid);
+    if (!hasAddr) {
+      await ensureUser({ nonAnonymous: true, reason: 'no_addresses_saved' });
+      if (!auth.currentUser) return;
+    }
+
+    // 3) Proceed to manage locations
+    window.location.href = 'editAccount.html';
+  });
+});
+
+
+
+document.addEventListener('DOMContentLoaded', () => {
+  const hamburgerBtn = document.getElementById('hamburger-btn');
+  const sidebar = document.getElementById('sidebar-container');
+  const overlay = document.getElementById('overlay');
+
+  if (hamburgerBtn && sidebar && overlay) {
+    hamburgerBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('show');
+      overlay.classList.toggle('show');
+    });
+
+    overlay.addEventListener('click', () => {
+      sidebar.classList.remove('show');
+      overlay.classList.remove('show');
+    });
+  } else {
+    console.warn("Sidebar toggle elements not found in DOM");
+  }
+});
+
+
+// Highlight the selected card and keep radios perfectly aligned
+// One-time setup (can live near other DOMContentLoaded blocks)
+function setupPayPlanTiles(){
+  const group = document.getElementById('payPlanGroup');
+  if (!group) return;
+
+  const setSelected = () => {
+    document.querySelectorAll('.payment-option').forEach(t => {
+      const checked = t.querySelector('input[type="radio"]')?.checked;
+      t.classList.toggle('selected', !!checked);
+    });
+  };
+
+  // Event delegation — no duplicate listeners on reopen
+  group.addEventListener('change', (e) => {
+    if (e.target && e.target.name === 'payPlan') setSelected();
+  });
+
+  // Initialize once at load and again when you open the modal (amounts are set then)
+  setSelected();
+}
+
+// call once on DOM ready
+document.addEventListener('DOMContentLoaded', setupPayPlanTiles);
+
+// ensure selected state is correct right after amounts are injected / modal shown
+// keep radios highlighted correctly when the modal opens
+const _openPaymentPlanModal = openPaymentPlanModal;
+openPaymentPlanModal = function(grandTotal){
+  _openPaymentPlanModal(grandTotal);
+  document.getElementById('payPlanGroup')
+    ?.dispatchEvent(new Event('change'));
+};
+
+
+
+export function initServiceCart() {
+  console.log("initServiceCart() called");
+
+  const container = document.getElementById("optionsWidget");
+  if (container) {
+    console.log("Found #optionsWidget container");
+    container.innerHTML = `<p class="text-sm text-gray-700">Widget loaded here...</p>`;
+  } else {
+    console.warn("#optionsWidget not found in DOM");
+  }
+}
+
+// ðŸŸ¢ Responses Modal Logic
+// âœ… Responses Modal (pull from /clients/{uid}/cart_info/{responseId})
+document.body.addEventListener('click', async (e) => {
+  if (e.target.classList.contains('responses-trigger')) {
+    const responseId = e.target.dataset.id;
+    const responsesModal = document.getElementById('responsesModal');
+    const responsesContent = document.getElementById('responsesContent');
+
+    responsesContent.innerHTML = '<p>Loading responses...</p>';
+    responsesModal.classList.remove('hidden');
+
+    try {
+      const responseRef = doc(db, 'clients', currentUserId, 'cart_info', responseId);
+      const responseSnap = await getDoc(responseRef);
+
+      if (!responseSnap.exists()) {
+        throw new Error('Response document not found.');
+      }
+
+      const data = responseSnap.data();
+      const responsesObj = data.responses || {};
+
+      const responsesArray = Array.isArray(responsesObj)
+        ? responsesObj
+        : Object.values(responsesObj);
+
+      if (responsesArray.length === 0) {
+        responsesContent.innerHTML = '<p class="text-gray-500">No responses available for this item.</p>';
+      } else {
+        responsesContent.innerHTML = responsesArray.map((r) => {
+  const question = r.question || 'Question not found';
+  const answer = r.answer || 'N/A';
+  const value = typeof r.value === 'number' ? `$${r.value.toFixed(2)}` : null;
+
+  return `
+    <div class="response-block">
+      <p class="font-semibold text-gray-800">${question}</p>
+      <p class="text-gray-700">Answer: <span class="font-medium">${answer}</span></p>
+      ${value ? `<p class="text-green-600 text-sm">+${value}</p>` : ''}
+    </div>
+  `;
+}).join('');
+
+      }
+    } catch (err) {
+      console.error('Error loading responses:', err);
+      responsesContent.innerHTML = '<p class="text-red-500">Failed to load responses.</p>';
+    }
+  }
+
+  // Close modal
+  if (
+    e.target.id === 'closeResponsesBtn' ||
+    e.target.closest('#closeResponsesBtn')
+  ) {
+    document.getElementById('responsesModal').classList.add('hidden');
+  }
+});
+
+
+function showToast(message, duration = 3000) {
+  const toast = document.getElementById('toastMessage');
+  toast.textContent = message;
+  toast.classList.remove('hidden');
+  toast.classList.add('opacity-100');
+
+  setTimeout(() => {
+    toast.classList.add('hidden');
+  }, duration);
+}
+</script>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+  const hamburgerBtn = document.getElementById('hamburger-btn');
+  const sidebar = document.getElementById('sidebar-container');
+  const overlay = document.getElementById('overlay');
+
+  if (hamburgerBtn && sidebar && overlay) {
+    hamburgerBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('show');
+      overlay.classList.toggle('show');
+    });
+
+    overlay.addEventListener('click', () => {
+      sidebar.classList.remove('show');
+      overlay.classList.remove('show');
+    });
+  } else {
+    console.warn("Sidebar toggle elements not found in DOM");
+  }
+});
+</script>
+</body>
+</html>

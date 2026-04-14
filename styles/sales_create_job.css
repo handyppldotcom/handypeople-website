@@ -1,0 +1,393 @@
+
+    :root{--hp:#10b981;--hp2:#059669;--ink:#0f172a;--muted:#64748b;--ring:#e5e7eb;--bg:#ecfdf5;--danger:#ef4444}
+    *{box-sizing:border-box} html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+    .wrap{max-width:960px;margin:20px auto;padding:16px}
+    h3{margin:0 0 8px}
+    .card{background:#fff;border:1px solid var(--ring);border-radius:16px;padding:18px;box-shadow:0 8px 24px rgba(0,0,0,.04)}
+    .row{display:flex;gap:10px;align-items:center}
+    .grid{display:grid;gap:12px}
+    @media (min-width:720px){.cols-2{grid-template-columns:1fr 1fr}}
+    label{font-size:12px;font-weight:600;color:#334155}
+    .input,.select,.textarea{width:100%;padding:12px;border:1px solid var(--ring);border-radius:10px;background:#fff;font-size:14px;outline:none}
+    .input:focus,.select:focus,.textarea:focus{border-color:var(--hp);box-shadow:0 0 0 3px rgba(16,185,129,.12)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border-radius:10px;border:1px solid transparent;cursor:pointer;font-weight:700}
+    .btn-primary{background:var(--hp);color:#fff}.btn-primary:hover{background:var(--hp2)}
+    .btn-ghost{background:#fff;border-color:var(--ring);color:#0f172a}.btn-ghost:hover{border-color:#cbd5e1}
+    .btn-danger{background:var(--danger);color:#fff}
+    .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+    .hint{font-size:12px;color:var(--muted)} .error{font-size:12px;color:#ef4444}
+    .success{background:#ecfdf5;border:1px solid #bbf7d0;color:#065f46;padding:12px;border-radius:10px}
+    .stepper{display:flex;gap:8px;margin:6px 0 16px}
+    .pill{flex:1;height:8px;border-radius:999px;background:#f1f5f9;position:relative;overflow:hidden}
+    .pill>span{position:absolute;inset:0;width:0%;background:var(--hp);transition:width .35s}
+    .pill.done>span{width:100%}.pill.live>span{width:50%}
+    .badge{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border-radius:999px;background:#f1f5f9;font-size:12px}
+
+    /* Payment plan modal */
+    .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:50}
+    .modal{background:#fff;border-radius:14px;border:1px solid var(--ring);box-shadow:0 20px 48px rgba(0,0,0,.18);max-width:640px;width:94%;padding:16px}
+    .payment-option{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--ring);border-radius:10px;padding:12px}
+    .payment-option.selected{outline:2px solid var(--hp)}
+    table{border-collapse:collapse;width:100%}
+    th,td{border:1px solid #e5e7eb;padding:8px;text-align:left;font-size:14px}
+    .hidden{display:none}
+
+
+    #docA .actions, #docB .actions, #docC .actions,
+#platTOS .actions, #platPrivacy .actions, #platSMS .actions {
+  position: sticky; bottom: 0; background: #fff; padding-top: 8px;
+}
+
+/* --- Final Success Modal + Animations --- */
+.success-wrap{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+.checkmark{
+  width:96px;height:96px;display:block;border-radius:50%;position:relative;
+  box-shadow:inset 0 0 0 4px #10b981; transform:scale(1); animation:pop .4s ease-out forwards .1s
+}
+.checkmark:after{
+  content:""; position:absolute; left:26px; top:46px; width:25px; height:50px;
+  border-right:6px solid #10b981; border-bottom:6px solid #10b981; transform:rotate(45deg);
+  transform-origin: left top; opacity:0; animation:draw .45s ease-out .25s forwards;
+}
+@keyframes pop{0%{transform:scale(.8)}100%{transform:scale(1)}}
+@keyframes draw{0%{opacity:0; clip-path:inset(100% 0 0 0)}100%{opacity:1; clip-path:inset(0 0 0 0)}}
+
+.final-details{font-size:14px;color:#334155}
+.final-amt{font-weight:800;font-size:18px}
+.final-actions{display:flex;gap:10px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+.qr-hint{font-size:12px;color:#64748b}
+
+
+/* Disable look */
+.btn[disabled]{
+  opacity:.55;
+  cursor:not-allowed !important;
+  filter:grayscale(1);
+}
+
+/* Legal progress badges */
+.badge .check{display:none}
+.badge.done .check{display:inline-block}
+.badge.done{
+  background:#dcfce7; color:#065f46; border:1px solid #bbf7d0;
+}
+
+/* Tab label check for platform legal tabs */
+.tab-done::after{
+  content:" ✓";
+  font-weight:800;
+  margin-left:6px;
+  color:#10b981;
+}
+
+
+/* ---- Toasts ---- */
+#toastStack{
+  position: fixed; top: 18px; right: 18px; z-index: 60;
+  display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+}
+.toast{
+  pointer-events: auto;
+  min-width: 260px; max-width: 360px;
+  background:#fff; border:1px solid var(--ring); border-left-width:4px;
+  border-radius:12px; padding:12px 14px 12px 12px; box-shadow:0 10px 30px rgba(0,0,0,.12);
+  display:flex; gap:10px; align-items:flex-start; animation:toastIn .2s ease-out;
+}
+.toast .t-title{font-weight:800; font-size:14px; color:#0f172a;}
+.toast .t-msg{font-size:13px; color:#334155; margin-top:2px}
+.toast .t-close{margin-left:auto; border:0; background:transparent; cursor:pointer; font-weight:800}
+.toast.info   {border-left-color:#3b82f6}
+.toast.success{border-left-color:#10b981}
+.toast.warn   {border-left-color:#f59e0b}
+.toast.error  {border-left-color:#ef4444}
+@keyframes toastIn{from{opacity:0; transform:translateY(-6px)} to{opacity:1; transform:translateY(0)}}
+.toast.fadeOut{animation:toastOut .15s ease-in forwards}
+@keyframes toastOut{to{opacity:0; transform:translateY(-4px)}}
+
+/* ---- Simple Alert Modal (re-uses your styles) ---- */
+#uiAlertBackdrop{position:fixed; inset:0; background:rgba(0,0,0,.5); display:none;
+  align-items:center; justify-content:center; z-index:55}
+#uiAlertBackdrop .modal .t-msg{font-size:14px; color:#334155}
+
+/* --- Step 3: Review & Create --- */
+.review-board{display:grid;gap:16px}
+@media (min-width:880px){.review-board{grid-template-columns:2fr 1fr}}
+
+.review-card{
+  background:#fff;border:1px solid var(--ring);border-radius:16px;
+  box-shadow:0 10px 28px rgba(2,6,23,.06);padding:16px
+}
+.review-title{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.review-title .chip{font-size:12px;font-weight:700;background:#ecfdf5;color:#065f46;border:1px solid #bbf7d0;border-radius:999px;padding:4px 8px}
+
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;font-size:14px}
+.kv .k{color:#475569;font-weight:600;text-align:right}
+.kv .v{color:#0f172a}
+
+.hr{height:1px;background:linear-gradient(90deg,#e2e8f0,transparent);margin:10px 0}
+
+.totals{
+  position:sticky; top:18px;
+  display:grid; gap:10px; align-content:start
+}
+.total-card{background:#fff;border:1px solid var(--ring);border-radius:16px;padding:16px;box-shadow:0 10px 28px rgba(2,6,23,.06)}
+.total-row{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.total-row .lbl{color:#475569}
+.total-row .amt{font-weight:700}
+.total-grand{
+  display:flex;justify-content:space-between;align-items:flex-end;
+  padding-top:8px;border-top:1px dashed #e2e8f0;margin-top:6px
+}
+.grand-amt{font-weight:900;font-size:28px;letter-spacing:.2px}
+
+.secure{
+  display:flex;gap:10px;align-items:center;font-size:12px;color:#64748b
+}
+.secure i{width:18px;height:18px;border-radius:4px;background:linear-gradient(135deg,#10b981,#059669)}
+.secure strong{color:#0f172a}
+
+.paynow-toggle{
+  display:flex;align-items:center;gap:8px;cursor:pointer;
+  background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px
+}
+.paynow-toggle input{scale:1.1}
+
+.badge-row{display:flex;gap:8px;flex-wrap:wrap}
+.badge-soft{
+  font-size:12px;padding:6px 8px;border-radius:999px;border:1px solid #e2e8f0;background:#f8fafc;color:#334155
+}
+
+/* subtle entrance */
+.review-card,.total-card{animation:fadeUp .25s ease-out}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* a11y helper */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* icon sizing */
+.ico{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px}
+.k svg{width:18px;height:18px;stroke:#334155}
+.k{display:flex;justify-content:flex-end;align-items:center}
+
+/* Fade-in reveal for gated buttons */
+.reveal {
+  opacity: 0;
+  transform: translateY(6px);
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .25s ease, transform .25s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* ---- Cover / Intro ---- */
+.cover {
+  position: fixed; inset: 0; z-index: 90;
+  display: grid; place-items: center;
+  color: #fff; text-align: center;
+  background: linear-gradient(135deg, var(--hp), var(--hp2));
+  background-size: 200% 200%;
+  animation: hpGradient 10s ease infinite;
+  overflow: hidden;
+}
+@keyframes hpGradient {
+  0% { background-position: 0% 50% }
+  50% { background-position: 100% 50% }
+  100% { background-position: 0% 50% }
+}
+.cover::after{
+  /* subtle vignette for depth */
+  content:""; position:absolute; inset:-10%;
+  background: radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,.25) 100%);
+  pointer-events:none;
+}
+.cover-inner{
+  display:flex; flex-direction:column; gap:18px; align-items:center; padding:24px;
+}
+.cover-logo{
+  display:flex; align-items:center; gap:10px; opacity:.95;
+  font-weight:900; letter-spacing:.3px; font-size:18px;
+}
+.cover-title{ font-size:28px; font-weight:900; letter-spacing:.3px }
+.cover-sub{ font-size:14px; opacity:.9; max-width:520px }
+.cover-btn{
+  margin-top:6px;
+  display:inline-flex; align-items:center; justify-content:center; gap:10px;
+  padding:14px 18px; border-radius:999px; border:0; cursor:pointer;
+  background:#fff; color:#0f172a; font-weight:800; font-size:16px;
+  box-shadow:0 10px 28px rgba(0,0,0,.18);
+}
+.cover-btn:focus-visible{ outline:3px solid rgba(255,255,255,.75) }
+.cover.hide{ animation: coverOut .45s ease forwards }
+@keyframes coverOut { to { opacity:0; transform: translateY(-4px) scale(1.01); visibility:hidden } }
+
+
+/* give scrollable doc areas some breathing room at the bottom */
+#docA .doc-content, #docB .doc-content, #docC .doc-content,
+#platTOS .doc-content, #platPrivacy .doc-content, #platSMS .doc-content {
+  padding-bottom: 72px; /* approx. actions bar height */
+}
+
+
+/* -----------------------------------------
+   MOBILE-FIRST RESPONSIVE PATCH (drop-in)
+   ----------------------------------------- */
+
+/* Generic tweaks */
+html, body { -webkit-text-size-adjust: 100%; }
+:root{
+  --space-1: 6px;
+  --space-2: 10px;
+  --space-3: 14px;
+  --radius: 12px;
+}
+
+/* Fluid type for titles/subtitles without iOS zoom */
+h1,h2,h3 { line-height: 1.2; }
+.cover-title{ font-size: clamp(20px, 4.5vw, 28px) }
+.cover-sub  { font-size: clamp(13px, 3.8vw, 14px) }
+.wrap{ max-width: 960px; margin: 16px auto; padding: 12px }
+
+/* Rows wrap on small, keep gaps tidy */
+.row{ flex-wrap: wrap; gap: var(--space-2) }
+
+/* Inputs stay >=16px on iOS to avoid zoom */
+.input,.select,.textarea{ font-size: 16px }
+
+/* Grids collapse gracefully */
+.grid{ display:grid; gap: var(--space-2) }
+/* Use auto-fit so two columns kick in when there’s room */
+.cols-2{
+  grid-template-columns: 1fr;
+}
+@media (min-width: 680px){
+  .cols-2{
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+}
+
+/* Review board: single column on phones, sticky totals only on md+ */
+.review-board{ display:grid; gap: var(--space-3) }
+.totals{ position: static }
+@media (min-width: 880px){
+  .review-board{ grid-template-columns: 2fr 1fr }
+  .totals{ position: sticky; top: 18px }
+}
+
+/* Buttons: full-width stacks on mobile where actions are side-by-side */
+.actions{
+  display:flex; gap: var(--space-2);
+  justify-content: flex-end; flex-wrap: wrap;
+}
+@media (max-width: 480px){
+  .actions .btn{
+    flex: 1 1 100%;
+  }
+}
+
+/* Cards breathe less on small screens */
+.card{
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.04);
+}
+
+/* Sticky action bars in legal panels: keep visible and safe-area aware */
+#docA .actions, #docB .actions, #docC .actions,
+#platTOS .actions, #platPrivacy .actions, #platSMS .actions {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  padding: 8px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+  border-top: 1px solid #e5e7eb;
+}
+
+/* Modals: fluid width/height on phones */
+.backdrop{ align-items: flex-end } /* slide-up feel on mobile */
+.modal{
+  width: min(720px, 94vw);
+  max-height: 85vh;
+  overflow: auto;
+  border-radius: 14px;
+}
+@media (min-width: 640px){
+  .backdrop{ align-items: center }
+  .modal{ max-height: 90vh }
+}
+
+/* Payment option tiles: stack nicely */
+.payment-option{
+  align-items: center;
+  gap: var(--space-2);
+}
+.payment-option input{ margin-top: 2px }
+
+/* Tables: always scroll horizontally if cramped */
+.table-scroll, .review-board .row[style*="overflow-x:auto"]{
+  -webkit-overflow-scrolling: touch;
+  overflow-x: auto;
+}
+table{ min-width: 520px } /* prevent squishing columns */
+
+/* Live price card spacing on tight screens */
+#livePriceCard .row{ gap: var(--space-1) }
+
+/* Cover: use dynamic viewport units + safe areas for iOS */
+.cover{
+  min-height: 100svh; /* modern mobile */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left:  env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* “Pay Now” section: keep big numbers readable */
+.grand-amt{ font-size: clamp(22px, 6vw, 28px) }
+
+/* Review KV list: stack keys/values on small screens */
+.kv{
+  display:grid;
+  grid-template-columns: 1fr;
+  gap: 4px 10px;
+  font-size: 14px;
+}
+.kv .k{ justify-content:flex-start; text-align: left; gap: 6px }
+@media (min-width: 520px){
+  .kv{ grid-template-columns: 120px 1fr }
+  .kv .k{ justify-content:flex-end; text-align: right }
+}
+
+/* Badge rows wrap cleanly */
+.badge-row{ gap: var(--space-2) }
+
+/* Toasts: keep inside viewport on small screens */
+#toastStack{
+  top: 12px; right: 12px;
+}
+.toast{
+  min-width: 240px; max-width: min(92vw, 360px);
+}
+
+/* Final success modal actions: stack on small */
+.final-actions{ flex-wrap: wrap }
+.final-actions .btn{ min-width: 180px }
+
+/* Prefers-reduced-motion: tone down animations for accessibility */
+@media (prefers-reduced-motion: reduce){
+  .cover, .checkmark, .toast{ animation: none !important }
+  .pill>span{ transition: none !important }
+}
+
+/* inline spinner for busy buttons */
+.btn .spinner{
+  width:16px;height:16px; border:2px solid currentColor;
+  border-right-color: transparent; border-radius:50%;
+  display:inline-block; animation:btnspin .6s linear infinite
+}
+@keyframes btnspin{to{transform:rotate(360deg)}}
+

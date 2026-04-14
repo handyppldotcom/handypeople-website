@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin Sign In • Handy People</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            hp: '#10B981',
+            'hp-dark': '#059669',
+            bg: '#020817',
+          },
+          boxShadow: {
+            card: '0 22px 70px rgba(15,23,42,0.38)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(16,185,129,0.12), transparent),
+        radial-gradient(circle at top right, rgba(56,189,248,0.10), transparent),
+        #020817;
+      color: #e5e7eb;
+      min-height: 100vh;
+    }
+
+    .glass {
+      background:
+        radial-gradient(circle at top, rgba(148,163,253,0.06), transparent),
+        rgba(15,23,42,0.98);
+      backdrop-filter: blur(18px);
+    }
+
+    /* Equivalent of the Tailwind utilities we tried to @apply */
+    .input-base {
+      width: 100%;
+      border-radius: 0.75rem;          /* rounded-xl */
+      border: 1px solid #1f2937;       /* border-slate-700 */
+      background-color: rgba(15,23,42,0.7); /* bg-slate-900/70 */
+      padding: 0.625rem 0.875rem;      /* px-3.5 py-2.5 */
+      font-size: 0.875rem;             /* text-sm */
+      color: #e5e7eb;                  /* text-slate-100-ish */
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+
+    .input-base::placeholder {
+      color: #6b7280;                  /* text-slate-500 */
+    }
+
+    .input-base:focus {
+      border-color: #34d399;           /* emerald-400 */
+      box-shadow: 0 0 0 2px rgba(16,185,129,0.18); /* ring-2 ring-emerald-500/20 */
+      background-color: rgba(15,23,42,0.9);
+    }
+  </style>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-check-compat.js"></script>
+
+  <!-- Your Firebase init (Compat) -->
+  <script src="/widgets/firebase/firebaseinit-compat.js?v=2025-09-11"></script>
+</head>
+<body class="flex items-center justify-center px-4">
+
+  <!-- Page shell -->
+  <div class="w-full max-w-6xl mx-auto grid lg:grid-cols-[minmax(0,1.4fr),minmax(320px,1fr)] gap-10 items-center py-10">
+
+    <!-- Left: Brand / copy -->
+    <section class="hidden lg:flex flex-col gap-6 text-slate-200">
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-xs">
+        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        Handy People Admin Portal
+      </div>
+
+      <div>
+        <h1 class="text-3xl xl:text-4xl font-extrabold tracking-tight text-white">
+          Secure access for operations, support & growth.
+        </h1>
+        <p class="mt-3 text-sm text-slate-400 max-w-lg">
+          Sign in with your admin account to manage professionals, bookings, live chat,
+          payouts, and internal tooling. All access is role-gated via Firestore.
+        </p>
+      </div>
+
+      <ul class="mt-2 space-y-2 text-sm text-slate-300/90">
+        <li class="flex items-start gap-2">
+          <span class="mt-1 h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+          <span>Only accounts with a matching <code class="px-1.5 py-0.5 rounded bg-slate-900/70 border border-slate-700 text-[11px]">admins/{uid}</code> document can sign in.</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="mt-1 h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+          <span>Protected by Firebase App Check & security rules (no public access).</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="mt-1 h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+          <span>Single entry point into <span class="font-semibold">Professionals</span>, <span class="font-semibold">Chat</span>, and internal tools.</span>
+        </li>
+      </ul>
+
+      <div class="mt-4 flex flex-wrap gap-3 text-[11px] text-slate-500">
+        <span class="px-2.5 py-1 rounded-full bg-slate-900/80 border border-slate-700/80">
+          Environment: <span id="envLabel" class="text-emerald-400">Production</span>
+        </span>
+        <a href="/"
+           class="px-2.5 py-1 rounded-full border border-slate-700/80 text-slate-400 hover:text-emerald-300 hover:border-emerald-500/60 transition">
+          ← Back to main site
+        </a>
+      </div>
+    </section>
+
+    <!-- Right: Login card -->
+    <section class="glass shadow-card rounded-3xl p-6 sm:p-8 border border-slate-800/80 w-full max-w-md mx-auto">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-semibold text-white">Admin Sign In</h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Use your Handy People admin email. Access is restricted and audited.
+          </p>
+        </div>
+        <div class="h-10 w-10 rounded-2xl bg-emerald-500/10 border border-emerald-400/40 grid place-items-center text-emerald-300">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 11.5a2 2 0 100-4 2 2 0 000 4z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 12.5c-2.21 0-4 1.343-4 3v1h8v-1c0-1.657-1.79-3-4-3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 10V7l7-4 7 4v3" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div id="status" class="mt-3 text-[11px] text-slate-500">
+        Signed out
+      </div>
+
+      <!-- Form -->
+      <div class="mt-5 space-y-4">
+        <div>
+          <label for="email" class="block text-xs font-medium text-slate-300 mb-1.5">
+            Admin Email
+          </label>
+          <input
+            id="email"
+            type="email"
+            autocomplete="username"
+            placeholder="you@handypeople.com"
+            class="input-base"
+          />
+        </div>
+
+        <div>
+          <label for="password" class="block text-xs font-medium text-slate-300 mb-1.5">
+            Password
+          </label>
+          <div class="relative">
+            <input
+              id="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="••••••••••"
+              class="input-base pr-10"
+            />
+            <button
+              type="button"
+              id="togglePassword"
+              class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-emerald-300 text-xs"
+              tabindex="-1"
+            >
+              Show
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="rememberMe" type="checkbox"
+                   class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500/40" checked />
+            <span>Keep me signed in on this device</span>
+          </label>
+          <button id="btnForgot" type="button"
+                  class="text-emerald-300 hover:text-emerald-200 hover:underline">
+            Forgot password?
+          </button>
+        </div>
+
+        <!-- Error box -->
+        <div id="errorBox"
+             class="hidden text-[11px] mt-1 px-3 py-2 rounded-xl bg-red-500/5 border border-red-500/40 text-red-300">
+        </div>
+
+        <!-- Buttons -->
+        <div class="mt-4 space-y-2">
+          <button
+            id="btnLogin"
+            class="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-600
+                   text-white text-sm font-semibold py-2.5 shadow-lg shadow-emerald-500/25 transition disabled:opacity-60"
+          >
+            <span id="btnLoginLabel">Sign In</span>
+            <svg id="btnLoginSpinner" xmlns="http://www.w3.org/2000/svg"
+                 class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"></circle>
+              <path class="opacity-90" d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </button>
+
+          <button
+            id="btnLogout"
+            type="button"
+            class="hidden w-full text-xs text-slate-400 hover:text-emerald-300 hover:underline"
+          >
+            Sign out
+          </button>
+        </div>
+
+        <p class="mt-3 text-[10px] leading-snug text-slate-500">
+          By signing in, you confirm you are an authorized Handy People team member and agree to internal
+          security policies. All activity is logged. If you believe you’ve reached this page in error,
+          please close this window.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const statusEl     = $("status");
+    const errorBoxEl   = $("errorBox");
+    const btnLogin     = $("btnLogin");
+    const btnLoginLbl  = $("btnLoginLabel");
+    const btnLoginSpin = $("btnLoginSpinner");
+    const btnLogout    = $("btnLogout");
+    const togglePwBtn  = $("togglePassword");
+    const rememberMeEl = $("rememberMe");
+    const btnForgot    = $("btnForgot");
+
+    function setStatus(msg, tone = "muted") {
+      const base = "mt-3 text-[11px]";
+      if (tone === "ok") {
+        statusEl.className = base + " text-emerald-300";
+      } else if (tone === "warn") {
+        statusEl.className = base + " text-amber-300";
+      } else {
+        statusEl.className = base + " text-slate-500";
+      }
+      statusEl.textContent = msg;
+    }
+
+    function showError(msg) {
+      if (!msg) {
+        errorBoxEl.classList.add("hidden");
+        errorBoxEl.textContent = "";
+        return;
+      }
+      errorBoxEl.textContent = msg;
+      errorBoxEl.classList.remove("hidden");
+    }
+
+    function setLoading(loading) {
+      btnLogin.disabled = loading;
+      if (loading) {
+        btnLoginLbl.textContent = "Signing in…";
+        btnLoginSpin.classList.remove("hidden");
+      } else {
+        btnLoginLbl.textContent = "Sign In";
+        btnLoginSpin.classList.add("hidden");
+      }
+      showError("");
+    }
+
+    // Role gate: require admins/{uid}
+    async function isAdmin(uid) {
+      const snap = await firebase.firestore().collection("admins").doc(uid).get();
+      return snap.exists;
+    }
+
+    // Friendly error mapping
+    function mapAuthError(e) {
+      const code = e?.code || "";
+      if (code.includes("user-not-found") || code.includes("wrong-password")) {
+        return "Incorrect email or password.";
+      }
+      if (code.includes("too-many-requests")) {
+        return "Too many attempts. Please wait a moment or reset your password.";
+      }
+      if (code.includes("network-request-failed")) {
+        return "Network error. Check your connection and try again.";
+      }
+      return (e.message || "Login failed. Please try again.").replace("Firebase:", "").trim();
+    }
+
+    async function applyPersistence() {
+      try {
+        const auth = firebase.auth();
+        if (rememberMeEl.checked) {
+          await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+        } else {
+          await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+        }
+      } catch (e) {
+        console.warn("Persistence set failed:", e);
+      }
+    }
+
+    async function doLogin() {
+      showError("");
+      setLoading(true);
+      setStatus("Checking credentials…", "muted");
+
+      try {
+        const email = $("email").value.trim();
+        const pass  = $("password").value;
+
+        if (!email || !pass) {
+          setLoading(false);
+          showError("Please enter both email and password.");
+          setStatus("Signed out");
+          return;
+        }
+
+        await applyPersistence();
+
+        const { user } = await firebase.auth()
+          .signInWithEmailAndPassword(email, pass);
+
+        setStatus("Verifying admin access…", "muted");
+
+        const ok = await isAdmin(user.uid);
+        if (!ok) {
+          await firebase.auth().signOut().catch(()=>{});
+          showError("This account is not authorized for the admin portal.");
+          setStatus("Signed out");
+          setLoading(false);
+          return;
+        }
+
+        setStatus("Welcome back, redirecting…", "ok");
+        window.location.href = "adminPortal.html";
+      } catch (e) {
+        console.error("Login error:", e);
+        showError(mapAuthError(e));
+        setStatus("Signed out");
+        setLoading(false);
+      }
+    }
+
+    btnLogin.addEventListener("click", doLogin);
+    $("password").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        doLogin();
+      }
+    });
+
+    btnLogout.addEventListener("click", async () => {
+      try {
+        await firebase.auth().signOut();
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setStatus("Signed out");
+        showError("");
+        btnLogout.classList.add("hidden");
+      }
+    });
+
+    // Show / hide password
+    togglePwBtn.addEventListener("click", () => {
+      const input = $("password");
+      const isPw = input.type === "password";
+      input.type = isPw ? "text" : "password";
+      togglePwBtn.textContent = isPw ? "Hide" : "Show";
+    });
+
+    // Forgot password
+    btnForgot.addEventListener("click", async () => {
+      showError("");
+      const email = $("email").value.trim();
+      if (!email) {
+        showError("Enter your admin email first so we know where to send the reset link.");
+        return;
+      }
+      try {
+        await firebase.auth().sendPasswordResetEmail(email);
+        setStatus("Password reset link sent (if this admin email exists).", "ok");
+      } catch (e) {
+        console.error("Reset error:", e);
+        showError("Could not send reset email. Confirm the email or contact an owner.");
+      }
+    });
+
+    // Auth state: auto-redirect if already an admin
+    firebase.auth().onAuthStateChanged(async (user) => {
+      if (!user) {
+        setStatus("Signed out");
+        btnLogout.classList.add("hidden");
+        return;
+      }
+
+      try {
+        const ok = await isAdmin(user.uid);
+        if (ok) {
+          setStatus("Already signed in, redirecting…", "ok");
+          btnLogout.classList.remove("hidden");
+          window.location.href = "adminPortal.html";
+        } else {
+          await firebase.auth().signOut();
+          setStatus("Signed out");
+        }
+      } catch (e) {
+        console.error("Admin check failed:", e);
+        showError("Could not verify admin role. Please try again or contact an owner.");
+        setStatus("Signed out");
+      }
+    });
+
+    // Environment label
+    (() => {
+      const host = window.location.hostname;
+      const env =
+        (host.includes("localhost") || host.includes("127.")) ? "Local / Dev" :
+        (host.includes("staging") ? "Staging" : "Production");
+      const el = $("envLabel");
+      if (el) {
+        el.textContent = env;
+        if (env !== "Production") {
+          el.classList.remove("text-emerald-400");
+          el.classList.add("text-amber-300");
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

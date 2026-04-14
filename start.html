@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Handy People • Get help fast</title>
+  <meta name="description" content="Handy People connects you with trusted pros for home services." />
+
+  <style>
+    :root{
+      --hp: #10b981;
+      --hp2:#0ea371;
+      --muted: rgba(255,255,255,.82);
+      --glass: rgba(255,255,255,.14);
+      --glass2: rgba(255,255,255,.10);
+      --line: rgba(255,255,255,.22);
+      --shadow: 0 18px 60px rgba(0,0,0,.35);
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:#fff;
+      background:#000;
+      overflow-x:hidden;
+    }
+
+    .hero{
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+      position:relative;
+      isolation:isolate;
+    }
+
+    .hero::before{
+      content:"";
+      position:absolute; inset:0;
+      background:
+        linear-gradient(to bottom, rgba(0,0,0,.20) 0%, rgba(0,0,0,.55) 55%, rgba(0,0,0,.85) 100%),
+        url("/assets/hero.jpg");
+      background-size:cover;
+      background-position:center;
+      z-index:-2;
+    }
+
+    .hero::after{
+      content:"";
+      position:absolute; inset:-40px;
+      background:
+        radial-gradient(ellipse at 50% 20%, rgba(255,255,255,.10), rgba(0,0,0,.0) 45%),
+        radial-gradient(ellipse at 50% 100%, rgba(0,0,0,.55), rgba(0,0,0,.0) 55%);
+      z-index:-1;
+      pointer-events:none;
+    }
+
+    .top{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:18px 18px 10px;
+    }
+
+    /* ✅ Brand with logo */
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      text-decoration:none;
+      color:#fff;
+      font-weight:900;
+      letter-spacing:-.2px;
+      font-size:26px;
+      line-height:1;
+      text-shadow: 0 10px 30px rgba(0,0,0,.25);
+      user-select:none;
+    }
+    .brand .reg{
+      font-size:.62em;
+      vertical-align: super;
+      margin-left:2px;
+      opacity:.9;
+      font-weight:800;
+    }
+
+    /* ✅ Your logo */
+    /* ✅ Raw logo — no box */
+.logo{
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  display:block;
+}
+
+/* Optional: clean glow without a box */
+.logo{ filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)); }
+
+
+    /* ✅ Premium language pill */
+.lang{
+  position: relative;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.06));
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 18px 50px rgba(0,0,0,.32),
+    inset 0 1px 0 rgba(255,255,255,.18);
+  color:#fff;
+  cursor:pointer;
+  user-select:none;
+  transition: transform .12s ease, border-color .12s ease, background .12s ease;
+}
+
+.lang:hover{
+  border-color: rgba(255,255,255,.22);
+  background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.07));
+}
+
+.lang:active{
+  transform: scale(.99);
+}
+
+/* icon */
+.lang svg{
+  opacity:.92;
+  flex: 0 0 auto;
+}
+
+/* select (the text) */
+.lang select{
+  -webkit-appearance:none;
+  appearance:none;
+  border:none;
+  outline:none;
+  background:transparent;
+  color:#fff;
+  font-weight:800;
+  font-size:14px;
+  letter-spacing:.2px;
+  cursor:pointer;
+  padding: 0 26px 0 0;   /* room for chevron */
+  line-height: 1;
+}
+
+/* better dropdown menu */
+.lang select option{
+  color:#0b1220;         /* dark text inside native dropdown */
+}
+
+/* ✅ chevron (clean + centered) */
+.lang .chev{
+  position:absolute;
+  right: 12px;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid rgba(255,255,255,.9);
+  border-bottom: 2px solid rgba(255,255,255,.9);
+  transform: rotate(45deg);
+  pointer-events:none;
+  opacity:.9;
+}
+
+/* subtle shine streak */
+.lang::before{
+  content:"";
+  position:absolute;
+  inset: 1px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255,255,255,.18), rgba(255,255,255,0) 55%);
+  opacity: .22;
+  pointer-events:none;
+}
+
+/* keyboard focus */
+.lang:focus-within{
+  border-color: rgba(16,185,129,.55);
+  box-shadow:
+    0 18px 50px rgba(0,0,0,.32),
+    0 0 0 4px rgba(16,185,129,.18),
+    inset 0 1px 0 rgba(255,255,255,.18);
+}
+
+/* ✅ Custom language dropdown wrapper */
+.langDD{ position: relative; }
+
+/* pill button (same vibe as your previous .lang) */
+.langBtn{
+  position: relative;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.06));
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 50px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.18);
+  color:#fff;
+  cursor:pointer;
+  user-select:none;
+  transition: transform .12s ease, border-color .12s ease, background .12s ease;
+}
+
+.langBtn:hover{
+  border-color: rgba(255,255,255,.22);
+  background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.07));
+}
+
+.langBtn:active{ transform: scale(.99); }
+
+.langBtn:focus{
+  outline:none;
+  border-color: rgba(16,185,129,.55);
+  box-shadow:
+    0 18px 50px rgba(0,0,0,.32),
+    0 0 0 4px rgba(16,185,129,.18),
+    inset 0 1px 0 rgba(255,255,255,.18);
+}
+
+.langLabel{
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: .2px;
+}
+
+.langChev{
+  margin-left: 2px;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid rgba(255,255,255,.9);
+  border-bottom: 2px solid rgba(255,255,255,.9);
+  transform: rotate(45deg);
+  opacity: .9;
+}
+
+/* ✅ The dropdown menu */
+.langMenu{
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 210px;
+  padding: 8px;
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: linear-gradient(180deg, rgba(15,23,42,.72), rgba(2,6,23,.78));
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 22px 70px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.10);
+  transform-origin: top right;
+  transform: translateY(-6px) scale(.98);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .14s ease, transform .14s ease;
+}
+
+/* open state */
+.langDD.isOpen .langMenu{
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+/* options */
+.langOpt{
+  width: 100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding: 12px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: rgba(255,255,255,.04);
+  color: rgba(255,255,255,.92);
+  cursor:pointer;
+  font-weight: 800;
+  font-size: 14px;
+  transition: background .12s ease, transform .12s ease, border-color .12s ease;
+}
+
+.langOpt:hover{
+  background: rgba(255,255,255,.08);
+  border-color: rgba(255,255,255,.10);
+}
+
+.langOpt:active{ transform: scale(.99); }
+
+/* tick */
+.langOpt .tick{
+  opacity: 0;
+  transform: translateY(1px);
+  font-weight: 900;
+}
+
+/* active selection */
+.langOpt.isActive{
+  background: rgba(16,185,129,.12);
+  border-color: rgba(16,185,129,.22);
+}
+
+.langOpt.isActive .tick{
+  opacity: 1;
+}
+
+/* little separator line vibe (optional) */
+.langMenu::before{
+  content:"";
+  position:absolute;
+  top:-8px;
+  right: 16px;
+  width: 14px;
+  height: 14px;
+  background: linear-gradient(180deg, rgba(15,23,42,.72), rgba(2,6,23,.78));
+  border-left: 1px solid rgba(255,255,255,.10);
+  border-top: 1px solid rgba(255,255,255,.10);
+  transform: rotate(45deg);
+  border-radius: 4px;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+    .content{
+      margin-top:auto;
+      padding: 0 18px 22px;
+      max-width: 520px;
+    }
+
+    .headline{
+      font-size: clamp(38px, 7vw, 54px);
+      line-height: .98;
+      letter-spacing: -0.8px;
+      margin: 0 0 14px;
+      font-weight: 900;
+      text-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+
+    .sub{
+      margin:0 0 18px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.4;
+      max-width: 46ch;
+    }
+
+    .cta{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      width:100%;
+      padding: 16px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: linear-gradient(180deg, var(--hp), var(--hp2));
+      color:#052012;
+      font-weight: 900;
+      font-size: 18px;
+      box-shadow: 0 18px 50px rgba(16,185,129,.35), 0 10px 24px rgba(0,0,0,.35);
+      cursor:pointer;
+      transition: transform .12s ease, filter .12s ease;
+      text-decoration:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .cta:active{ transform: scale(.99); filter: brightness(.98); }
+
+    .secondary{
+      margin-top:12px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      color: rgba(255,255,255,.84);
+      text-decoration:none;
+      font-weight:700;
+      font-size:14px;
+      padding: 10px 8px;
+      border-radius: 12px;
+    }
+    .secondary:hover{ color:#fff; }
+
+    .arrow{
+      width:18px; height:18px;
+      border-radius:999px;
+      display:grid;
+      place-items:center;
+      border:1px solid rgba(255,255,255,.25);
+      background: rgba(255,255,255,.08);
+    }
+
+    @media (min-width: 900px){
+      .top{ padding:26px 28px 10px; }
+      .content{ padding: 0 28px 30px; }
+      .hero::before{ background-position: center 35%; }
+      .brand{ font-size:28px; }
+      .logo{ width:36px; height:36px; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="hero">
+    <div class="top">
+      <!-- ✅ Logo + Handy People® -->
+      <a class="brand" href="/" aria-label="Handy People Home">
+        <img src="/images/HPICON.png" class="logo" alt="Logo" />
+        <span>Handy People<span class="reg">®</span></span>
+      </a>
+
+     <!-- ✅ Custom Language Dropdown -->
+<div class="langDD" id="langDD">
+  <button class="langBtn" id="langBtn" type="button" aria-haspopup="listbox" aria-expanded="false">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10Z" stroke="rgba(255,255,255,.9)" stroke-width="2"/>
+      <path d="M2 12h20" stroke="rgba(255,255,255,.7)" stroke-width="2"/>
+      <path d="M12 2c3 3 3 17 0 20" stroke="rgba(255,255,255,.7)" stroke-width="2"/>
+      <path d="M12 2c-3 3-3 17 0 20" stroke="rgba(255,255,255,.7)" stroke-width="2"/>
+    </svg>
+
+    <span class="langLabel" id="langLabel">English</span>
+    <span class="langChev" aria-hidden="true"></span>
+  </button>
+
+  <div class="langMenu" id="langMenu" role="listbox" aria-label="Language" tabindex="-1">
+    <button class="langOpt isActive" type="button" role="option" aria-selected="true" data-lang="en">
+      <span>English</span>
+      <span class="tick" aria-hidden="true">✓</span>
+    </button>
+    <button class="langOpt" type="button" role="option" aria-selected="false" data-lang="es">
+      <span>Español</span>
+      <span class="tick" aria-hidden="true">✓</span>
+    </button>
+  </div>
+</div>
+
+
+    </div>
+
+    <section class="content">
+      <h1 class="headline">Let’s get you help.</h1>
+      <p class="sub">Book trusted pros for assembly, installation, repairs, and more — fast, simple, and stress-free.</p>
+
+      <a class="cta" id="getStartedBtn" href="/signup.html">Get started</a>
+
+      <a class="secondary" href="/pro.html">
+        Ready to earn? Open the pro side
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+    </section>
+  </main>
+
+  
+
+  <script>
+  // ===== Language (Custom Dropdown) + Page Text Swap =====
+  // Expects these IDs from the custom dropdown:
+  // #langDD, #langBtn, #langMenu, #langLabel
+  // And these page elements:
+  // .headline, .sub, #getStartedBtn, .secondary
+
+  const dd = document.getElementById('langDD');
+  const btn = document.getElementById('langBtn');
+  const menu = document.getElementById('langMenu');
+  const label = document.getElementById('langLabel');
+
+  const headline = document.querySelector('.headline');
+  const sub = document.querySelector('.sub');
+  const getStartedBtn = document.getElementById('getStartedBtn');
+  const secondary = document.querySelector('.secondary');
+
+  // Replace only the text node inside .secondary (keeps the arrow span intact)
+  function setSecondaryText(text) {
+    const textNode = Array.from(secondary.childNodes).find(n => n.nodeType === Node.TEXT_NODE);
+    if (textNode) textNode.textContent = text;
+    else secondary.insertBefore(document.createTextNode(text), secondary.firstChild);
+  }
+
+  function applyLang(v) {
+    if (v === 'es') {
+      headline.textContent = 'Vamos a ayudarte.';
+      sub.textContent =
+        'Reserva profesionales confiables para armado, instalación, reparaciones y más — rápido y fácil.';
+      getStartedBtn.textContent = 'Comenzar';
+      setSecondaryText('¿Listo para ganar? Abre el lado pro ');
+      label.textContent = 'Español';
+    } else {
+      headline.textContent = 'Let’s get you help.';
+      sub.textContent =
+        'Book trusted pros for assembly, installation, repairs, and more — fast, simple, and stress-free.';
+      getStartedBtn.textContent = 'Get started';
+      setSecondaryText('Ready to earn? Open the pro side ');
+      label.textContent = 'English';
+    }
+
+    // Update active state in menu (tick + aria)
+    if (menu) {
+      menu.querySelectorAll('.langOpt').forEach(opt => {
+        const isActive = opt.dataset.lang === v;
+        opt.classList.toggle('isActive', isActive);
+        opt.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+    }
+
+    // Remember choice
+    try { localStorage.setItem('hp_lang', v); } catch (_) {}
+  }
+
+  function openDD() {
+    dd.classList.add('isOpen');
+    btn.setAttribute('aria-expanded', 'true');
+  }
+  function closeDD() {
+    dd.classList.remove('isOpen');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+  function toggleDD() {
+    dd.classList.contains('isOpen') ? closeDD() : openDD();
+  }
+
+  // Open/close dropdown
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleDD();
+  });
+
+  // Close when clicking outside
+  document.addEventListener('click', () => closeDD());
+
+  // Close on Escape
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeDD();
+  });
+
+  // Click option
+  menu.addEventListener('click', (e) => {
+    const opt = e.target.closest('.langOpt');
+    if (!opt) return;
+    const v = opt.dataset.lang || 'en';
+    applyLang(v);
+    closeDD();
+  });
+
+  // Init: load saved language or default to English
+  let initial = 'en';
+  try {
+    const saved = localStorage.getItem('hp_lang');
+    if (saved === 'es' || saved === 'en') initial = saved;
+  } catch (_) {}
+
+  applyLang(initial);
+</script>
+
+</body>
+</html>

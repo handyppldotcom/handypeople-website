@@ -1,0 +1,2660 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My Account | Handy People LLC</title>
+
+  <!-- ✅ Font Awesome (CDN link without integrity hash) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_green.css"/>
+  <link rel="stylesheet" href="styles/sidebar.css"/>
+  <link rel="stylesheet" href="styles/accountHeader.css">
+  <link rel="stylesheet" href="styles/spinner.css" />
+  <link rel="stylesheet" href="styles/popularBookings.css" />
+  <link rel="stylesheet" href="styles/account.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+<script src="https://js.stripe.com/v3/"></script>
+
+
+
+</head>
+
+<body>
+  <div id="sidebar-container"></div>
+
+  <button 
+    id="hamburger-btn" 
+    class="hamburger" 
+    aria-label="Open menu" 
+    title="Open menu"
+  >
+    <i class="fas fa-bars" aria-hidden="true"></i>
+  </button>
+
+  <div id="overlay" class="overlay"></div>
+
+  <div class="main-content">
+    <div class="account-wrapper">
+
+      <!-- 2x2 Card Grid Layout -->
+<div class="account-grid">
+
+  <!-- Next Project (Top-Left) -->
+  <div class="account-card" id="jobsCard">
+    <h3>Next Project</h3>
+    <div id="upcomingJobs">
+      <div id="upcomingJobList" style="padding: 5px; text-align: center;">
+        <div id="noJobsMessage" style="display: none;">
+          <div style="margin-bottom: 10px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="72" height="96" fill="#ccc" viewBox="0 0 24 24">
+              <path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z"/>
+            </svg>
+          </div>
+          <p style="font-size: 14px; color: #999;">You don’t have anything scheduled yet. Let’s change that!</p>
+          <button onclick="window.location.href='joblist.html'" class="start-booking-btn" style="background-color: #32CD32; color: white; border: none; padding: 10px 20px; font-size: 16px; border-radius: 8px; cursor: pointer;">
+            Start Booking
+          </button>
+        </div>
+
+        <!-- Dynamic Job Card Container -->
+        <ul id="jobList" style="list-style: none; padding: 0; margin: 0;"></ul>
+      </div>
+    </div>
+  </div>
+
+<!-- Yearly Home Expenses (Top-Right) -->
+<div class="account-card">
+  <h3>Yearly Home Expenses</h3>
+  <div class="chart-wrapper">
+    <canvas id="expenseChart"></canvas>
+  </div>
+</div>
+
+
+  <!-- Popular Bookings (Bottom-Left) -->
+  <div class="account-card">
+    <h3>Popular Bookings</h3>
+    Explore the most requested services our clients love.
+    <div id="popularBookingsWidget">
+      <div id="popularServices"></div>
+    </div>
+  </div>
+
+  <!-- Client Info (Bottom-Right — moved here) -->
+  <div class="account-card" id="clientInfoCard">
+    <h3 style="margin-bottom: 20px;">Client Info</h3>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <i class="fas fa-user-circle" style="color:#1E88E5;"></i>
+        <div><strong>Name:</strong><br><span id="clientName">Loading...</span></div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <i class="fas fa-envelope" style="color:#1E88E5;"></i>
+        <div><strong>Email:</strong><br><span id="clientEmail"></span></div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <i class="fas fa-phone" style="color:#1E88E5;"></i>
+        <div><strong>Phone:</strong><br><span id="clientPhone"></span></div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <i class="fas fa-map-marker-alt" style="color:#1E88E5;"></i>
+        <div><strong>Location:</strong><br><span id="clientLocation"></span></div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <i class="fas fa-star" style="color:#FFC107;"></i>
+        <div><strong>Membership:</strong><br><span id="clientMembership">Loading...</span></div>
+      </div>
+    </div>
+  </div>
+
+</div> <!-- End .account-grid -->
+
+
+<div id="urgentStatusWrap" style="display:none; margin: 12px 0;">
+  <div id="urgentStatusCard"
+    style="
+      width:100%;
+      background:#ffffff;
+      border:1px solid #e2e8f0;
+      border-radius:16px;
+      box-shadow:0 10px 30px rgba(2,6,23,0.08);
+      padding:14px 16px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    "
+  >
+    <div style="display:flex; flex-direction:column; gap:4px;">
+      <div id="urgentStatusTitle" style="font-weight:800; color:#0f172a;"></div>
+      <div id="urgentStatusSub" style="font-size:13px; color:#475569;"></div>
+    </div>
+
+    <div id="urgentStatusActions" style="display:flex; gap:10px; align-items:center;"></div>
+  </div>
+</div>
+
+
+<!-- ✅ Live Pros Map (Full Width) -->
+<div class="account-card live-map-card" id="liveProsCard">
+  <div class="live-map-header">
+    <h3>Live Pros Near You</h3>
+
+    <div class="radius-pills" id="radiusPills">
+      <button class="pill active" data-miles="5">5 mi</button>
+      <button class="pill" data-miles="10">10 mi</button>
+      <button class="pill" data-miles="15">15 mi</button>
+      <button class="pill" data-miles="25">25 mi</button>
+    </div>
+  </div>
+
+  <div id="liveMapEmpty" class="live-map-empty" style="display:none;">
+    No pros are live in your area right now.
+  </div>
+
+  <!-- ✅ MAP VIEWPORT (ONLY THIS AREA GETS COVERED) -->
+<div class="live-map-viewport">
+
+  <div id="liveProMap" class="live-pro-map"></div>
+
+  <!-- ✅ Pro Profile Overlay (covers map only) -->
+  <div id="proProfileOverlay" class="hp-proprof-overlay" style="display:none;">
+    <div class="hp-proprof-card" role="dialog" aria-modal="true" aria-label="Pro summary">
+      <button id="proProfileCloseBtn" class="hp-proprof-close" type="button" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="hp-proprof-grid">
+        <!-- LEFT -->
+        <div class="hp-proprof-left">
+          <div class="hp-proprof-top">
+            <div class="hp-proprof-avatar" id="proProfileAvatar"></div>
+            <div class="hp-proprof-meta">
+              <div class="hp-proprof-name" id="proProfileName">—</div>
+              <div class="hp-proprof-biz" id="proProfileBiz">—</div>
+              <div class="hp-proprof-sub" id="proProfileDistance">—</div>
+            </div>
+          </div>
+
+          <div class="hp-proprof-row">
+            <div class="hp-proprof-label">Licenses</div>
+            <div class="hp-proprof-badges" id="proProfileLicenses"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div class="hp-proprof-right">
+          <div class="hp-proprof-row" style="border-top:none; padding-top:0; margin-top:0;">
+            <div class="hp-proprof-label">Pick what you need</div>
+            <div class="cat-pill-wrap hp-proprof-cats" id="proProfileCategories"></div>
+          </div>
+
+          <button
+            id="proProfileBookBtn"
+            class="live-book-btn disabled"
+            disabled
+            data-pro-id=""
+            data-pro-name=""
+            data-miles-away=""
+            data-selected="[]"
+            type="button"
+          >
+            Book now
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ Live Booking Wizard Overlay (covers map only, keeps map context) -->
+<div id="liveBookingOverlay" class="hp-proprof-overlay" style="display:none;">
+  <div class="hp-proprof-card" role="dialog" aria-modal="true" aria-label="Booking details">
+    <button id="liveBookingCloseBtn" class="hp-proprof-close" type="button" aria-label="Close">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+
+    <div id="liveBookingBody"></div>
+  </div>
+</div>
+
+
+  <!-- ✅ Accepted overlay (covers map only) -->
+  <div id="liveAcceptedOverlay" style="display:none;">
+    <div id="liveAcceptedCard">
+      <button id="liveAcceptedCollapseBtn" type="button" aria-label="Collapse">
+        <i class="fa-solid fa-chevron-down"></i>
+      </button>
+
+      <div class="liveAcceptedBody">
+        <div class="liveAcceptedTitle" id="liveAcceptedTitle">✅ Pro accepted — on the way</div>
+        <div class="liveAcceptedSub" id="liveAcceptedSub"></div>
+
+        <div class="liveAcceptedActions">
+          <button id="liveAcceptedExpandBtn" type="button" style="display:none;">Show</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ Live Connection Overlay (covers map only) -->
+  <div id="liveConnOverlay" class="hp-liveconn-overlay" style="display:none;">
+    <div class="hp-liveconn-card" role="status" aria-live="polite">
+      <div class="hp-liveconn-top">
+        <div class="hp-phone-wrap" aria-hidden="true">
+          <div class="hp-phone">
+            <i class="fa-solid fa-phone"></i>
+          </div>
+          <span class="hp-ring r1"></span>
+          <span class="hp-ring r2"></span>
+          <span class="hp-ring r3"></span>
+        </div>
+
+        <div class="hp-liveconn-text">
+          <div id="hpLiveConnTitle" class="hp-liveconn-title">⏳ Request sent — waiting for pro</div>
+          <div id="hpLiveConnSub" class="hp-liveconn-sub">We’re alerting your pro right now. Please hold…</div>
+        </div>
+      </div>
+
+      <div class="hp-liveconn-actions">
+        <button id="hpLiveConnCancelBtn" type="button" class="hp-liveconn-cancel">
+          Cancel Request
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+
+  <div class="live-map-footer">
+    <small>Green dots are pros who are available right now.</small>
+  </div>
+</div>
+
+
+
+    </div>
+  </div>
+
+  <!-- ✅ Auth Splash (shows while Firebase checks auth) -->
+<div id="authSplash" class="hp-auth-splash" style="display:none" aria-hidden="true">
+
+  <div class="hp-auth-card">
+    <!-- Point this src to wherever your logo lives in public_html -->
+    <img
+      src="images/HPLOGO2025.png"
+      alt="Handy People"
+      class="hp-auth-logo"
+      draggable="false"
+    />
+    <div class="hp-auth-text">Making sure it's you...</div>
+    <div class="hp-auth-sub">One sec.</div>
+  </div>
+</div>
+
+
+<!-- ✅ Firebase COMPAT (required because liveBookingOverlay.js expects window.firebase/window.db/window.auth) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+
+<!-- ✅ Your compat init (creates window.firebase/window.db/window.auth) -->
+<script src="./widgets/firebase/firebaseinit-compat.js"></script>
+
+
+
+  <script type="module">
+import { app, auth, db } from './widgets/firebase/firebaseInit.js';
+// ✅ expose the SAME modular instances globally for overlay files that expect window.*
+window.appMod = app;
+window.authMod = auth;
+window.dbMod = db;
+import {
+  collection, getDocs, getDoc, setDoc, addDoc, doc, query, where,
+  updateDoc, onSnapshot, serverTimestamp,
+  orderBy, limit, deleteDoc
+} from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+
+
+
+import {
+  onAuthStateChanged, updateEmail, sendEmailVerification,
+  EmailAuthProvider, linkWithCredential
+} from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js';
+
+import { loadAccountSidebar } from './widgets/accountSidebar.js';
+import {
+  Chart, BarController, BarElement, CategoryScale, LinearScale, Title, Tooltip, Legend
+} from 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/+esm';
+
+import { showSpinner, hideSpinner } from './widgets/spinner.js';
+import { populateBookings } from './widgets/popularBookings.js';
+import { ensureUser } from './widgets/loginGate.js';   // ⬅️ add this
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } 
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+  
+
+  
+
+// ------------------------------
+// Cloud Function URLs (ONE place)
+// ------------------------------
+const CF_BASE = "https://us-central1-hp24app1.cloudfunctions.net";
+
+const CREATE_URGENT_DISPATCH_URL   = `${CF_BASE}/createUrgentDispatchIntent`;
+const FINALIZE_URGENT_DISPATCH_URL = `${CF_BASE}/finalizeUrgentDispatch`;     // creates liveConnection docs
+const FINALIZE_URGENT_CONNECTION_URL= `${CF_BASE}/finalizeUrgentConnection`;  // archives+deletes liveConnection
+const CANCEL_URGENT_URL            = `${CF_BASE}/cancelUrgentRequest`;
+
+
+// (later you’ll add your timeout function here too)
+// const URGENT_NO_RESPONSE_URL  = `${CF_BASE}/urgentNoResponse`;
+
+function escapeHtml(s = "") {
+  return String(s).replace(/[&<>"']/g, (m) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;",
+  }[m]));
+}
+window.escapeHtml = escapeHtml;
+
+
+// ✅ Wait until compat init has created window.firebase/window.auth/window.db
+function waitForCompat(ms = 3000) {
+  return new Promise((resolve, reject) => {
+    const start = Date.now();
+    const t = setInterval(() => {
+      const ok =
+        !!window.firebase &&
+        typeof window.firebase.app === "function" &&
+        !!window.auth &&
+        !!window.db;
+
+      if (ok) {
+        clearInterval(t);
+        resolve(true);
+      } else if (Date.now() - start > ms) {
+        clearInterval(t);
+        reject(new Error("Compat not ready in time"));
+      }
+    }, 25);
+  });
+}
+
+// ✅ Load overlay only after compat is ready
+let openLiveBookingOverlay;
+await waitForCompat();
+({ openLiveBookingOverlay } = await import("./widgets/live/liveBookingOverlay.js"));
+window.openLiveBookingOverlay = openLiveBookingOverlay; // keep old calls working
+
+
+// --- UI helpers ---
+function showUrgentBanner({ title, sub, actionsHtml = "" }) {
+  const wrap = document.getElementById("urgentStatusWrap");
+  const t = document.getElementById("urgentStatusTitle");
+  const s = document.getElementById("urgentStatusSub");
+  const a = document.getElementById("urgentStatusActions");
+
+  t.textContent = title || "";
+  s.textContent = sub || "";
+  a.innerHTML = actionsHtml || "";
+  wrap.style.display = "block";
+}
+
+function hideUrgentBanner() {
+  const wrap = document.getElementById("urgentStatusWrap");
+  wrap.style.display = "none";
+  document.getElementById("urgentStatusActions").innerHTML = "";
+}
+
+function showMapOverlay({ title, sub, onCancel }) {
+  const el = document.getElementById("liveConnOverlay");
+  const t  = document.getElementById("hpLiveConnTitle");
+  const s  = document.getElementById("hpLiveConnSub");
+  const btn = document.getElementById("hpLiveConnCancelBtn");
+
+  if (!el) {
+    console.warn("showMapOverlay: #liveConnOverlay not found (HTML not added?)");
+    return;
+  }
+
+  if (t) t.textContent = title || "⏳ Request sent — waiting for pro";
+  if (s) s.textContent = sub   || "We’re alerting your pro right now. Please hold…";
+
+  el.style.display = "flex";
+
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = "Cancel Request";
+    btn.onclick = null;
+    btn.onclick = onCancel || null;
+  }
+
+  // keep leaflet stable (optional)
+  try { liveMap?.invalidateSize?.(true); } catch(e){}
+}
+
+
+function hideMapOverlay() {
+  const el = document.getElementById("liveConnOverlay");
+  if (el) el.style.display = "none";
+}
+
+function showAcceptedOverlay({ title, sub }) {
+  const wrap = document.getElementById("liveAcceptedOverlay");
+  const t = document.getElementById("liveAcceptedTitle");
+  const s = document.getElementById("liveAcceptedSub");
+  const collapseBtn = document.getElementById("liveAcceptedCollapseBtn");
+  const expandBtn = document.getElementById("liveAcceptedExpandBtn");
+
+  if (!wrap) return;
+
+  if (t) t.textContent = title || "✅ Pro accepted — on the way";
+  if (s) s.textContent = sub || "";
+
+  wrap.style.display = "block";
+
+  // default expanded
+  wrap.classList.remove("is-collapsed");
+  if (expandBtn) expandBtn.style.display = "none";
+
+  if (collapseBtn) {
+    collapseBtn.onclick = () => {
+      wrap.classList.add("is-collapsed");
+      if (expandBtn) expandBtn.style.display = "inline-flex";
+    };
+  }
+
+  if (expandBtn) {
+    expandBtn.onclick = () => {
+      wrap.classList.remove("is-collapsed");
+      expandBtn.style.display = "none";
+    };
+  }
+}
+
+function hideAcceptedOverlay() {
+  const wrap = document.getElementById("liveAcceptedOverlay");
+  if (!wrap) return;
+  wrap.style.display = "none";
+  wrap.classList.remove("is-collapsed");
+}
+
+
+// --- Listen for the client's active urgent request ---
+function listenClientLiveConnection(clientId) {
+  const colRef = collection(db, "clients", clientId, "liveConnection");
+  const q = query(colRef, orderBy("createdAt", "desc"), limit(1));
+
+  return onSnapshot(q, async (snap) => {
+    if (snap.empty) {
+  hideUrgentBanner();
+  hideMapOverlay();
+  hideAcceptedOverlay();
+  return;
+}
+
+    const docSnap = snap.docs[0];
+    const data = docSnap.data();
+    const status = data.status || "requested";
+    const proName = data.proName || "Your pro";
+    const category = (data.selectedCategories && data.selectedCategories[0])
+      ? data.selectedCategories[0]
+      : "selected category";
+
+    if (status === "requested") {
+  hideUrgentBanner();
+
+  showMapOverlay({
+    title: "⏳ Request sent — waiting for pro",
+    sub: `${proName} received your urgent request for ${category}. Alerting now…`,
+    onCancel: async () => {
+      const ok = await confirmCancelDialog({
+        title: "Cancel urgent request?",
+        message: "You’re about to cancel this request. The pro will stop being alerted."
+      });
+      if (!ok) return;
+
+      const btn = document.getElementById("hpLiveConnCancelBtn");
+      try {
+        const clientId = auth.currentUser?.uid;
+        const requestId = docSnap.id;          // liveConnection doc id
+        const proId = data.proId || null;      // stored on the doc
+
+        if (!clientId || !proId || !requestId) throw new Error("Missing clientId/proId/requestId");
+
+        if (btn) { btn.disabled = true; btn.textContent = "Cancelling..."; }
+
+        // ✅ deletes BOTH docs (client + pro) in backend
+        await cancelUrgentRequestViaFunction({ clientId, proId, requestId });
+
+        // listener will hide overlay when snap becomes empty
+        hideMapOverlay();
+        alert("Request cancelled.");
+      } catch (e) {
+        console.error(e);
+        alert(e.message || "Could not cancel right now.");
+        if (btn) { btn.disabled = false; btn.textContent = "Cancel Request"; }
+      }
+    }
+  });
+
+  return;
+}
+
+    // ✅ any other status: remove overlay
+    hideMapOverlay();
+
+    if (status === "accepted") {
+  hideUrgentBanner();
+  hideMapOverlay();      // if requested overlay is up
+  showAcceptedOverlay({
+    title: "✅ Pro accepted — on the way",
+    sub: `${proName} accepted your urgent request for ${category}. You can watch their live location on the map.`
+  });
+  return;
+}
+
+
+    if (status === "passed") {
+      showUrgentBanner({
+        title: "❌ Pro passed",
+        sub: `Want to try the next closest available pro?`,
+        actionsHtml: `
+          <button id="urgentTryNextBtn"
+            style="padding:10px 14px;border-radius:999px;border:none;background:#10b981;color:#fff;cursor:pointer;font-weight:800;">
+            Try next pro
+          </button>
+        `
+      });
+      return;
+    }
+
+    if (status === "no_response") {
+  showUrgentBanner({
+    title: "⌛ No response from the pro",
+    sub: `Looks like ${proName} didn’t respond in time for ${category}. Want to try the next closest available pro?`,
+    actionsHtml: `
+      <button id="urgentTryNextBtn"
+        style="padding:10px 14px;border-radius:999px;border:none;background:#10b981;color:#fff;cursor:pointer;font-weight:800;">
+        Try next pro
+      </button>
+    `
+  });
+
+  hideMapOverlay();
+  hideAcceptedOverlay();
+
+  // Optional: hook up the Try Next button here
+  setTimeout(() => {
+    const b = document.getElementById("urgentTryNextBtn");
+    if (b) {
+      b.onclick = () => {
+        // simplest first move: send them back to the map & let them pick another pro
+        // (or you can wire this to an auto-pick function later)
+        alert("Pick another pro on the map to dispatch next.");
+        hideUrgentBanner();
+      };
+    }
+  }, 0);
+
+  return;
+}
+
+
+    if (status === "arrived") {
+  hideUrgentBanner();
+  hideMapOverlay();
+  hideAcceptedOverlay();
+
+  // ✅ run finalize only once per requestId
+  const requestId = docSnap.id;
+  if (finalizedRequests.has(requestId)) return;
+  finalizedRequests.add(requestId);
+
+  alert(`📍 ${proName} arrived. You can handle job details and pricing directly.`);
+
+  try {
+    await finalizeUrgentConnectionViaFunction({
+      clientId,
+      proId: data.proId,
+      requestId
+    });
+  } catch (e) {
+    console.error("Finalize failed:", e);
+  }
+
+  return;
+}
+
+
+
+    if (status === "cancelled") {
+      showUrgentBanner({
+        title: "Cancelled",
+        sub: "Your urgent request was cancelled."
+      });
+      return;
+    }
+
+    showUrgentBanner({
+      title: "Update",
+      sub: `Status: ${status}`
+    });
+  });
+}
+
+
+const finalizedRequests = new Set();
+const storage = getStorage(app);
+
+
+
+showSpinner();
+
+try {
+  // waits for auth; only shows login if needed
+  await ensureUser({ nonAnonymous: true, deferLoginMs: 600 });
+} finally {
+  hideSpinner();
+}
+
+
+console.log("Auth state inside populateBookings:", auth.currentUser);
+Chart.register(BarController, BarElement, CategoryScale, LinearScale, Title, Tooltip, Legend);
+
+
+function confirmCancelDialog({ title = "Cancel request?", message = "You’re about to cancel this urgent request. Continue?" }) {
+  return new Promise((resolve) => {
+    const d = document.createElement("dialog");
+    d.className = "hp-confirm-modal";
+
+    d.innerHTML = `
+      <div class="hp-confirm-card">
+        <div class="hp-confirm-title">${escapeHtml(title)}</div>
+        <div class="hp-confirm-msg">${escapeHtml(message)}</div>
+
+        <div class="hp-confirm-actions">
+          <button type="button" id="hpConfirmBack" class="hp-btn hp-btn-ghost">Go back</button>
+          <button type="button" id="hpConfirmYes" class="hp-btn hp-btn-danger">Yes, cancel</button>
+        </div>
+      </div>
+    `;
+
+    // minimal styles (inject once)
+    if (!document.getElementById("hp-confirm-css")) {
+      const s = document.createElement("style");
+      s.id = "hp-confirm-css";
+      s.textContent = `
+        dialog.hp-confirm-modal{
+          border:none; padding:0; border-radius:16px;
+          box-shadow:0 20px 60px rgba(2,6,23,.25);
+          width:min(420px, 92vw);
+        }
+        dialog.hp-confirm-modal::backdrop{ background: rgba(2,6,23,.45); backdrop-filter: blur(4px); }
+        .hp-confirm-card{ padding:18px 18px 16px; font-family: Inter, system-ui, sans-serif; background:#fff; }
+        .hp-confirm-title{ font-weight:900; font-size:16px; color:#0f172a; }
+        .hp-confirm-msg{ margin-top:6px; font-size:13px; color:#475569; line-height:1.35; }
+        .hp-confirm-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:14px; }
+        .hp-btn{ padding:10px 14px; border-radius:999px; font-weight:900; cursor:pointer; }
+        .hp-btn-ghost{ background:#fff; border:1px solid #e2e8f0; color:#0f172a; }
+        .hp-btn-danger{ background:#ef4444; border:none; color:#fff; }
+        .hp-btn-danger:active{ transform: translateY(1px); }
+      `;
+      document.head.appendChild(s);
+    }
+
+    document.body.appendChild(d);
+    lockDialog(d); // uses your existing helper (blocks esc/backdrop)
+    d.showModal();
+
+    const cleanup = (val) => {
+      try { d.close(); } catch(e) {}
+      resolve(val);
+      setTimeout(() => d.remove(), 0);
+    };
+
+    d.querySelector("#hpConfirmBack").onclick = () => cleanup(false);
+    d.querySelector("#hpConfirmYes").onclick = () => cleanup(true);
+  });
+}
+
+async function finalizeUrgentConnectionViaFunction({ clientId, proId, requestId }) {
+  const token = await auth.currentUser?.getIdToken(true);
+  if (!token) throw new Error("Not signed in");
+
+  const res = await fetch(FINALIZE_URGENT_DISPATCH_URL, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "Authorization": `Bearer ${token}`,
+  },
+  body: JSON.stringify({ clientId, proId, requestId, paymentIntentId, ...etc }),
+});
+
+
+
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json?.error || "Finalize failed");
+  return json;
+}
+
+async function cancelUrgentRequestViaFunction({ clientId, proId, requestId }) {
+  const token = await auth.currentUser?.getIdToken(true);
+  if (!token) throw new Error("Not signed in");
+
+  const res = await fetch(CANCEL_URGENT_URL,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+      body: JSON.stringify({ clientId, proId, requestId }),
+    }
+  );
+
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json?.error || "Cancel failed");
+  return json;
+}
+
+
+// 🔒 Make <dialog> truly modal: no ESC close, no backdrop close
+function lockDialog(dialog) {
+  // Block ESC
+  dialog.addEventListener('cancel', (e) => e.preventDefault());
+
+  // Block backdrop click
+  dialog.addEventListener('click', (e) => {
+    const r = dialog.getBoundingClientRect();
+    const inBox =
+      r.top <= e.clientY && e.clientY <= r.bottom &&
+      r.left <= e.clientX && e.clientX <= r.right;
+    if (!inBox) e.preventDefault(); // stop built‑in backdrop close
+  });
+}
+
+function safeCategoriesArray(v) {
+  if (!Array.isArray(v)) return [];
+  return v
+    .map(x => (typeof x === "string" ? x.trim() : ""))
+    .filter(Boolean);
+}
+
+function preventIOSFocusZoom(dialogEl){
+  // iOS Safari zooms when an input gets focus (esp <16px)
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  if (!isIOS) return;
+
+  // 1) Blur whatever is currently focused (kills the zoom trigger)
+  requestAnimationFrame(() => {
+    try { document.activeElement?.blur?.(); } catch(e){}
+  });
+
+  // 2) Prevent programmatic focus inside the dialog for a moment
+  const focusables = dialogEl.querySelectorAll("input, textarea, select");
+  focusables.forEach(el => {
+    el.setAttribute("data-ios-no-focus", "1");
+    el.addEventListener("focus", (ev) => {
+      if (el.getAttribute("data-ios-no-focus") === "1") {
+        ev.preventDefault();
+        el.blur();
+      }
+    }, { passive: false });
+  });
+
+  // 3) Allow focus again after the open animation settles
+  setTimeout(() => {
+    focusables.forEach(el => el.setAttribute("data-ios-no-focus", "0"));
+  }, 600);
+}
+
+// --- Pro Profile Overlay ---
+function openProProfileOverlay() {
+  const o = document.getElementById("proProfileOverlay");
+  if (o) o.style.display = "flex";
+  try { liveMap?.invalidateSize?.(true); } catch(e){}
+}
+
+function closeProProfileOverlay() {
+  const o = document.getElementById("proProfileOverlay");
+  if (o) o.style.display = "none";
+
+  // ✅ reset selections
+  const cats = document.getElementById("proProfileCategories");
+  if (cats) cats.querySelectorAll(".cat-pill.selected").forEach(p => p.classList.remove("selected"));
+
+  const bookBtn = document.getElementById("proProfileBookBtn");
+  if (bookBtn) {
+    bookBtn.disabled = true;
+    bookBtn.classList.add("disabled");
+    bookBtn.dataset.selected = "[]";
+    bookBtn.textContent = "Book now";
+  }
+}
+
+
+function setProfileAvatar(el, picUrl, name) {
+  const initials = (() => {
+    const parts = String(name || "Pro").trim().split(/\s+/).slice(0, 2);
+    return (parts.map(p => (p[0] || "").toUpperCase()).join("") || "P");
+  })();
+
+  if (!el) return;
+
+  const safeName = escapeHtml(name || "Pro");
+  const safePic = (picUrl || "").trim();
+
+  if (safePic) {
+    el.innerHTML = `
+      <img src="${escapeHtml(safePic)}" alt="${safeName}" loading="lazy"
+        onerror="this.onerror=null; this.parentElement.innerHTML='<div class=&quot;fallback&quot;>${initials}</div>';">
+    `;
+  } else {
+    el.innerHTML = `<div class="fallback">${initials}</div>`;
+  }
+}
+
+async function showProProfileCard({ proId, milesAway = null, prefetchedProData = null }) {
+  const proDoc = prefetchedProData || (await getDoc(doc(db, "professionals", proId))).data() || {};
+
+  const name =
+    (proDoc.displayName || "").trim() ||
+    (proDoc.firstName || "").trim() ||
+    (proDoc.companyName || "").trim() ||
+    "Available Pro";
+
+  const businessName =
+    (proDoc.businessName || "").trim() ||
+    (proDoc.companyName || "").trim() ||
+    "Independent Pro";
+
+  const picUrl = String(proDoc.profilePic || proDoc.photoUrl || proDoc.avatarUrl || "").trim();
+
+  const categories = safeCategoriesArray(proDoc.categories);
+
+  // licenses can be array of strings or objects
+  const licensesRaw = Array.isArray(proDoc.licenses) ? proDoc.licenses : [];
+  const licenses = licensesRaw
+    .map(x => (typeof x === "string" ? x : (x?.class || x?.licenseClass || x?.number || x?.name || "")))
+    .map(s => String(s || "").trim())
+    .filter(Boolean);
+
+  // Fill header
+  document.getElementById("proProfileName").textContent = name;
+  document.getElementById("proProfileBiz").textContent = businessName;
+
+  const distLine = (milesAway != null && milesAway !== "")
+    ? `~${Number(milesAway).toFixed(1)} miles away`
+    : "Distance unavailable";
+  document.getElementById("proProfileDistance").textContent = distLine;
+
+  setProfileAvatar(document.getElementById("proProfileAvatar"), picUrl, name);
+
+  // Licenses (cap to keep it tight)
+  const licWrap = document.getElementById("proProfileLicenses");
+  const MAX_LIC = 6;
+  if (!licenses.length) {
+    licWrap.innerHTML = `<span style="font-size:12px;color:#64748b;">No licenses listed.</span>`;
+  } else {
+    const shown = licenses.slice(0, MAX_LIC);
+    const extra = licenses.length - shown.length;
+
+    licWrap.innerHTML = shown.map(l => `
+      <span class="hp-license-badge">
+        <i class="fa-solid fa-certificate"></i> ${escapeHtml(l)}
+      </span>
+    `).join("") + (extra > 0 ? `<span class="hp-license-more">+${extra} more</span>` : "");
+  }
+
+  // Categories (selectable pills — your existing .cat-pill logic works)
+  const catWrap = document.getElementById("proProfileCategories");
+  catWrap.innerHTML = categories.length
+    ? categories.map(cat => `
+        <button class="cat-pill" type="button" data-value="${escapeHtml(cat)}">${escapeHtml(cat)}</button>
+      `).join("")
+    : `<div class="cat-empty">No categories listed.</div>`;
+
+  // Book button (reuses your existing delegated .live-book-btn handler)
+  const bookBtn = document.getElementById("proProfileBookBtn");
+  bookBtn.classList.add("disabled");
+  bookBtn.disabled = true;
+  bookBtn.dataset.selected = "[]";
+  bookBtn.dataset.proId = proId;
+  bookBtn.dataset.proName = name;
+  bookBtn.dataset.milesAway = (milesAway != null ? String(milesAway) : "");
+
+  // Open overlay
+  openProProfileOverlay();
+}
+
+
+// Close handlers
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#proProfileCloseBtn")) {
+    closeProProfileOverlay();
+  }
+  // click outside the sheet closes too
+  if (e.target.id === "proProfileOverlay") {
+    closeProProfileOverlay();
+  }
+});
+
+
+// Extra safety: globally block ESC if any dialog is open
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.querySelector('dialog[open]')) {
+    e.preventDefault();
+  }
+});
+
+let stopLiveConnListener = null;
+
+let clientData = null;
+let clientDefaultGeo = null;
+
+
+
+onAuthStateChanged(auth, async (user) => {
+  // After ensureUser(), we expect a non-anonymous user here.
+  // Still guard just in case:
+  if (!user || user.isAnonymous) {
+  if (stopLiveConnListener) {
+    stopLiveConnListener();
+    stopLiveConnListener = null;
+  }
+  hideUrgentBanner();
+  return;
+}
+
+
+
+  try {
+    // ✅ Load popular services
+    await populateBookings();
+
+    // ✅ Load client info
+    const userRef = doc(db, 'clients', user.uid);
+    const userSnap = await getDoc(userRef);
+
+    if (!userSnap.exists()) {
+      console.warn("Client document not found.");
+      return;
+    }
+
+    const data = userSnap.data();
+    clientData = data;
+clientDefaultGeo = data?.defaultGeo || data?.geo || null;
+
+
+    // ✅ Start/refresh urgent liveConnection listener (client watches own path)
+if (stopLiveConnListener) stopLiveConnListener();
+stopLiveConnListener = listenClientLiveConnection(user.uid);
+
+
+    // ✅ Show welcome modal if needed
+    if (!data?.hasSeenWelcome) {
+      const dialog = document.createElement('dialog');
+      dialog.className = 'styled-welcome-modal';
+
+      dialog.innerHTML = `
+        <form method="dialog" id="welcomeForm">
+          <h3>Welcome, Valued Customer!</h3>
+          <p>Before you can start booking and shopping, we need you to complete a few quick steps.</p>
+          <button type="submit">Okay, Let's Go</button>
+        </form>
+      `;
+
+      document.body.appendChild(dialog);
+      lockDialog(dialog);          // ✅ add this line
+
+      await new Promise((resolve) => {
+        dialog.querySelector('#welcomeForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          await updateDoc(userRef, { hasSeenWelcome: true });
+          dialog.close();
+          resolve();
+        });
+
+        dialog.addEventListener('close', resolve);
+        dialog.showModal();
+      });
+    }
+
+
+
+
+ if (!data?.agreedToTerms) {
+  const tosDocRef = doc(db, 'legalDocuments', 'client_terms_of_service');
+  const privacyDocRef = doc(db, 'legalDocuments', 'client_privacy_policy');
+  const [tosSnap, privacySnap] = await Promise.all([getDoc(tosDocRef), getDoc(privacyDocRef)]);
+
+  const tosHtml = tosSnap.exists() ? tosSnap.data().content : '<p>Terms not found.</p>';
+  const privacyHtml = privacySnap.exists() ? privacySnap.data().content : '<p>Privacy not found.</p>';
+
+  const dialog = document.createElement('dialog');
+  dialog.className = 'styled-policy-modal';
+
+  dialog.innerHTML = `
+    <form method="dialog" id="termsForm" class="policy-form">
+      <h3>Review Our Policies</h3>
+      
+      <div class="tab-buttons">
+        <button type="button" class="tab-btn active" data-tab="tosTab">Terms of Service</button>
+        <button type="button" class="tab-btn" data-tab="privacyTab">Privacy Policy</button>
+      </div>
+
+      <div class="tab-content">
+        <div id="tosTab" class="tab-panel active">${tosHtml}</div>
+        <div id="privacyTab" class="tab-panel">${privacyHtml}</div>
+      </div>
+
+      <button type="submit" class="agree-btn">Agree & Continue</button>
+    </form>
+  `;
+
+  document.body.appendChild(dialog);
+  lockDialog(dialog);          // ✅ add this line
+
+  const agreeBtn = dialog.querySelector('.agree-btn');
+  agreeBtn.disabled = true;
+  agreeBtn.style.opacity = 0.5;
+  agreeBtn.style.cursor = 'not-allowed';
+
+  // Tab switching logic
+  const tabButtons = dialog.querySelectorAll('.tab-btn');
+  const tabPanels = dialog.querySelectorAll('.tab-panel');
+
+  tabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      tabButtons.forEach(b => b.classList.remove('active'));
+      tabPanels.forEach(p => p.classList.remove('active'));
+
+      btn.classList.add('active');
+      const tabId = btn.dataset.tab;
+      dialog.querySelector(`#${tabId}`).classList.add('active');
+    });
+  });
+
+  // Scroll state tracking using object references
+  const tosScroll = { value: false };
+  const privacyScroll = { value: false };
+
+  function checkBothScrolled() {
+    if (tosScroll.value && privacyScroll.value) {
+      agreeBtn.disabled = false;
+      agreeBtn.style.opacity = 1;
+      agreeBtn.style.cursor = 'pointer';
+    }
+  }
+
+  function attachScrollListener(panel, scrollFlag) {
+    panel.addEventListener('scroll', () => {
+      const isAtBottom = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 5;
+      if (isAtBottom && !scrollFlag.value) {
+        scrollFlag.value = true;
+        checkBothScrolled();
+      }
+    });
+  }
+
+  const tosPanel = dialog.querySelector('#tosTab');
+  const privacyPanel = dialog.querySelector('#privacyTab');
+
+  attachScrollListener(tosPanel, tosScroll);
+  attachScrollListener(privacyPanel, privacyScroll);
+
+  await new Promise((resolve) => {
+    dialog.querySelector('#termsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await updateDoc(userRef, { agreedToTerms: true });
+      dialog.close();
+      resolve();
+    });
+    dialog.addEventListener('close', resolve);
+    dialog.showModal();
+  });
+
+  data.agreedToTerms = true;
+}
+
+
+
+
+  if (!user.email || user.email === '') {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'styled-policy-modal'; // ✅ reuse same modal wrapper
+
+  dialog.innerHTML = `
+    <form method="dialog" id="emailForm" class="policy-form">
+      <h3>Secure Your Account</h3>
+      <p style="margin-bottom: 16px; text-align: center; font-size: 15px; color: #444;">
+        Enter your email and password to secure your account:
+      </p>
+
+      <input 
+        type="email" 
+        id="linkEmail" 
+        placeholder="Enter email" 
+        required 
+        class="styled-input"
+      />
+
+      <input 
+        type="password" 
+        id="linkPassword" 
+        placeholder="Enter password" 
+        required 
+        class="styled-input"
+      />
+
+      <button type="submit" class="agree-btn" style="margin-top: 24px;">
+        Link Email
+      </button>
+    </form>
+  `;
+
+  // ✅ Inject CSS if not already added
+  if (!document.getElementById('styled-modal-css')) {
+    const style = document.createElement('style');
+    style.id = 'styled-modal-css';
+    style.innerHTML = `
+      .styled-input {
+        padding: 12px 16px;
+        margin-bottom: 12px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: 'Inter', sans-serif;
+        width: 100%;
+        box-sizing: border-box;
+        transition: border-color 0.2s ease;
+      }
+
+      .styled-input:focus {
+        outline: none;
+        border-color: #10b981;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  document.body.appendChild(dialog);
+  lockDialog(dialog);          // ✅ add this line
+
+  await new Promise((resolve) => {
+    dialog.querySelector('#emailForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = dialog.querySelector('#linkEmail').value.trim();
+      const password = dialog.querySelector('#linkPassword').value.trim();
+      try {
+        const cred = EmailAuthProvider.credential(email, password);
+        await linkWithCredential(user, cred);
+        await sendEmailVerification(user);
+        await updateDoc(userRef, { email });
+        dialog.close();
+      } catch (err) {
+        alert('Error linking account: ' + err.message);
+      }
+      resolve();
+    });
+
+    dialog.addEventListener('close', resolve);
+    dialog.showModal();
+  });
+}
+
+
+
+  await user.reload();
+
+  function toOneLineAddress(a) {
+  const s = (a.street || "").trim();
+  const c = (a.city || "").trim();
+  const st = (a.state || "").trim();
+  const z = (a.zip || "").trim();
+  return `${s} ${c}, ${st} ${z}`.trim();
+}
+
+async function geocodeWithNominatim(query) {
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
+  const res = await fetch(url, { headers: { "Accept": "application/json" } });
+  const data = await res.json();
+  if (!Array.isArray(data) || !data.length) return null;
+
+  const r = data[0];
+  return {
+    lat: Number(r.lat),
+    lng: Number(r.lon),
+    provider: "nominatim",
+    placeId: r.osm_id ? String(r.osm_id) : null,
+    formatted: r.display_name || null,
+    updatedAt: Date.now(),
+  };
+}
+
+async function geocodeAddress(addr) {
+  const q = toOneLineAddress(addr);
+  if (!q) return null;
+  try { return await geocodeWithNominatim(q); }
+  catch (e) { console.warn("Nominatim geocode failed:", e); return null; }
+}
+
+
+const isEmpty = (val) => !val || val.trim() === '';
+
+async function showAddressModal(userRef) {
+  const profileDialog = document.createElement('dialog');
+  profileDialog.className = 'styled-policy-modal';
+
+  profileDialog.innerHTML = `
+    <form method="dialog" id="addressForm" class="address-modal-form">
+      <h3 class="modal-title">Complete Your Profile</h3>
+      <p class="modal-subtext">Fill in your address so we know where to send help:</p>
+
+      <input type="text" id="street" placeholder="Street" required class="input-field" />
+      <input type="text" id="city" placeholder="City" required class="input-field" />
+
+      <div class="flex-row">
+        <div style="flex: 1;">
+          <input type="text" id="state" placeholder="State" required class="input-field" maxlength="2" />
+          <small id="stateError" style="color: red; font-size: 12px; display: none;"></small>
+        </div>
+        <div style="flex: 1;">
+          <input type="text" id="zip" placeholder="ZIP Code" required class="input-field" maxlength="5" />
+          <small id="zipError" style="color: red; font-size: 12px; display: none;"></small>
+        </div>
+      </div>
+
+      <button type="submit" class="save-btn">Save & Finish</button>
+    </form>
+  `;
+
+  // Add styles just once
+  if (!document.getElementById('address-modal-style')) {
+    const style = document.createElement('style');
+    style.id = 'address-modal-style';
+    style.textContent = `
+      dialog.styled-policy-modal {
+        padding: 0;
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        max-width: 480px;
+        width: 95%;
+        background: #fff;
+      }
+
+      .address-modal-form {
+        padding: 32px 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .modal-title {
+        font-size: 22px;
+        font-weight: 700;
+        margin-bottom: 6px;
+        color: #10b981;
+      }
+
+      .modal-subtext {
+        font-size: 15px;
+        color: #444;
+        margin-bottom: 12px;
+      }
+
+      .input-field {
+        padding: 12px 14px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        font-size: 15px;
+        width: 100%;
+        box-sizing: border-box;
+        transition: border-color 0.3s;
+      }
+
+      .input-field:focus {
+        border-color: #10b981;
+        outline: none;
+      }
+
+      .flex-row {
+        display: flex;
+        gap: 12px;
+      }
+
+      .flex-row .input-field {
+        flex: 1;
+      }
+
+      .save-btn {
+        background-color: #10b981;
+        color: #fff;
+        font-size: 16px;
+        font-weight: 600;
+        border: none;
+        padding: 14px;
+        border-radius: 8px;
+        margin-top: 20px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+      }
+
+      .save-btn:hover {
+        background-color: #0e9b73;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  document.body.appendChild(profileDialog);
+  lockDialog(profileDialog);
+
+  await profileDialog.showModal();
+
+  const stateInput = profileDialog.querySelector('#state');
+  const zipInput = profileDialog.querySelector('#zip');
+
+  // Auto-uppercase state input
+  stateInput.addEventListener('input', (e) => {
+    e.target.value = e.target.value.toUpperCase();
+  });
+
+  profileDialog.querySelector('#addressForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const street = profileDialog.querySelector('#street').value.trim();
+    const city = profileDialog.querySelector('#city').value.trim();
+    const state = stateInput.value.trim().toUpperCase();
+    const zip = zipInput.value.trim();
+
+    const stateError = profileDialog.querySelector('#stateError');
+    const zipError = profileDialog.querySelector('#zipError');
+
+    stateError.textContent = '';
+    zipError.textContent = '';
+    stateError.style.display = 'none';
+    zipError.style.display = 'none';
+
+    // Validate state
+    const stateRegex = /^[A-Z]{2}$/;
+    if (!stateRegex.test(state)) {
+      stateError.textContent = 'Enter a valid 2-letter state abbreviation (e.g., CA, TX)';
+      stateError.style.display = 'block';
+      return;
+    }
+
+    // Validate ZIP
+    const zipRegex = /^\d{5}$/;
+    if (!zipRegex.test(zip)) {
+      zipError.textContent = 'Enter a valid 5-digit ZIP code.';
+      zipError.style.display = 'block';
+      return;
+    }
+
+
+const defaultAddress = { street, city, state, zip };
+
+// ✅ geocode once during onboarding
+const geo = await geocodeAddress(defaultAddress);
+defaultAddress.geo = geo || null;
+
+// 1) Update client root doc (geo fallback + profileCompleted)
+await updateDoc(userRef, {
+  street,
+  city,
+  state,
+  zip,
+  geo: defaultAddress.geo || null,
+  defaultGeo: defaultAddress.geo || null,
+  profileCompleted: true
+});
+
+// 2) Save addressBook defaultAddress WITH geo (what your live map prefers)
+const subDocRef = doc(userRef, "otherAddresses", "addressBook");
+await setDoc(subDocRef, { defaultAddress }, { merge: true });
+
+// 3) Mark verified
+await updateDoc(userRef, {
+  verified: true,
+  verifiedAt: serverTimestamp()
+});
+
+profileDialog.close();
+location.reload();
+
+  });
+}
+
+
+
+// 🔁 Email not verified yet
+if (!user.emailVerified) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'styled-policy-modal';
+
+  dialog.innerHTML = `
+    <div style="padding: 32px 24px; text-align: center;" class="policy-form">
+      <div class="spinner" style="margin: 20px auto;"></div>
+      <h3 style="font-size: 20px; font-weight: 600;">Waiting for Email Verification</h3>
+      <p style="margin-top: 12px; font-size: 15px; color: #444;">
+        We sent a verification link to your email.<br />
+        Please check your inbox and click the link to verify.
+      </p>
+    </div>
+  `;
+
+  if (!document.getElementById('spinner-style')) {
+    const style = document.createElement('style');
+    style.id = 'spinner-style';
+    style.textContent = `
+      .spinner {
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #10b981;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  document.body.appendChild(dialog);
+  lockDialog(dialog);          // ✅ add this line
+  dialog.showModal();
+
+  const interval = setInterval(async () => {
+    await user.reload();
+    if (user.emailVerified) {
+      clearInterval(interval);
+      dialog.close();
+
+      const userRef = doc(db, 'clients', user.uid);
+      const userDoc = await getDoc(userRef);
+      const data = userDoc.data();
+
+      if (
+        isEmpty(data.street) ||
+        isEmpty(data.city) ||
+        isEmpty(data.state) ||
+        isEmpty(data.zip) ||
+        !data.profileCompleted
+      ) {
+        await showAddressModal(userRef);
+      }
+    }
+  }, 1000);
+
+} else {
+  // ✅ Already verified — still need to check if profile is complete
+  const userRef = doc(db, 'clients', user.uid);
+  const userDoc = await getDoc(userRef);
+  const data = userDoc.data();
+
+  if (
+    isEmpty(data.street) ||
+    isEmpty(data.city) ||
+    isEmpty(data.state) ||
+    isEmpty(data.zip) ||
+    !data.profileCompleted
+  ) {
+    await showAddressModal(userRef);
+  }
+}
+
+
+
+  // ✅ Onboarding done — continue as usual
+  showSpinner();
+  loadAccountSidebar(user.uid, user.email, app);
+
+  
+
+  const greetingEl = document.getElementById('clientGreeting');
+  if (greetingEl) {
+    greetingEl.innerText = `Hi, ${data.firstName || 'Neighbor'}!`;
+  }
+
+  document.getElementById('clientName').innerText = `${data.firstName} ${data.lastName ?? ''}`;
+  document.getElementById('clientEmail').innerText = user.email;
+
+  function formatPhoneNumber(phone) {
+    const cleaned = ('' + phone).replace(/\D/g, '');
+    const match = cleaned.match(/^(\d{3})(\d{3})(\d{4})$/);
+    return match ? `+1 (${match[1]}) ${match[2]}-${match[3]}` : phone;
+  }
+
+  document.getElementById('clientPhone').innerText = formatPhoneNumber(data.phoneNumber ?? '');
+  document.getElementById('clientLocation').innerText = `${data.city ?? ''}, ${data.state ?? ''}`;
+  document.getElementById('clientMembership').innerText = data.membership ?? 'Basic';
+
+ // ------------------------------
+// ✅ Live Pros Map (Leaflet) — simplified + radius shadow + animation
+// ------------------------------
+let liveMap;
+let liveMapMarkers = [];
+let selectedRadiusMiles = 5; // default
+let centerLat = null;
+let centerLng = null;
+
+let radiusCircle = null;     // main radius shadow circle
+let pulseCircle  = null;     // subtle pulse ring
+let tileLayer    = null;
+
+function milesToMeters(mi) {
+  return mi * 1609.34;
+}
+
+function fitMilesRadius() {
+  if (!liveMap || !radiusCircle) return;
+
+  liveMap.invalidateSize(true);
+
+  const bounds = radiusCircle.getBounds();
+
+  // ✅ exact zoom for those bounds with ZERO padding
+  const z = liveMap.getBoundsZoom(bounds, false, [0, 0]);
+
+  // ✅ set view to center at that exact zoom
+  liveMap.setView([centerLat, centerLng], z, {
+    animate: true,
+    duration: 0.45
+  });
+
+  // Optional: hard-lock the viewport so it never shows beyond the chosen radius
+  liveMap.setMaxBounds(bounds);
+}
+
+
+
+
+
+function haversineMiles(lat1, lon1, lat2, lon2) {
+  const toRad = (v) => (v * Math.PI) / 180;
+  const R = 3958.8; // miles
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+let lastProsSnap = null;
+let liveProsUnsub = null;
+
+function openUrgentDetailsDialog({ proName, selectedCategories }) {
+  return new Promise((resolve) => {
+    const d = document.createElement("dialog");
+    d.className = "styled-urgent-modal";
+
+    const catsNice = (selectedCategories || []).join(", ");
+
+    d.innerHTML = `
+  <form method="dialog" id="urgentForm" class="policy-form" style="gap:14px;">
+    <h3 style="margin-bottom:4px;">Urgent Dispatch Request</h3>
+
+    <p style="margin:0; color:#475569; font-size:14px; text-align:center;">
+      Pro: <strong>${escapeHtml(proName || "Available Pro")}</strong><br/>
+      Category: <strong>${escapeHtml(catsNice || "—")}</strong><br/>
+      <span style="font-size:12px;">Add details to help the pro accept faster (optional).</span>
+    </p>
+
+    <textarea
+      id="urgentDesc"
+      maxlength="180"
+      placeholder="Brief description (optional). Example: “Sink leaking under P-trap.”"
+      style="
+        width:100%; min-height:84px; resize:none;
+        padding:12px 14px; border:1px solid #e5e7eb; border-radius:12px;
+        font-family:Inter,system-ui,sans-serif; font-size:16px;
+
+      "
+    ></textarea>
+
+    <div style="display:flex; gap:10px; width:100%;">
+      <label
+        for="urgentPhoto"
+        style="
+          flex:1;
+          display:flex; align-items:center; justify-content:center; gap:10px;
+          border:1px dashed #cbd5e1; border-radius:12px;
+          padding:12px; cursor:pointer;
+          color:#0f172a; background:#f8fafc;
+          font-family:Inter,system-ui,sans-serif; font-size:13px;
+        "
+      >
+        <i class="fa-solid fa-camera" style="color:#10b981;"></i>
+        Add photo (optional)
+      </label>
+
+      <input
+        id="urgentPhoto"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        style="display:none;"
+      />
+    </div>
+
+    <div id="urgentPhotoName" style="font-size:12px; color:#64748b; text-align:center;"></div>
+
+    <!-- Payment method toggle -->
+    <div id="urgentPayMode" style="display:flex; gap:10px; margin-top:6px;">
+      <button type="button" id="urgentPayCardTab"
+        style="flex:1; padding:10px; border-radius:999px; border:none; background:#10b981; color:#fff; cursor:pointer; font-weight:800;">
+        Card
+      </button>
+
+      <button type="button" id="urgentPayCryptoTab"
+        style="flex:1; padding:10px; border-radius:999px; border:1px solid #e5e7eb; background:#fff; cursor:pointer; font-weight:800;">
+        Crypto
+      </button>
+    </div>
+
+    <!-- Card section (NO Stripe element here anymore) -->
+    <div id="urgentCardWrap" style="margin-top:10px;">
+      <div style="display:flex; gap:10px; margin-top:10px;">
+        <button type="button" id="urgentCancel"
+          style="flex:1; padding:12px; border-radius:999px; border:1px solid #e5e7eb; background:#fff; cursor:pointer;">
+          Cancel
+        </button>
+
+        <button type="button" id="urgentContinueCard"
+          style="flex:1; padding:12px; border-radius:999px; border:none; background:#10b981; color:#fff; font-weight:800;">
+          Continue to payment
+        </button>
+      </div>
+    </div>
+
+    <!-- Crypto section -->
+    <div id="urgentCryptoWrap" style="display:none; margin-top:10px;">
+      <div style="display:flex; gap:10px; margin-top:10px;">
+        <button type="button" id="urgentCancel2"
+          style="flex:1; padding:12px; border-radius:999px; border:1px solid #e5e7eb; background:#fff; cursor:pointer;">
+          Cancel
+        </button>
+
+        <button type="button" id="urgentCryptoBtn"
+          style="flex:1; padding:12px; border-radius:999px; border:none; background:#0f172a; color:#fff; cursor:pointer; font-weight:800;">
+          Pay with Crypto
+        </button>
+      </div>
+
+      <p style="margin:10px 0 0; font-size:12px; color:#475569; text-align:center;">
+        You’ll be redirected to complete crypto payment. After confirmation, your urgent request will dispatch automatically.
+      </p>
+    </div>
+
+    <p style="margin:10px 0 0; font-size:11px; color:#64748b; text-align:center;">
+      Urgent dispatch fee covers immediate availability. Job pricing is handled directly with the pro after arrival.
+    </p>
+  </form>
+`;
+
+
+    document.body.appendChild(d);
+    lockDialog(d);
+
+    // --- Elements
+    const photoInput = d.querySelector("#urgentPhoto");
+    const photoNameEl = d.querySelector("#urgentPhotoName");
+    const cardTab = d.querySelector("#urgentPayCardTab");
+    const cryptoTab = d.querySelector("#urgentPayCryptoTab");
+    const cardWrap = d.querySelector("#urgentCardWrap");
+    const cryptoWrap = d.querySelector("#urgentCryptoWrap");
+
+    // --- Photo label
+    photoInput.addEventListener("change", () => {
+      const f = photoInput.files?.[0];
+      photoNameEl.textContent = f ? `Photo selected: ${f.name}` : "";
+    });
+
+    // --- Default method
+    let method = "card";
+
+    function setMethod(next) {
+      method = next;
+
+      const isCard = method === "card";
+      cardWrap.style.display = isCard ? "block" : "none";
+      cryptoWrap.style.display = isCard ? "none" : "block";
+
+      // tab styling
+      if (isCard) {
+        cardTab.style.background = "#10b981";
+        cardTab.style.color = "#fff";
+        cardTab.style.border = "none";
+
+        cryptoTab.style.background = "#fff";
+        cryptoTab.style.color = "#0f172a";
+        cryptoTab.style.border = "1px solid #e5e7eb";
+      } else {
+        cryptoTab.style.background = "#0f172a";
+        cryptoTab.style.color = "#fff";
+        cryptoTab.style.border = "none";
+
+        cardTab.style.background = "#fff";
+        cardTab.style.color = "#0f172a";
+        cardTab.style.border = "1px solid #e5e7eb";
+      }
+    }
+
+    cardTab.addEventListener("click", () => setMethod("card"));
+    cryptoTab.addEventListener("click", () => setMethod("crypto"));
+
+    // --- Cancel buttons
+    function closeAndResolve(val) {
+      d.close();
+      resolve(val);
+      setTimeout(() => d.remove(), 0);
+    }
+
+    d.querySelector("#urgentCancel").addEventListener("click", () => closeAndResolve(null));
+    d.querySelector("#urgentCancel2").addEventListener("click", () => closeAndResolve(null));
+
+    // --- Card "Pay" button resolves details + chosen method
+  d.querySelector("#urgentContinueCard").addEventListener("click", () => {
+  const desc = (d.querySelector("#urgentDesc").value || "").trim();
+  const file = photoInput.files?.[0] || null;
+  closeAndResolve({ method: "card", description: desc, photoFile: file });
+});
+
+
+
+    // --- Crypto button resolves details + chosen method
+    d.querySelector("#urgentCryptoBtn").addEventListener("click", () => {
+      const desc = (d.querySelector("#urgentDesc").value || "").trim();
+      const file = photoInput.files?.[0] || null;
+      closeAndResolve({ method: "crypto", description: desc, photoFile: file });
+    });
+
+    // --- Prevent accidental Enter key submit closing the dialog
+    d.querySelector("#urgentForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+    });
+
+    d.showModal();
+preventIOSFocusZoom(d);
+
+  });
+}
+
+
+async function uploadUrgentPhoto({ clientId, requestId, file }) {
+  if (!file) return { photoUrl: null, photoPath: null };
+
+  const path = `urgent_requests/${clientId}/${requestId}/${Date.now()}_${file.name}`;
+  const refObj = storageRef(storage, path);
+
+  await uploadBytes(refObj, file, {
+    contentType: file.type || "image/jpeg",
+  });
+
+  const url = await getDownloadURL(refObj);
+  return { photoUrl: url, photoPath: path };
+}
+
+
+const STRIPE_PUBLISHABLE_KEY = "pk_live_51QH08SGpYVCfrMa44MfbEdeO862EwFTvpLrOycKY6KHSvzCyE10r0E19tLP8EG2AEKKHA1xPNEvqbRXBMhintO2F00NDd6oYq5";
+const stripe = window.Stripe(STRIPE_PUBLISHABLE_KEY);
+
+async function payUrgentCard({ clientId, proId, category }) {
+  // ✅ Add Firebase ID token for requireUser(req)
+  const token = await auth.currentUser?.getIdToken(true);
+  if (!token) throw new Error("Not signed in");
+
+  const res = await fetch(CREATE_URGENT_DISPATCH_URL,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+      body: JSON.stringify({ clientId, proId, category }),
+    }
+  );
+
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json?.error || "Could not start urgent payment");
+
+  const clientSecret = json.clientSecret;
+  if (!clientSecret) throw new Error("Missing clientSecret from server");
+
+  // ✅ NEW: server-driven price (future-proof)
+  const amount = Number(json.amount);
+  const currency = String(json.currency || "usd").toUpperCase();
+  if (!Number.isFinite(amount)) throw new Error("Missing/invalid amount from server");
+
+  // 2) Mount Payment Element into the pay dialog container
+  const mountEl = document.getElementById("urgentPaymentElementPay");
+  if (!mountEl) throw new Error("Pay dialog not ready: #urgentPaymentElementPay not found");
+  mountEl.innerHTML = "";
+
+  const elements = stripe.elements({
+    clientSecret,
+    appearance: { theme: "flat" }
+  });
+
+  const paymentElement = elements.create("payment", {
+  layout: {
+    type: "tabs",
+    defaultCollapsed: false,
+    spacedAccordionItems: false
+  }
+});
+
+  paymentElement.mount("#urgentPaymentElementPay");
+
+  // 3) Wire button enable/disable based on completion
+  const payBtn = document.getElementById("urgentPayCardBtnPay");
+  const errEl = document.getElementById("urgentPayErrorPay");
+
+  if (!payBtn) throw new Error("Pay dialog not ready: #urgentPayCardBtnPay not found");
+  if (errEl) errEl.textContent = "";
+
+  payBtn.disabled = true;
+  payBtn.style.opacity = ".6";
+  payBtn.style.cursor = "not-allowed";
+
+  paymentElement.on("change", (evt) => {
+    if (errEl) errEl.textContent = "";
+    const ok = !!evt.complete;
+    payBtn.disabled = !ok;
+    payBtn.style.opacity = ok ? "1" : ".6";
+    payBtn.style.cursor = ok ? "pointer" : "not-allowed";
+  });
+
+  // ✅ Return confirmFn + price info
+  const confirmFn = async () => {
+    if (errEl) errEl.textContent = "";
+
+    const { error, paymentIntent } = await stripe.confirmPayment({
+      elements,
+      redirect: "if_required",
+    });
+
+    if (error) throw new Error(error.message || "Payment failed");
+    if (!paymentIntent || paymentIntent.status !== "succeeded") throw new Error("Payment not completed");
+
+    return paymentIntent.id;
+  };
+
+  return { confirmFn, amount, currency };
+}
+
+
+document.addEventListener("click", async (e) => {
+  // pill toggle
+  const pill = e.target.closest(".cat-pill");
+  if (pill) {
+    pill.classList.toggle("selected");
+
+    // ✅ works for popup OR overlay
+    const scope =
+      pill.closest(".live-popup") ||
+      pill.closest(".hp-proprof-card");
+
+    if (!scope) return;
+
+    const picked = Array.from(scope.querySelectorAll(".cat-pill.selected"))
+      .map(el => el.dataset.value)
+      .filter(Boolean);
+
+    // ✅ choose the correct book button in that scope
+    const bookBtn =
+      scope.querySelector(".live-book-btn") ||
+      document.getElementById("proProfileBookBtn");
+
+    if (bookBtn) {
+      const ok = picked.length > 0;
+      bookBtn.disabled = !ok;
+      bookBtn.classList.toggle("disabled", !ok);
+      bookBtn.dataset.selected = JSON.stringify(picked);
+    }
+    return;
+  }
+
+  // book button
+const btn = e.target.closest(".live-book-btn");
+if (!btn) return;
+
+const proId = btn.dataset.proId;
+if (!proId) return;
+
+const selected = (() => {
+  try { return JSON.parse(btn.dataset.selected || "[]"); }
+  catch { return []; }
+})();
+
+if (!Array.isArray(selected) || selected.length === 0) {
+  alert("Pick at least 1 category first.");
+  return;
+}
+
+// ✅ pick ONE category for the wizard (first selected)
+const primaryCategory = selected[0];
+
+// ✅ close the pro profile overlay so the wizard becomes the focus
+closeProProfileOverlay();
+
+// ✅ open the live booking wizard overlay (Job → Questions → Pay)
+await openLiveBookingOverlay({
+  proId,
+  proName: btn.dataset.proName || "Available Pro",
+  milesAway: Number(btn.dataset.milesAway || 0) || null,
+  category: primaryCategory
+});
+
+return;
+});
+
+
+
+function initLiveMapIfPossible(clientData) {
+  const mapEl = document.getElementById("liveProMap");
+  const emptyEl = document.getElementById("liveMapEmpty");
+  if (!mapEl || typeof L === "undefined") return;
+
+  // Prefer defaultAddress.geo (lat/lng), fallback to root geo/location if needed
+const g =
+  clientData?.defaultGeo ||
+  clientData?.geo ||
+  clientData?.location ||
+  null;
+
+centerLat =
+  (typeof g?.lat === "number" ? g.lat : null) ??
+  (typeof g?.latitude === "number" ? g.latitude : null);
+
+centerLng =
+  (typeof g?.lng === "number" ? g.lng : null) ??
+  (typeof g?.longitude === "number" ? g.longitude : null);
+
+
+  if (typeof centerLat !== "number" || typeof centerLng !== "number") {
+    mapEl.style.display = "none";
+    emptyEl.style.display = "block";
+    emptyEl.textContent = "Your location isn’t set yet. Complete your address to see live pros near you.";
+    return;
+  }
+
+  // 🔥 nice entrance animation
+  mapEl.classList.add("map-enter");
+  requestAnimationFrame(() => mapEl.classList.add("map-enter-active"));
+
+if (!liveMap) {
+  liveMap = L.map(mapEl, {
+  zoomControl: false,
+  preferCanvas: true,
+  scrollWheelZoom: false,
+  doubleClickZoom: false,
+  touchZoom: false,
+  boxZoom: false,
+  keyboard: false,
+
+  // 🔥 change these
+  zoomSnap: 0.1,
+  zoomDelta: 0.1
+}).setView([centerLat, centerLng], 12);
+
+
+ // ✅ lock map movement (no drag / no finger pan)
+liveMap.dragging.disable();
+liveMap.touchZoom.disable();
+liveMap.scrollWheelZoom.disable();
+liveMap.doubleClickZoom.disable();
+liveMap.boxZoom.disable();
+liveMap.keyboard.disable();
+if (liveMap.tap) liveMap.tap.disable();
+
+liveMap.options.inertia = false;
+liveMap.options.worldCopyJump = false;
+
+
+
+    // ✅ fix blank map on first render
+    setTimeout(() => liveMap.invalidateSize(true), 200);
+
+   tileLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+  maxZoom: 20,
+  attribution: "",   // ✅ remove attribution text
+  opacity: 0
+}).addTo(liveMap);
+
+// ✅ remove Leaflet prefix + hide attribution control completely
+liveMap.attributionControl.setPrefix(false);
+liveMap.attributionControl.remove();
+
+
+
+    // Fade-in tiles
+    setTimeout(() => tileLayer.setOpacity(1), 180);
+
+    // ✅ Center marker (client)
+    L.circleMarker([centerLat, centerLng], {
+      radius: 6,
+      color: "#2563eb",
+      fillColor: "#3b82f6",
+      fillOpacity: 0.95,
+      weight: 2
+    }).addTo(liveMap).bindPopup("Your area");
+
+    // ✅ Radius circles
+    radiusCircle = L.circle([centerLat, centerLng], {
+      radius: milesToMeters(selectedRadiusMiles),
+      color: "#10b981",
+      weight: 2,
+      opacity: 0.65,
+      fillColor: "#10b981",
+      fillOpacity: 0.10
+    }).addTo(liveMap);
+
+    // Pulse ring (small-ish ring that pulses, not the whole radius)
+    pulseCircle = L.circle([centerLat, centerLng], {
+      radius: milesToMeters(Math.min(2.2, selectedRadiusMiles * 0.25)),
+      color: "#10b981",
+      weight: 2,
+      opacity: 0.55,
+      fillOpacity: 0
+    }).addTo(liveMap);
+
+    // Give the SVG paths classes so CSS can animate + shadow them
+    setTimeout(() => {
+      if (radiusCircle?._path) radiusCircle._path.classList.add("hp-radius-shadow");
+      if (pulseCircle?._path)  pulseCircle._path.classList.add("hp-pulse-ring");
+    }, 50);
+
+    // ✅ Radius pills
+    document.querySelectorAll("#radiusPills .pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+  document.querySelectorAll("#radiusPills .pill").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+
+  selectedRadiusMiles = Number(btn.dataset.miles || 10);
+
+// 1) Update radius circle size FIRST
+if (radiusCircle) radiusCircle.setRadius(milesToMeters(selectedRadiusMiles));
+
+// 2) Update pulse ring
+if (pulseCircle) {
+  pulseCircle.setRadius(milesToMeters(Math.min(2.2, selectedRadiusMiles * 0.25)));
+  if (pulseCircle._path) {
+    pulseCircle._path.classList.remove("hp-pulse-ring");
+    void pulseCircle._path.offsetWidth;
+    pulseCircle._path.classList.add("hp-pulse-ring");
+  }
+}
+
+// 3) "Zoom" using the circle bounds
+fitMilesRadius();
+
+// 4) Re-filter pins ONCE
+renderLiveProsLastSnap();
+
+});
+
+    });
+
+    // Default active
+    const defaultBtn = document.querySelector(`#radiusPills .pill[data-miles="${selectedRadiusMiles}"]`);
+    if (defaultBtn) defaultBtn.classList.add("active");
+    fitMilesRadius();
+
+  }
+
+  listenToLivePros();
+}
+
+function renderLiveProsLastSnap() {
+  if (!lastProsSnap) return;
+  renderLivePros(lastProsSnap);
+}
+
+// ✅ keep markers between snapshots so we can animate them
+const proMarkersById = new Map(); // proId -> { marker, lat, lng }
+
+// ✅ smooth move helper
+function animateMarkerTo(marker, from, to, ms = 700) {
+  const start = performance.now();
+  function tick(t) {
+    const p = Math.min(1, (t - start) / ms);
+    const k = 1 - Math.pow(1 - p, 3); // easeOutCubic
+    const lat = from[0] + (to[0] - from[0]) * k;
+    const lng = from[1] + (to[1] - from[1]) * k;
+    marker.setLatLng([lat, lng]);
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function renderLivePros(snapshot) {
+  const emptyEl = document.getElementById("liveMapEmpty");
+
+  // guard
+  if (!liveMap || typeof centerLat !== "number" || typeof centerLng !== "number") {
+    if (emptyEl) {
+      emptyEl.style.display = "block";
+      emptyEl.textContent = "Map is still loading…";
+    }
+    return;
+  }
+
+  // ✅ ensure a dedicated layer for pro pins (so they can’t disappear behind other layers)
+  if (!window.liveProsLayer) {
+    window.liveProsLayer = L.layerGroup().addTo(liveMap);
+  }
+
+  // who is present this snapshot
+  const alive = new Set();
+  snapshot.forEach((s) => alive.add(s.id));
+
+  // remove markers for pros that disappeared (offline/out of query)
+  for (const [id, rec] of proMarkersById.entries()) {
+    if (!alive.has(id)) {
+      try { rec.marker.remove(); } catch (_) {}
+      proMarkersById.delete(id);
+    }
+  }
+
+  liveMapMarkers = [];
+  let visibleCount = 0;
+
+  snapshot.forEach((docSnap) => {
+    const p = docSnap.data() || {};
+    const proId = docSnap.id;
+
+    // ✅ allow both {lat,lng} and GeoPoint {latitude,longitude}
+    const loc = p.location || p.geo || p.currentGeo || null;
+
+    const lat =
+      (typeof loc?.lat === "number" ? loc.lat : null) ??
+      (typeof loc?.latitude === "number" ? loc.latitude : null);
+
+    const lng =
+      (typeof loc?.lng === "number" ? loc.lng : null) ??
+      (typeof loc?.longitude === "number" ? loc.longitude : null);
+
+    // Debug: if your pro is online but not rendering, this log will tell you why
+    if (typeof lat !== "number" || typeof lng !== "number") {
+      // console.warn("[PIN SKIP] missing geo", proId, loc, p);
+      return;
+    }
+
+    const dist = haversineMiles(centerLat, centerLng, lat, lng);
+    if (dist > selectedRadiusMiles) {
+      // console.log("[PIN SKIP] outside radius", proId, dist, selectedRadiusMiles);
+      return;
+    }
+
+    const name =
+      (p.displayName || "").trim() ||
+      (p.firstName || "").trim() ||
+      (p.companyName || "").trim() ||
+      "Available Pro";
+
+    const picUrl = String(p.profilePic || p.photoUrl || p.avatarUrl || "").trim();
+
+    const initials = (() => {
+      const parts = String(name || "Pro").trim().split(/\s+/).slice(0, 2);
+      const out = parts.map(x => (x[0] || "").toUpperCase()).join("");
+      return out || "P";
+    })();
+
+    const safeName = (typeof escapeHtml === "function") ? escapeHtml(name) : name;
+    const safePic  = (picUrl && typeof escapeHtml === "function") ? escapeHtml(picUrl) : picUrl;
+
+    // ✅ safer HTML: no nested quote-escaping madness
+    const html = picUrl
+      ? `
+        <div class="hp-pro-avatar-pin" title="${safeName}">
+          <img src="${safePic}" alt="${safeName}" loading="lazy"
+            onerror="this.onerror=null; this.src=''; this.insertAdjacentHTML('afterend','<div class=hp-pro-avatar-fallback>${initials}</div>'); this.remove();">
+        </div>
+      `
+      : `
+        <div class="hp-pro-avatar-pin" title="${safeName}">
+          <div class="hp-pro-avatar-fallback">${initials}</div>
+        </div>
+      `;
+
+    // ✅ IMPORTANT: give the marker a wrapper class so Leaflet can size/position it reliably
+    const icon = L.divIcon({
+      className: "hp-pro-pin-wrap",
+      html,
+      iconSize: [38, 38],
+      iconAnchor: [19, 19],
+      popupAnchor: [0, -16],
+    });
+
+    // create or update marker
+    if (proMarkersById.has(proId)) {
+      const rec = proMarkersById.get(proId);
+      const prev = [rec.lat, rec.lng];
+      const next = [lat, lng];
+
+      if (prev[0] !== next[0] || prev[1] !== next[1]) {
+        animateMarkerTo(rec.marker, prev, next, 750);
+        rec.lat = lat;
+        rec.lng = lng;
+      }
+
+      try { rec.marker.setIcon(icon); } catch (_) {}
+
+      // ✅ ensure it’s always on top
+      try { rec.marker.setZIndexOffset(1000); } catch (_) {}
+
+      attachProPinClick(rec.marker, { proId, proData: p, milesAway: dist });
+
+      liveMapMarkers.push(rec.marker);
+    } else {
+      // ✅ add to the dedicated layer instead of liveMap directly
+      const marker = L.marker([lat, lng], { icon, pane: "markerPane" }).addTo(window.liveProsLayer);
+
+      try { marker.setZIndexOffset(1000); } catch (_) {}
+
+      attachProPinClick(marker, { proId, proData: p, milesAway: dist });
+
+      proMarkersById.set(proId, { marker, lat, lng });
+      liveMapMarkers.push(marker);
+    }
+
+    visibleCount++;
+  });
+
+  // empty state
+  if (emptyEl) {
+    emptyEl.style.display = visibleCount === 0 ? "block" : "none";
+    if (visibleCount === 0) emptyEl.textContent = "No pros are live in your selected radius right now.";
+  }
+}
+
+
+function attachProPinClick(marker, { proId, proData, milesAway }) {
+  marker.off("click");
+  marker.on("click", async () => {
+    try {
+      await showProProfileCard({
+        proId,
+        milesAway,
+        prefetchedProData: proData
+      });
+    } catch (e) {
+      console.error(e);
+      alert("Could not load pro details.");
+    }
+  });
+}
+
+
+
+
+function listenToLivePros() {
+  if (liveProsUnsub) return;
+
+  const prosRef = collection(db, "professionals");
+  const qLive = query(prosRef, where("online", "==", true));
+
+  liveProsUnsub = onSnapshot(qLive, (snap) => {
+    lastProsSnap = snap;
+    renderLivePros(snap);
+  });
+}
+
+// ✅ Pull defaultAddress geo for map center
+let addressBookData = null;
+try {
+  const addressBookRef = doc(db, "clients", user.uid, "otherAddresses", "addressBook");
+  const addressBookSnap = await getDoc(addressBookRef);
+  if (addressBookSnap.exists()) addressBookData = addressBookSnap.data();
+} catch (e) {
+  console.warn("Could not load addressBook:", e);
+}
+
+const defaultGeo = addressBookData?.defaultAddress?.geo || null;
+
+// ✅ start it now (center map on defaultAddress if available)
+initLiveMapIfPossible({
+  ...data,
+  defaultGeo,
+});
+
+
+  // Ensure parent container height is flexible
+const expenseContainer = document.getElementById('expenseChart').parentElement;
+expenseContainer.style.height = '100%';
+expenseContainer.style.minHeight = '300px';
+
+// Clean up canvas inline height/width if previously set
+const canvas = document.getElementById('expenseChart');
+canvas.removeAttribute('height');
+canvas.removeAttribute('width');
+
+// Get context
+const ctx = canvas.getContext('2d');
+
+// Fetch payment data
+const paymentsSnap = await getDocs(collection(db, 'clients', user.uid, 'payments'));
+const monthlyTotals = Array(12).fill(0);
+
+// Accumulate monthly totals
+paymentsSnap.forEach((snap) => {
+  const p = snap.data();
+  const total = parseFloat(p.metadata?.totalPrice?.grandTotal || 0);
+  const date = new Date(p.paymentDate);
+  if (!isNaN(date.getTime()) && date.getFullYear() === new Date().getFullYear()) {
+    monthlyTotals[date.getMonth()] += total;
+  }
+});
+
+// Create chart
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    datasets: [{
+      label: 'Amount Spent ($)',
+      data: monthlyTotals,
+      backgroundColor: '#10b981',
+      borderRadius: 6,
+      barThickness: 10,
+      hoverBackgroundColor: '#059669'
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: {
+      padding: { top: 25, bottom: 10, left: 0, right: 0 }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: {
+          callback: value => `$${value}`,
+          color: '#4b5563',
+          font: { family: 'Inter', size: 13, weight: '600' }
+        },
+        grid: {
+          color: '#e5e7eb',
+          borderDash: [4, 4]
+        }
+      },
+      x: {
+        ticks: {
+          color: '#4b5563',
+          font: { family: 'Inter', size: 13, weight: '600' }
+        },
+        grid: {
+          display: false
+        }
+      }
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#0f766e',
+        titleColor: '#d1fae5',
+        bodyColor: '#ffffff',
+        borderColor: '#10b981',
+        borderWidth: 1,
+        cornerRadius: 6,
+        padding: 1,
+        callbacks: {
+          label: context => `Spent: $${context.parsed.y}`
+        }
+      }
+    },
+    animation: {
+      duration: 600,
+      easing: 'easeOutCubic'
+    }
+  }
+});
+
+
+
+  const jobsSnap = await getDocs(query(collection(db, 'jobs'), where('clientId', '==', user.uid)));
+const now = new Date();
+const upcomingList = document.getElementById('jobList');
+const noJobsMessage = document.getElementById('noJobsMessage');
+upcomingList.innerHTML = '';
+let hasUpcomingJobs = false;
+
+let upcomingJobs = [];
+
+jobsSnap.forEach(docSnap => {
+  const job = docSnap.data();
+
+  // ✅ Skip jobs with hidden statuses
+  const HIDE_STATUSES = new Set(['Cancelled','Canceled','Closed','Finished','Processing','Queued']);
+  const statusNorm = (job.status || '').trim();
+  if (HIDE_STATUSES.has(statusNorm)) return;
+
+  const startDateTime = new Date(`${job.startDate} ${job.startTime}`);
+  const endDateTime   = new Date(startDateTime.getTime() + (job.timeLimit ?? 90) * 60000);
+
+  if (!isNaN(startDateTime.getTime()) && endDateTime > now) {
+    upcomingJobs.push({ ...job, id: docSnap.id });
+  }
+});
+
+
+upcomingJobs.sort((a, b) =>
+  new Date(`${a.startDate} ${a.startTime}`) - new Date(`${b.startDate} ${b.startTime}`)
+);
+
+if (upcomingJobs.length > 0) {
+  const job = upcomingJobs[0];
+  const jobRef = doc(db, 'jobs', job.id);
+
+  const jobDate = new Date(job.startDate);
+  const formattedDate = jobDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const title = job.services?.[0]?.jobTitle || job.jobCategory || 'Unknown';
+  const status = job.status || 'Pending';
+  const location = job.location || 'No location';
+  const startTime = job.startTime || 'TBD';
+  const countdownId = `countdown-${job.id}`;
+  let startDateTime = new Date(`${job.startDate} ${startTime}`);
+  let endDateTime = new Date(startDateTime.getTime() + (job.timeLimit ?? 90) * 60000);
+
+  const li = document.createElement('li');
+  li.innerHTML = `
+    <div class="job-card-main">
+      <div class="job-card-left">
+        <div class="job-title">${title}</div>
+        <div class="job-date">${formattedDate}</div>
+        <div class="job-at">at</div>
+        <div class="job-time">${startTime}</div>
+        <div class="countdown" id="${countdownId}">⏳</div>
+      </div>
+      <div class="job-card-right">
+        <div class="job-status">${status}</div>
+        <div class="job-location">
+          <div class="location-label">Location</div>
+          <div>${location.split(',')[0]}</div>
+          <div>${location.split(',')[1]?.trim().split(' ')[0] ?? ''}, ${location.split(',')[1]?.trim().split(' ')[1] ?? ''}</div>
+        </div>
+      </div>
+    </div>
+    <div class="job-meta-row">
+      <div><strong>Pro:</strong> ${job.proName || 'Searching for a pro now...'}</div>
+      <div><strong>Job Code:</strong> ${job.jobCode || 'No code'}</div>
+    </div>
+  `;
+  upcomingList.appendChild(li);
+  hasUpcomingJobs = true;
+const countdownElement = document.getElementById(countdownId);
+let timer;
+
+/* Inject minimal styles once (kept from your version) */
+if (!document.getElementById('countdown-style')) {
+  const style = document.createElement('style');
+  style.id = 'countdown-style';
+  style.textContent = `
+    .countdown {
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px; border-radius:999px;
+      background:#f1f5f9; color:#0f172a;
+      font:600 13px/1.2 'Inter', system-ui, -apple-system, Segoe UI, Roboto;
+      letter-spacing:.2px; white-space:nowrap; max-width:100%;
+    }
+    .countdown strong { font-weight:700; }
+    .countdown .dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+    .countdown.pre   .dot { background:#0ea5e9; }
+    .countdown.live  .dot { background:#10b981; }
+    .countdown.done  { background:#e5e7eb; color:#64748b; }
+    .countdown.done  .dot { background:#94a3b8; }
+  `;
+  document.head.appendChild(style);
+}
+
+/* Helpers */
+const pad2 = n => String(n).padStart(2, '0');
+const partsFromMs = (ms) => {
+  const d = Math.floor(ms / 86400000); ms %= 86400000;
+  const h = Math.floor(ms / 3600000);  ms %= 3600000;
+  const m = Math.floor(ms / 60000);    ms %= 60000;
+  const s = Math.floor(ms / 1000);
+  return { d, h, m, s };
+};
+
+const renderCountdown = (state, parts) => {
+  const isMobile = window.matchMedia('(max-width: 480px)').matches;
+  const isTiny   = window.matchMedia('(max-width: 360px)').matches;
+
+  countdownElement.classList.remove('pre','live','done');
+  countdownElement.classList.add(state);
+
+  if (state === 'done') {
+    countdownElement.innerHTML = `<span class="dot"></span><span>Completed</span>`;
+    return;
+  }
+
+  const label = state === 'pre'
+    ? (isMobile ? 'In'   : 'Starts in')
+    : (isMobile ? 'Ends' : 'Ends in');
+
+  // Format time compactly on tiny screens
+  const formatted = isTiny
+    ? `${parts.d > 0 ? parts.d + ':' : ''}${pad2(parts.h)}:${pad2(parts.m)}:${pad2(parts.s)}`
+    : `${(isMobile && parts.d === 0) ? '' : parts.d + 'd '}${pad2(parts.h)}h ${pad2(parts.m)}m ${pad2(parts.s)}s`;
+
+  countdownElement.innerHTML = `
+    <span class="dot"></span>
+    <span>${label}</span>
+    <strong>${formatted}</strong>
+  `;
+};
+
+const updateCountdown = () => {
+  const now = new Date();
+
+  if (now < startDateTime) {
+    renderCountdown('pre',  partsFromMs(startDateTime - now));
+  } else if (now <= endDateTime) {
+    renderCountdown('live', partsFromMs(endDateTime - now));
+  } else {
+    renderCountdown('done', { d:0, h:0, m:0, s:0 });
+    clearInterval(timer);
+  }
+};
+
+updateCountdown();
+timer = setInterval(updateCountdown, 1000);
+
+
+
+  // 🔁 Listen for live changes to job
+  onSnapshot(jobRef, (docSnap) => {
+    if (!docSnap.exists()) return;
+
+    const updatedJob = docSnap.data();
+    const newStart = `${updatedJob.startDate} ${updatedJob.startTime}`;
+    const originalStart = `${job.startDate} ${job.startTime}`;
+    const startChanged = newStart !== originalStart;
+    const statusChanged = updatedJob.status !== job.status;
+
+    if (startChanged) {
+      startDateTime = new Date(updatedJob.startDate + ' ' + updatedJob.startTime);
+      endDateTime = new Date(startDateTime.getTime() + (updatedJob.timeLimit ?? 90) * 60000);
+
+      const newFormattedDate = new Date(updatedJob.startDate).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+
+      const dateEl = li.querySelector('.job-date');
+      const timeEl = li.querySelector('.job-time');
+      if (dateEl) dateEl.textContent = newFormattedDate;
+      if (timeEl) timeEl.textContent = updatedJob.startTime;
+
+      clearInterval(timer);
+      updateCountdown();
+      timer = setInterval(updateCountdown, 1000);
+    }
+
+    if (statusChanged) {
+      const statusEl = li.querySelector('.job-status');
+      if (statusEl) statusEl.textContent = updatedJob.status;
+    }
+
+    // Update job reference data
+    job.startDate = updatedJob.startDate;
+    job.startTime = updatedJob.startTime;
+    job.status = updatedJob.status;
+  });
+}
+
+noJobsMessage.style.display = hasUpcomingJobs ? 'none' : 'block';
+hideSpinner();
+
+
+// ✅ All onboarding complete
+document.querySelector('.account-wrapper').classList.add('loaded');
+
+
+  } catch (error) {
+    console.error("Error during onboarding:", error);
+    const container = document.getElementById("popularServices");
+    if (container) {
+      container.innerHTML = "<p style='color:red;'>Failed to load services.</p>";
+    }
+  }
+});
+</script>
+
+
+<script type="module" src="widgets/accountHeader.js"></script>
+
+
+</body>
+</html>

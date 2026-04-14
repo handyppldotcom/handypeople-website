@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin • Email Campaigns | Handy People</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+ <style>
+  :root{
+    --radius-shell: 22px;
+    --radius-panel: 18px;
+  }
+
+  /* ✅ Default = DARK */
+  :root[data-theme="dark"]{
+    --bg:#020617;
+    --bg-grad-1:#0b1120;
+    --bg-grad-2:#020617;
+    --bg-grad-3:#000;
+
+    --panel:#020617;
+    --panel-soft:rgba(15,23,42,0.9);
+
+    --border:#1f2937;
+    --border-soft:#111827;
+
+    --muted:#9ca3af;
+    --muted-soft:#6b7280;
+    --text:#e5e7eb;
+
+    --field-bg:#020617;
+    --field-border:#1f2937;
+
+    --accent:#22c55e;
+    --accent-soft:#bbf7d0;
+    --accent-strong:#16a34a;
+
+    --warn:#f97316;
+    --danger:#ef4444;
+
+    --badge-bg:rgba(15,23,42,0.95);
+    --shadow-1:rgba(15,23,42,0.9);
+
+    --preview-bg:#0b1120;
+
+    --timeline-card-bg:radial-gradient(circle at top left, rgba(34,197,94,0.14), transparent 55%);
+    --timeline-panel-bg:rgba(15,23,42,0.9);
+
+    --switch-track:#111827;
+    --switch-knob:#6b7280;
+
+    --status-ok:var(--accent-soft);
+    --status-err:#fca5a5;
+
+    --ghost-border:var(--field-border);
+    --ghost-hover:#4b5563;
+
+    --mini-badge-bg:rgba(15,23,42,0.9);
+  }
+
+  /* ✅ LIGHT */
+  :root[data-theme="light"]{
+    --bg:#f8fafc;
+    --bg-grad-1:#f8fafc;
+    --bg-grad-2:#eef2ff;
+    --bg-grad-3:#f8fafc;
+
+    --panel:#ffffff;
+    --panel-soft:rgba(255,255,255,0.92);
+
+    --border:#e2e8f0;
+    --border-soft:#e2e8f0;
+
+    --muted:#64748b;
+    --muted-soft:#475569;
+    --text:#0f172a;
+
+    --field-bg:#ffffff;
+    --field-border:#cbd5e1;
+
+    --accent:#10b981;
+    --accent-soft:#065f46;
+    --accent-strong:#059669;
+
+    --warn:#f97316;
+    --danger:#ef4444;
+
+    --badge-bg:rgba(15,23,42,0.06);
+    --shadow-1:rgba(2,6,23,0.12);
+
+    --preview-bg:#ffffff;
+
+    --timeline-card-bg:radial-gradient(circle at top left, rgba(16,185,129,0.14), transparent 55%);
+    --timeline-panel-bg:rgba(255,255,255,0.9);
+
+    --switch-track:#cbd5e1;
+    --switch-knob:#94a3b8;
+
+    --status-ok:#065f46;
+    --status-err:#b91c1c;
+
+    --ghost-border:var(--field-border);
+    --ghost-hover:#94a3b8;
+
+    --mini-badge-bg:rgba(15,23,42,0.06);
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+  margin:0;
+  min-height:100vh;
+  background:radial-gradient(circle at top, var(--bg-grad-1) 0, var(--bg-grad-2) 45%, var(--bg-grad-3) 100%);
+  color:var(--text);
+  font-family:"Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  padding:0;          /* ✅ */
+  display:block;      /* ✅ */
+}
+
+.page{
+  padding:16px;
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+}
+
+  .shell{
+    width:min(1120px,100%);
+    max-width:1120px;
+    border-radius:var(--radius-shell);
+    border:1px solid var(--border);
+    background:
+      radial-gradient(circle at 0 0, rgba(34,197,94,0.10), transparent 55%),
+      radial-gradient(circle at 100% 0, rgba(249,115,22,0.10), transparent 60%),
+      var(--panel);
+    box-shadow:
+      0 28px 80px var(--shadow-1),
+      0 0 0 1px var(--shadow-1);
+    padding:20px 20px 18px;
+    position:relative;
+    overflow:hidden;
+  }
+
+  .shell-inner{
+    position:relative;
+    z-index:1;
+    display:grid;
+    grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr);
+    gap:18px;
+  }
+
+  @media (max-width:880px){
+    body{ padding:10px; }
+    .shell{ padding:14px 14px 12px; border-radius:18px; }
+    .shell-inner{ grid-template-columns:minmax(0,1fr); }
+  }
+
+  .header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:14px;
+  }
+
+  .title-block h1{
+    margin:0 0 4px;
+    font-size:20px;
+    font-weight:700;
+    letter-spacing:0.03em;
+  }
+
+  .title-block p{
+    margin:0;
+    font-size:12px;
+    color:var(--muted);
+  }
+
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:4px 10px;
+    border-radius:999px;
+    border:1px solid rgba(148,163,184,0.5);
+    background:var(--badge-bg);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.16em;
+    color:var(--text);
+  }
+
+  .badge-dot{
+    width:6px;
+    height:6px;
+    border-radius:999px;
+    background:var(--accent);
+    box-shadow:0 0 0 4px rgba(34,197,94,0.25);
+  }
+
+  .panel{
+    border-radius:var(--radius-panel);
+    border:1px solid var(--border-soft);
+    background:var(--panel-soft);
+    padding:14px 14px 12px;
+  }
+
+  .panel-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+    margin-bottom:8px;
+  }
+
+  .panel-title{
+    font-size:13px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.14em;
+    color:var(--muted-soft);
+  }
+
+  label{
+    font-size:12px;
+    color:var(--muted);
+    display:block;
+    margin-bottom:4px;
+  }
+
+  .field{ margin-bottom:10px; }
+
+  input[type="text"],
+  input[type="date"],
+  input[type="time"],
+  select,
+  .select-existing{
+    width:100%;
+    padding:7px 9px;
+    border-radius:10px;
+    border:1px solid var(--field-border);
+    background:var(--field-bg);
+    color:var(--text);
+    font-size:13px;
+    font-family:inherit;
+    outline:none;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+
+  input[type="text"]:focus,
+  input[type="date"]:focus,
+  input[type="time"]:focus,
+  select:focus,
+  .select-existing:focus{
+    border-color:var(--accent);
+    box-shadow:0 0 0 2px rgba(16,185,129,0.18);
+  }
+
+  textarea{
+    width:100%;
+    min-height:260px;
+    resize:vertical;
+    padding:8px 10px;
+    border-radius:12px;
+    border:1px solid var(--field-border);
+    background:var(--field-bg);
+    color:var(--text);
+    font-size:12px;
+    font-family:"Courier New", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    outline:none;
+    line-height:1.4;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+
+  textarea:focus{
+    border-color:var(--accent);
+    box-shadow:0 0 0 2px rgba(16,185,129,0.18);
+  }
+
+  .pill-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-bottom:8px;
+  }
+
+  .pill{
+    padding:3px 8px;
+    border-radius:999px;
+    border:1px solid var(--field-border);
+    background:var(--field-bg);
+    font-size:11px;
+    color:var(--muted);
+  }
+
+  .toggle-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-top:2px;
+    font-size:12px;
+    color:var(--muted);
+  }
+
+  .switch{
+    position:relative;
+    width:34px;
+    height:18px;
+  }
+
+  .switch input{
+    opacity:0;
+    width:0;
+    height:0;
+  }
+
+  .slider{
+    position:absolute;
+    cursor:pointer;
+    inset:0;
+    background-color:var(--switch-track);
+    border-radius:999px;
+    transition:.2s;
+    border:1px solid var(--field-border);
+  }
+
+  .slider::before{
+    content:"";
+    position:absolute;
+    height:14px;
+    width:14px;
+    left:2px;
+    top:1px;
+    border-radius:50%;
+    background-color:var(--switch-knob);
+    transition:.2s;
+  }
+
+  .switch input:checked + .slider{
+    background-color:var(--accent-strong);
+    border-color:transparent;
+  }
+
+  .switch input:checked + .slider::before{
+    transform:translateX(16px);
+    background-color:#f9fafb;
+  }
+
+  .inline{
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+
+  .helper{
+    font-size:11px;
+    color:var(--muted);
+    margin-top:2px;
+  }
+
+  .status{
+    margin-top:8px;
+    font-size:12px;
+    min-height:16px;
+  }
+
+  .status.ok{ color:var(--status-ok); }
+  .status.err{ color:var(--status-err); }
+
+  .btn-row{
+    display:flex;
+    justify-content:flex-end;
+    gap:8px;
+    margin-top:8px;
+    flex-wrap:wrap;
+  }
+
+  button{
+    border:none;
+    border-radius:999px;
+    font-family:inherit;
+    font-size:13px;
+    cursor:pointer;
+    padding:8px 16px;
+    transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  button:disabled{
+    opacity:.6;
+    cursor:default;
+    box-shadow:none;
+    transform:none;
+  }
+
+  .btn-primary{
+    background:linear-gradient(135deg, var(--accent), var(--accent-strong));
+    color:#f9fafb;
+    box-shadow:0 10px 28px rgba(16,185,129,0.35);
+  }
+
+  .btn-primary:hover:not(:disabled){
+    transform:translateY(-1px);
+    box-shadow:0 14px 36px rgba(16,185,129,0.45);
+  }
+
+  .btn-ghost{
+    background:transparent;
+    color:var(--muted);
+    border:1px solid var(--ghost-border);
+  }
+
+  .btn-ghost:hover:not(:disabled){
+    transform:translateY(-1px);
+    border-color:var(--ghost-hover);
+  }
+
+  .btn-danger{
+    background:transparent;
+    color:color-mix(in srgb, var(--danger) 70%, var(--text));
+    border:1px solid color-mix(in srgb, var(--danger) 55%, transparent);
+  }
+
+  .btn-danger:hover:not(:disabled){
+    transform:translateY(-1px);
+    border-color:var(--danger);
+    color:color-mix(in srgb, var(--danger) 85%, var(--text));
+  }
+
+  .select-existing{
+    font-size:12px;
+    margin-top:4px;
+  }
+
+  .badge-mini{
+    display:inline-block;
+    padding:2px 8px;
+    border-radius:999px;
+    background:var(--mini-badge-bg);
+    border:1px solid var(--field-border);
+    font-size:10px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+  }
+
+  .mono{
+    font-family:"Courier New", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size:11px;
+  }
+
+  /* Preview panel */
+  .preview-panel{ margin-top:16px; }
+
+  .preview-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+    margin-bottom:8px;
+  }
+
+  .preview-title{
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.16em;
+    color:var(--muted-soft);
+  }
+
+  .preview-badge{
+    padding:2px 8px;
+    border-radius:999px;
+    border:1px solid var(--field-border);
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.14em;
+    color:var(--muted-soft);
+    background:var(--panel-soft);
+  }
+
+  .preview-frame{
+    width:100%;
+    max-width:100%;
+    border:none;
+    background:var(--preview-bg);
+    display:block;
+    min-height:400px;
+    overflow:hidden;
+    border-radius:14px;
+  }
+
+  @media (max-width:880px){
+  .page{ padding:10px; }
+  .shell{ padding:14px 14px 12px; border-radius:18px; }
+  .shell-inner{ grid-template-columns:minmax(0,1fr); }
+}
+
+
+  /* TIMELINE */
+  .timeline-panel{
+    border-radius:16px;
+    border:1px solid var(--border-soft);
+    background:var(--timeline-panel-bg);
+    padding:10px 12px;
+    margin-bottom:14px;
+  }
+
+  .timeline-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+  }
+
+  .timeline-title{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.16em;
+    color:var(--muted-soft);
+  }
+
+  .timeline-helper{
+    font-size:11px;
+    color:var(--muted);
+    text-align:right;
+    white-space:nowrap;
+  }
+
+  .timeline-track{
+    margin-top:8px;
+    display:flex;
+    gap:10px;
+    overflow-x:auto;
+    padding-bottom:4px;
+    scrollbar-width:thin;
+    scrollbar-color:var(--muted-soft) transparent;
+  }
+
+  .timeline-track::-webkit-scrollbar{ height:4px; }
+  .timeline-track::-webkit-scrollbar-track{ background:transparent; }
+  .timeline-track::-webkit-scrollbar-thumb{
+    background:color-mix(in srgb, var(--muted-soft) 70%, transparent);
+    border-radius:999px;
+  }
+
+  .timeline-item{
+    min-width:190px;
+    max-width:230px;
+    background:var(--timeline-card-bg);
+    border-radius:14px;
+    border:1px solid var(--field-border);
+    padding:8px 10px;
+    display:flex;
+    gap:8px;
+    align-items:flex-start;
+    flex-shrink:0;
+  }
+
+  .timeline-dot-wrap{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin-top:3px;
+  }
+
+  .timeline-dot{
+    width:8px;
+    height:8px;
+    border-radius:999px;
+    background:var(--accent);
+    box-shadow:0 0 0 3px rgba(16,185,129,0.22);
+  }
+
+  .timeline-meta{
+    flex:1;
+    min-width:0;
+  }
+
+  .timeline-date{
+    font-size:11px;
+    color:var(--muted-soft);
+    margin-bottom:2px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .timeline-subject{
+    font-size:12px;
+    font-weight:500;
+    color:var(--text);
+    margin-bottom:2px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .timeline-pill-row{
+    display:flex;
+    gap:4px;
+    flex-wrap:wrap;
+  }
+
+  .timeline-pill{
+    padding:1px 6px;
+    border-radius:999px;
+    border:1px solid var(--field-border);
+    font-size:10px;
+    color:var(--muted-soft);
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    background:var(--panel-soft);
+  }
+
+  .timeline-pill-holiday{
+    border-color:color-mix(in srgb, var(--warn) 55%, transparent);
+    color:color-mix(in srgb, var(--warn) 80%, var(--text));
+  }
+
+  .timeline-pill-digest{
+    border-color:color-mix(in srgb, var(--accent) 55%, transparent);
+    color:color-mix(in srgb, var(--accent) 80%, var(--text));
+  }
+
+  .timeline-empty{
+    font-size:11px;
+    color:var(--muted);
+    opacity:.9;
+  }
+</style>
+
+<!-- Shared Admin Header -->
+<script src="/widgets/adminHeader.js"></script>
+
+</head>
+<body>
+<div id="admin-header"></div>
+
+  <main class="page">
+    <div class="shell">
+
+    <!-- TOP TIMELINE -->
+    <div class="timeline-panel">
+      <div class="timeline-header">
+        <span class="timeline-title">Upcoming sends</span>
+        <span class="timeline-helper" id="timelineHelper">Checking schedule…</span>
+      </div>
+      <div class="timeline-track" id="timelineTrack">
+        <span class="timeline-empty">No upcoming scheduled emails with a sendOn date yet.</span>
+      </div>
+    </div>
+
+    <div class="header">
+      <div class="title-block">
+        <h1>Email Campaign Builder</h1>
+        <p>Paste HTML I generate, set subject + type, and save to the right info/* doc.</p>
+      </div>
+      <div class="badge">
+        <span class="badge-dot"></span>
+        Admin Only
+      </div>
+    </div>
+
+    <!-- TOP: two-column layout -->
+    <div class="shell-inner">
+      <!-- LEFT: campaign meta + existing selector -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Campaign settings</div>
+          <span class="badge-mini" id="docLabel">Firestore: info / emailCampaigns</span>
+        </div>
+
+        <div class="field">
+          <label for="collectionMode">Campaign collection</label>
+          <select id="collectionMode">
+            <option value="digest">Digest / Promo (info/emailCampaigns)</option>
+            <option value="holiday">Holiday (info/emailHolidayCampaigns)</option>
+          </select>
+          <div class="helper">
+            Choose where this campaign lives. Holiday campaigns use <span class="mono">sendOn</span> (single fire).
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="campaignSelect">Load existing campaign</label>
+          <select id="campaignSelect" class="select-existing">
+            <option value="">— New campaign —</option>
+          </select>
+          <div class="helper">Select to load + edit, or leave as "New" to create a fresh ID in this collection.</div>
+        </div>
+
+        <div class="field">
+          <label for="campaignId">Campaign ID (field name)</label>
+          <input id="campaignId" type="text" placeholder="e.g. home_maintenance_digest_v1" />
+          <div class="helper mono">
+            This becomes the field key on the active doc<br/>
+            <strong>info / emailCampaigns OR info / emailHolidayCampaigns</strong>.
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="subject">Subject line</label>
+          <input id="subject" type="text" placeholder="Handy People Home Check-In: Easy Wins This Week" />
+        </div>
+
+        <div class="field">
+          <label for="type">Campaign type</label>
+          <select id="type">
+            <option value="digest">digest (recurring tips / updates)</option>
+            <option value="promo">promo (limited-time offer)</option>
+            <option value="holiday">holiday (date-based blast)</option>
+            <option value="other">other</option>
+          </select>
+          <div class="helper">
+            Digest scheduler uses <span class="mono">type === "digest"</span> + <span class="mono">isActive === true</span>.<br/>
+            Holiday scheduler uses campaigns in <span class="mono">emailHolidayCampaigns</span> with <span class="mono">type === "holiday"</span>.
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="inline">
+            <label>Active?</label>
+          </div>
+          <div class="toggle-row">
+            <label class="switch">
+              <input id="isActive" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+            <span>Mark this campaign as <strong>live</strong> for its scheduler.</span>
+          </div>
+        </div>
+
+        <!-- Holiday-only fields -->
+        <div class="field" id="holidayFields">
+          <label>Holiday send time (sendOn)</label>
+          <div class="inline">
+            <input id="sendOnDate" type="date" />
+            <input id="sendOnTime" type="time" />
+          </div>
+          <div class="helper">
+            Used when this lives in <span class="mono">emailHolidayCampaigns</span> or <span class="mono">type === "holiday"</span>.<br/>
+            This is treated as <strong>America/Los_Angeles</strong> local time on your browser.
+          </div>
+        </div>
+
+        <div class="field" id="segmentField">
+          <label for="segment">Audience segment (optional)</label>
+          <select id="segment">
+            <option value="all">All subscribers</option>
+            <option value="clients">Clients only</option>
+            <option value="pros">Pros only</option>
+            <option value="high_value">High-value clients</option>
+          </select>
+          <div class="helper">
+            Holiday scheduler can use this in the future to filter recipients. For now, "All" is safest.
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="panel-title" style="font-size:11px;">Unsubscribe placeholder</div>
+          <div class="pill-row">
+            <span class="pill mono">
+              Use <strong>__UNSUB_URL__</strong> in your HTML where the unsubscribe link goes.
+            </span>
+          </div>
+          <div class="helper">
+            Backend can replace <span class="mono">__UNSUB_URL__</span> per subscriber with their personalized
+            <span class="mono">https://handyppl.com/unsubscribe.html?email=...</span> link.
+          </div>
+        </div>
+
+        <div class="status" id="metaStatus"></div>
+      </div>
+
+      <!-- RIGHT: HTML editor + buttons -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">HTML content</div>
+          <span class="helper">
+            Paste full email HTML here. Supports <span class="mono">__UNSUB_URL__</span> placeholder.
+          </span>
+        </div>
+
+        <div class="field">
+          <textarea id="htmlContent" placeholder="Paste your full email HTML here..."></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn-ghost" id="btnReload">
+            Reload campaigns
+          </button>
+          <button type="button" class="btn-danger" id="btnDelete">
+            Delete campaign
+          </button>
+          <button type="button" class="btn-primary" id="btnSave">
+            Save campaign
+          </button>
+        </div>
+
+        <div class="status" id="saveStatus"></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM: full-width preview panel -->
+    <div class="panel preview-panel">
+      <div class="preview-header">
+        <span class="preview-title">Live email preview</span>
+        <span class="preview-badge mono">preview@handyppl.com</span>
+      </div>
+      <iframe id="previewFrame" class="preview-frame"></iframe>
+    </div>
+  </div>
+  </main>
+
+
+  <script type="module">
+    import { app } from "./widgets/firebase/firebaseInit.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      serverTimestamp,
+      Timestamp,
+      deleteField
+    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+    AdminHeader.init({
+  title: "Email Campaigns",
+  subtitle: "Build, preview & schedule sends",
+  showBack: false,      // ✅ kill back row
+  breadcrumb: "",       // ✅ kill breadcrumb
+  activeHref: "adminEmailCampaigns.html"
+});
+
+
+    const db = getFirestore(app);
+
+    const collectionModeSelect = document.getElementById("collectionMode");
+    const docLabel = document.getElementById("docLabel");
+    const campaignSelect = document.getElementById("campaignSelect");
+    const campaignIdInput = document.getElementById("campaignId");
+    const subjectInput = document.getElementById("subject");
+    const typeSelect = document.getElementById("type");
+    const isActiveCheckbox = document.getElementById("isActive");
+    const htmlTextarea = document.getElementById("htmlContent");
+    const sendOnDateInput = document.getElementById("sendOnDate");
+    const sendOnTimeInput = document.getElementById("sendOnTime");
+    const segmentSelect = document.getElementById("segment");
+    const btnSave = document.getElementById("btnSave");
+    const btnReload = document.getElementById("btnReload");
+    const btnDelete = document.getElementById("btnDelete");
+    const saveStatus = document.getElementById("saveStatus");
+    const metaStatus = document.getElementById("metaStatus");
+    const holidayFields = document.getElementById("holidayFields");
+    const segmentField = document.getElementById("segmentField");
+    const previewFrame = document.getElementById("previewFrame");
+
+    // Timeline elements
+    const timelineTrack = document.getElementById("timelineTrack");
+    const timelineHelper = document.getElementById("timelineHelper");
+
+    let campaignsCache = {};
+
+    // ---------------- THEME TOGGLE (light/dark) ----------------
+const themeToggle = document.getElementById("themeToggle");
+const themeLabel  = document.getElementById("themeLabel");
+
+
+
+function applyTheme(theme){
+  document.documentElement.setAttribute("data-theme", theme);
+  localStorage.setItem("hp_admin_theme", theme);
+  if (themeToggle) themeToggle.checked = (theme === "dark");
+  if (themeLabel) themeLabel.title = `Current theme: ${theme}`;
+}
+
+(function initTheme(){
+  const saved = localStorage.getItem("hp_admin_theme");
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const theme = saved || (prefersDark ? "dark" : "light");
+  applyTheme(theme);
+})();
+
+if (themeToggle){
+  themeToggle.addEventListener("change", () => {
+    applyTheme(themeToggle.checked ? "dark" : "light");
+  });
+}
+
+if (themeLabel){
+  themeLabel.addEventListener("click", () => {
+    const current = document.documentElement.getAttribute("data-theme") || "dark";
+    applyTheme(current === "dark" ? "light" : "dark");
+  });
+}
+
+
+    function getCurrentDocRef() {
+      const mode = collectionModeSelect.value || "digest";
+      const docId = mode === "holiday" ? "emailHolidayCampaigns" : "emailCampaigns";
+      return doc(db, "info", docId);
+    }
+
+    function updateDocLabel() {
+      const mode = collectionModeSelect.value || "digest";
+      const label = mode === "holiday"
+        ? "Firestore: info / emailHolidayCampaigns"
+        : "Firestore: info / emailCampaigns";
+      docLabel.textContent = label;
+    }
+
+    function updateVisibility() {
+  const mode = collectionModeSelect.value || "digest";
+  const type = typeSelect.value || "digest";
+
+  // 👇 NEW: show sendOn for holiday *and* digest types
+  const showSendOn =
+    mode === "holiday" || type === "holiday" || type === "digest";
+
+  holidayFields.style.display = showSendOn ? "block" : "none";
+  segmentField.style.display = "block";
+
+  if (mode === "holiday") {
+    typeSelect.value = "holiday";
+    typeSelect.disabled = true;
+  } else {
+    typeSelect.disabled = false;
+  }
+}
+
+
+    // KEY: scale email preview to fit device width
+    function resizePreview() {
+      try {
+        const iframeDoc = previewFrame.contentDocument || previewFrame.contentWindow.document;
+        if (!iframeDoc) return;
+        const body = iframeDoc.body;
+        if (!body) return;
+
+        body.style.margin = "0";
+
+        const contentRect = body.getBoundingClientRect();
+        const contentWidth = contentRect.width || iframeDoc.documentElement.scrollWidth || 600;
+
+        const frameRect = previewFrame.getBoundingClientRect();
+        const frameWidth = frameRect.width || previewFrame.clientWidth || 600;
+
+        if (!contentWidth || !frameWidth) return;
+
+        const scale = Math.min(frameWidth / contentWidth, 1); // never upscale
+
+        body.style.transformOrigin = "top left";
+        body.style.transform = `scale(${scale})`;
+
+        const contentHeight = contentRect.height || iframeDoc.documentElement.scrollHeight || 600;
+        previewFrame.style.height = contentHeight * scale + 40 + "px";
+      } catch (e) {
+        console.warn("Preview scaling error:", e);
+      }
+    }
+
+    window.addEventListener("resize", () => {
+      clearTimeout(window.__previewResizeTimer);
+      window.__previewResizeTimer = setTimeout(resizePreview, 150);
+    });
+
+    function updatePreview() {
+      let html = htmlTextarea.value || "";
+      if (!html.trim()) {
+        html = `
+          <html>
+            <body style="margin:0;padding:16px;font-family:system-ui;background:#0b1120;color:#e5e7eb;">
+              <h2 style="margin-top:0;">Email preview</h2>
+              <p>This is where your email HTML will render. Paste or load a campaign to see it.</p>
+            </body>
+          </html>
+        `;
+      }
+
+      const exampleUnsub = "https://handyppl.com/unsubscribe.html?email=preview%40handyppl.com";
+      const safeHtml = html.replace(/__UNSUB_URL__/g, exampleUnsub);
+
+      previewFrame.onload = () => {
+        resizePreview();
+      };
+
+      previewFrame.srcdoc = safeHtml;
+    }
+
+    async function loadCampaignsDoc(showStatus = true) {
+      try {
+        metaStatus.textContent = showStatus ? "Loading campaigns from Firestore..." : "";
+        metaStatus.className = "status";
+
+        const ref = getCurrentDocRef();
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          campaignsCache = {};
+          campaignSelect.innerHTML = '<option value="">— New campaign —</option>';
+          metaStatus.textContent = "No campaigns doc found yet in this collection. Saving will create it.";
+          updatePreview();
+          return;
+        }
+
+        const data = snap.data() || {};
+        campaignsCache = data;
+
+        const keys = Object.keys(data).sort();
+        campaignSelect.innerHTML = '<option value="">— New campaign —</option>';
+        for (const key of keys) {
+          const cfg = data[key] || {};
+          const pieces = [key];
+          if (cfg.type) pieces.push(`(${cfg.type})`);
+          if (cfg.isActive) pieces.push("★active");
+
+          if (cfg.sendOn && cfg.sendOn.toDate) {
+            const d = cfg.sendOn.toDate();
+            if (cfg.sendOn && cfg.sendOn.toDate) {
+  const d = cfg.sendOn.toDate();
+  const yyyy = d.getFullYear();
+  const mm2 = String(d.getMonth() + 1).padStart(2, "0");
+  const dd2 = String(d.getDate()).padStart(2, "0");
+  const dateStr = `${yyyy}-${mm2}-${dd2}`;
+  pieces.push(`@${dateStr}`);
+}
+
+          }
+
+          const opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = pieces.join(" ");
+          campaignSelect.appendChild(opt);
+        }
+
+        metaStatus.textContent = showStatus ? `Loaded ${keys.length} campaigns from this collection.` : "";
+        updatePreview();
+      } catch (err) {
+        console.error("Error loading campaigns:", err);
+        metaStatus.textContent = "Error loading campaigns. Check console.";
+        metaStatus.className = "status err";
+        updatePreview();
+      }
+    }
+
+    function clearFormForNew() {
+      subjectInput.value = "";
+      typeSelect.value = "digest";
+      isActiveCheckbox.checked = true;
+      htmlTextarea.value = "";
+      sendOnDateInput.value = "";
+      sendOnTimeInput.value = "";
+      segmentSelect.value = "all";
+
+      updateVisibility();
+      metaStatus.textContent = "New campaign. Fill fields and click Save.";
+      metaStatus.className = "status";
+      updatePreview();
+    }
+
+    function fillFormFromCampaign(id) {
+      const cfg = campaignsCache[id] || null;
+      if (!cfg) {
+        clearFormForNew();
+        return;
+      }
+
+      subjectInput.value = cfg.subject || "";
+      typeSelect.value = cfg.type || "digest";
+      isActiveCheckbox.checked = !!cfg.isActive;
+      htmlTextarea.value = cfg.html || "";
+      segmentSelect.value = cfg.segment || "all";
+
+      sendOnDateInput.value = "";
+      sendOnTimeInput.value = "";
+      const sendOn = cfg.sendOn;
+      if (sendOn && sendOn.toDate) {
+  const d = sendOn.toDate();
+
+  // ✅ Use local date parts (no UTC shift)
+  const yyyy = d.getFullYear();
+  const mm2 = String(d.getMonth() + 1).padStart(2, "0");
+  const dd2 = String(d.getDate()).padStart(2, "0");
+  sendOnDateInput.value = `${yyyy}-${mm2}-${dd2}`;
+
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mi = String(d.getMinutes()).padStart(2, "0");
+  sendOnTimeInput.value = `${hh}:${mi}`;
+}
+
+
+      updateVisibility();
+      metaStatus.textContent = `Loaded campaign "${id}".`;
+      metaStatus.className = "status ok";
+      updatePreview();
+    }
+
+    collectionModeSelect.addEventListener("change", async () => {
+      updateDocLabel();
+      campaignSelect.value = "";
+      campaignIdInput.value = "";
+      clearFormForNew();
+      await loadCampaignsDoc(true);
+    });
+
+    typeSelect.addEventListener("change", () => {
+      updateVisibility();
+    });
+
+    campaignSelect.addEventListener("change", () => {
+      const id = campaignSelect.value;
+      if (!id) {
+        campaignIdInput.value = "";
+        clearFormForNew();
+      } else {
+        campaignIdInput.value = id;
+        fillFormFromCampaign(id);
+      }
+    });
+
+    btnReload.addEventListener("click", () => {
+      loadCampaignsDoc(true);
+      loadUpcomingTimeline();
+    });
+
+    htmlTextarea.addEventListener("input", () => {
+      updatePreview();
+    });
+
+    btnSave.addEventListener("click", async () => {
+      saveStatus.textContent = "";
+      saveStatus.className = "status";
+
+      const mode = collectionModeSelect.value || "digest";
+      const campaignId = (campaignIdInput.value || "").trim();
+      const subject = (subjectInput.value || "").trim();
+      const type = (typeSelect.value || "digest").trim();
+      const isActive = !!isActiveCheckbox.checked;
+      const html = htmlTextarea.value || "";
+      const segment = (segmentSelect.value || "all").trim();
+      const sendOnDate = (sendOnDateInput.value || "").trim();
+      const sendOnTime = (sendOnTimeInput.value || "").trim();
+
+      if (!campaignId) {
+        saveStatus.textContent = "Campaign ID is required.";
+        saveStatus.className = "status err";
+        return;
+      }
+      if (!subject) {
+        saveStatus.textContent = "Subject line is required.";
+        saveStatus.className = "status err";
+        return;
+      }
+      if (!html) {
+        saveStatus.textContent = "HTML content is empty. Paste the email HTML first.";
+        saveStatus.className = "status err";
+        return;
+      }
+
+      // sendOn is REQUIRED only for true holiday sends
+const requireSendOn = (mode === "holiday") || (type === "holiday");
+
+if (requireSendOn && (!sendOnDate || !sendOnTime)) {
+  saveStatus.textContent = "Holiday campaigns require a sendOn date and time.";
+  saveStatus.className = "status err";
+  return;
+}
+
+
+      btnSave.disabled = true;
+      saveStatus.textContent = "Saving campaign to Firestore...";
+      saveStatus.className = "status";
+
+      try {
+        const ref = getCurrentDocRef();
+        const existingCfg = campaignsCache[campaignId] || null;
+
+        const payload = {
+          subject,
+          html,
+          type,
+          isActive,
+          segment,
+          updatedAt: serverTimestamp(),
+        };
+        if (!existingCfg) {
+          payload.createdAt = serverTimestamp();
+        }
+
+       // If a date/time is provided (holiday or digest), store sendOn
+if (sendOnDate && sendOnTime) {
+  const [hh, mm] = sendOnTime.split(":").map((x) => parseInt(x, 10) || 0);
+  const [yyyy, mo, da] = sendOnDate.split("-").map(n => parseInt(n, 10));
+  const d = new Date(yyyy, (mo - 1), da, hh, mm, 0, 0); // local
+  payload.sendOn = Timestamp.fromDate(d);
+}
+
+
+
+        await setDoc(ref, { [campaignId]: payload }, { merge: true });
+
+        saveStatus.textContent = "Campaign saved successfully.";
+        saveStatus.className = "status ok";
+
+        await loadCampaignsDoc(false);
+        campaignSelect.value = campaignId;
+        campaignsCache[campaignId] = { ...(campaignsCache[campaignId] || {}), ...payload };
+        updatePreview();
+
+        // Refresh upcoming timeline
+        await loadUpcomingTimeline();
+      } catch (err) {
+        console.error("Error saving campaign:", err);
+        saveStatus.textContent = "Error saving campaign. Check console.";
+        saveStatus.className = "status err";
+      } finally {
+        btnSave.disabled = false;
+      }
+    });
+
+    btnDelete.addEventListener("click", async () => {
+      saveStatus.textContent = "";
+      saveStatus.className = "status";
+
+      const campaignId = (campaignIdInput.value || "").trim();
+      if (!campaignId) {
+        saveStatus.textContent = "Select or enter a campaign ID to delete.";
+        saveStatus.className = "status err";
+        return;
+      }
+
+      const confirmDelete = window.confirm(`Delete campaign "${campaignId}" from this collection? This cannot be undone.`);
+      if (!confirmDelete) return;
+
+      btnDelete.disabled = true;
+      saveStatus.textContent = "Deleting campaign...";
+      saveStatus.className = "status";
+
+      try {
+        const ref = getCurrentDocRef();
+        await setDoc(ref, { [campaignId]: deleteField() }, { merge: true });
+
+        delete campaignsCache[campaignId];
+        await loadCampaignsDoc(false);
+
+        campaignSelect.value = "";
+        campaignIdInput.value = "";
+        clearFormForNew();
+
+        saveStatus.textContent = `Campaign "${campaignId}" deleted.`;
+        saveStatus.className = "status ok";
+
+        // Refresh timeline after delete
+        await loadUpcomingTimeline();
+      } catch (err) {
+        console.error("Error deleting campaign:", err);
+        saveStatus.textContent = "Error deleting campaign. Check console.";
+        saveStatus.className = "status err";
+      } finally {
+        btnDelete.disabled = false;
+      }
+    });
+
+    /**
+     * Load upcoming sendOn emails from BOTH:
+     *  - info/emailCampaigns
+     *  - info/emailHolidayCampaigns
+     * and display the next 3–4 in the horizontal timeline.
+     */
+    async function loadUpcomingTimeline() {
+      try {
+        timelineHelper.textContent = "Checking schedule…";
+        timelineTrack.innerHTML = "";
+
+        const now = new Date();
+
+        const refs = [
+          { ref: doc(db, "info", "emailCampaigns"), collectionKey: "digest" },
+          { ref: doc(db, "info", "emailHolidayCampaigns"), collectionKey: "holiday" },
+        ];
+
+        /** @type {Array<{id:string, subject:string, type:string, sendOn:Date, collectionKey:string}>} */
+        const upcoming = [];
+
+        for (const { ref, collectionKey } of refs) {
+          const snap = await getDoc(ref);
+          if (!snap.exists()) continue;
+
+          const data = snap.data() || {};
+          for (const [id, cfg] of Object.entries(data)) {
+            if (!cfg || typeof cfg !== "object") continue;
+
+            const active = !!cfg.isActive;
+            const sendOn = cfg.sendOn && cfg.sendOn.toDate ? cfg.sendOn.toDate() : null;
+
+            if (!active || !sendOn) continue;
+            if (sendOn <= now) continue;
+
+            const type = cfg.type || (collectionKey === "holiday" ? "holiday" : "digest");
+            const subject = cfg.subject || id;
+
+            upcoming.push({ id, subject, type, sendOn, collectionKey });
+          }
+        }
+
+        // Sort by soonest sendOn
+        upcoming.sort((a, b) => a.sendOn.getTime() - b.sendOn.getTime());
+
+        const nextItems = upcoming.slice(0, 4);
+
+        if (!nextItems.length) {
+          timelineTrack.innerHTML = '<span class="timeline-empty">No upcoming scheduled emails with a sendOn date yet.</span>';
+          timelineHelper.textContent = "0 upcoming emails";
+          return;
+        }
+
+        timelineTrack.innerHTML = "";
+        timelineHelper.textContent = `Next ${nextItems.length} scheduled ${nextItems.length === 1 ? "email" : "emails"}`;
+
+        for (const item of nextItems) {
+          const container = document.createElement("div");
+          container.className = "timeline-item";
+
+          const dotWrap = document.createElement("div");
+          dotWrap.className = "timeline-dot-wrap";
+          dotWrap.innerHTML = '<div class="timeline-dot"></div>';
+
+          const meta = document.createElement("div");
+          meta.className = "timeline-meta";
+
+          // Format date: e.g. "Thu • Dec 24 • 6:00 PM"
+          const dateStr = item.sendOn.toLocaleDateString("en-US", {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+          });
+          const timeStr = item.sendOn.toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+          });
+
+          const dateEl = document.createElement("div");
+          dateEl.className = "timeline-date";
+          dateEl.textContent = `${dateStr} • ${timeStr}`;
+
+          const subjectEl = document.createElement("div");
+          subjectEl.className = "timeline-subject";
+          subjectEl.textContent = item.subject;
+
+          const pillRow = document.createElement("div");
+          pillRow.className = "timeline-pill-row";
+
+          const typePill = document.createElement("span");
+          typePill.className = "timeline-pill " +
+            (item.type === "holiday" || item.collectionKey === "holiday"
+              ? "timeline-pill-holiday"
+              : "timeline-pill-digest");
+          typePill.textContent = item.type.toUpperCase();
+
+          const srcPill = document.createElement("span");
+          srcPill.className = "timeline-pill";
+          srcPill.textContent = item.collectionKey === "holiday" ? "Holiday doc" : "Main doc";
+
+          pillRow.appendChild(typePill);
+          pillRow.appendChild(srcPill);
+
+          meta.appendChild(dateEl);
+          meta.appendChild(subjectEl);
+          meta.appendChild(pillRow);
+
+          container.appendChild(dotWrap);
+          container.appendChild(meta);
+
+          timelineTrack.appendChild(container);
+        }
+      } catch (err) {
+        console.error("Error loading upcoming timeline:", err);
+        timelineTrack.innerHTML = '<span class="timeline-empty">Error loading upcoming emails.</span>';
+        timelineHelper.textContent = "Error loading timeline";
+      }
+    }
+
+    // Initial setup
+    updateDocLabel();
+    updateVisibility();
+    loadCampaignsDoc(true);
+    loadUpcomingTimeline();
+    updatePreview();
+  </script>
+  
+</body>
+</html>

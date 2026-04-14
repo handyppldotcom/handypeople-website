@@ -1,0 +1,15 @@
+﻿# secrets / dev
+deleteSoon/
+*.pem
+*.key
+*.p8
+*.p12
+*.crt
+*.der
+serviceAccount*.json
+.env
+.env.*
+
+# not for web host
+node_modules/
+firebase-debug.log

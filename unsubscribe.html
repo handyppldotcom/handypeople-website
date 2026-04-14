@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Unsubscribe | Handy People</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: #020617;
+      --border: #1f2933;
+      --muted: #9ca3af;
+      --text: #e5e7eb;
+      --text-soft: #cbd5f5;
+      --danger: #f97316;
+      --danger-soft: #fb923c;
+      --accent: #22c55e;
+      --accent-soft: #bbf7d0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #0b1120 0, #020617 45%, #000 100%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .card {
+      width: min(520px, 100%);
+      background: var(--panel);
+      border-radius: 20px;
+      border: 1px solid rgba(15,23,42,0.9);
+      box-shadow:
+        0 26px 60px rgba(15,23,42,0.85),
+        0 0 0 1px rgba(15,23,42,0.9);
+      padding: 22px 22px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(34,197,94,0.26), transparent 55%),
+        radial-gradient(circle at 100% 0%, rgba(249,115,22,0.3), transparent 55%);
+      opacity: 0.5;
+      pointer-events: none;
+    }
+    .card-inner { position: relative; z-index: 1; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(148,163,184,0.4);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #e5e7eb;
+      margin-bottom: 6px;
+    }
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #f97316;
+      box-shadow: 0 0 0 4px rgba(248,113,113,0.4);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 800;
+      color: #f9fafb;
+    }
+    p {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--text-soft);
+    }
+    .email-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 4px 12px;
+      font-size: 12px;
+      border-radius: 999px;
+      background: #020617;
+      color: #e5e7eb;
+      border: 1px solid #1d2839;
+    }
+    .email-pill-label {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 10px;
+      color: #9ca3af;
+    }
+    .divider {
+      margin: 14px 0 10px;
+      border-top: 1px solid rgba(31,41,55,0.9);
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #6b7280;
+      margin-bottom: 6px;
+    }
+    .reasons-group {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .reason-option {
+      position: relative;
+      border-radius: 12px;
+      border: 1px solid rgba(31,41,55,0.9);
+      background: rgba(15,23,42,0.9);
+      padding: 8px 10px 8px 34px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-soft);
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .reason-option:hover {
+      border-color: rgba(249,115,22,0.7);
+      box-shadow: 0 0 0 1px rgba(249,115,22,0.25);
+    }
+    .reason-option input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .reason-bullet {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid rgba(148,163,184,0.8);
+      box-sizing: border-box;
+    }
+    .reason-bullet::after {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      border-radius: inherit;
+      background: transparent;
+      transition: background 0.15s ease, transform 0.15s ease;
+      transform: scale(0.2);
+    }
+    .reason-option.selected {
+      border-color: #f97316;
+      background: radial-gradient(circle at top left, rgba(248,113,113,0.12), #020617);
+    }
+    .reason-option.selected .reason-bullet { border-color: #fb923c; }
+    .reason-option.selected .reason-bullet::after {
+      background: #fb923c;
+      transform: scale(1);
+    }
+    .reason-text-main { font-weight: 500; }
+    .reason-text-sub {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 1px;
+    }
+    .other-wrapper { margin-top: 6px; }
+    .other-label {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 4px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 64px;
+      resize: vertical;
+      border-radius: 12px;
+      border: 1px solid rgba(31,41,55,0.9);
+      background: #020617;
+      color: #e5e7eb;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    textarea:focus {
+      border-color: #22c55e;
+      box-shadow: 0 0 0 1px rgba(34,197,94,0.3);
+    }
+    .freq-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .chip {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      border: 1px solid rgba(31,41,55,0.9);
+      padding: 4px 9px;
+      font-size: 11px;
+      color: #cbd5f5;
+      background: #020617;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .chip.selected {
+      border-color: #22c55e;
+      background: rgba(34,197,94,0.15);
+      color: #bbf7d0;
+      box-shadow: 0 0 0 1px rgba(34,197,94,0.25);
+    }
+    button {
+      width: 100%;
+      margin-top: 16px;
+      padding: 11px 16px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+      color: #020617;
+      background: linear-gradient(135deg,#f97316,#fb923c);
+      box-shadow: 0 14px 32px rgba(248,113,113,0.5);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.15s ease;
+    }
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 18px 40px rgba(248,113,113,0.65);
+    }
+    button:disabled {
+      opacity: 0.7;
+      cursor: default;
+      box-shadow: none;
+      transform: none;
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 13px;
+      min-height: 16px;
+    }
+    .status.ok { color: #4ade80; }
+    .status.err { color: #f87171; }
+    .small {
+      margin-top: 12px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .small strong { color: #e5e7eb; }
+    .row-what-you-lose {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+    .pill-tag {
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(31,41,55,0.9);
+      background: rgba(15,23,42,0.9);
+    }
+
+    /* Success view */
+    .success-wrap {
+      text-align: center;
+      padding: 18px 4px 6px;
+    }
+    .success-icon {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 14px;
+    }
+    .success-circle {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      border: 3px solid #22c55e;
+      box-shadow:
+        0 0 0 3px rgba(34,197,94,0.25),
+        0 14px 30px rgba(34,197,94,0.25);
+      animation: success-pop 420ms ease-out forwards;
+    }
+    .success-check {
+      position: absolute;
+      left: 22px;
+      top: 24px;
+      width: 26px;
+      height: 16px;
+      border-left: 3px solid #22c55e;
+      border-bottom: 3px solid #22c55e;
+      transform: rotate(-45deg) scale(0.3);
+      transform-origin: center;
+      opacity: 0;
+      animation: success-check 420ms 200ms ease-out forwards;
+    }
+    @keyframes success-pop {
+      0% { transform: scale(0.7); opacity: 0; }
+      60% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes success-check {
+      0% { transform: rotate(-45deg) scale(0.3); opacity: 0; }
+      60% { transform: rotate(-45deg) scale(1.05); opacity: 1; }
+      100% { transform: rotate(-45deg) scale(1); opacity: 1; }
+    }
+    .success-title {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #f9fafb;
+    }
+    .success-text {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: #cbd5f5;
+    }
+    .success-sub {
+      margin: 0 0 14px;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+    .success-btn {
+      display: inline-block;
+      padding: 9px 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg,#22c55e,#16a34a);
+      color: #f9fafb;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      box-shadow: 0 14px 32px rgba(34,197,94,0.45);
+    }
+    .success-btn:hover {
+      box-shadow: 0 18px 40px rgba(34,197,94,0.6);
+    }
+
+    @media (max-width: 480px) {
+      .card {
+        border-radius: 16px;
+        padding: 18px 16px 16px;
+      }
+      h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="card-inner">
+      <!-- FORM SECTION -->
+      <div id="formSection">
+        <div class="badge">
+          <span class="badge-dot"></span>
+          EMAIL PREFERENCES
+        </div>
+        <h1>Unsubscribe from Handy People emails</h1>
+        <p id="intro">
+          We’re sorry to see you go. Before you unsubscribe, would you mind telling us why?
+          Your feedback helps us make Handy People better.
+        </p>
+
+        <div id="emailPill" class="email-pill" style="display:none;">
+          <div class="email-pill-label">Email</div>
+          <div id="emailValue"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="section-title">Why are you unsubscribing?</div>
+        <div class="reasons-group" id="reasonsGroup">
+          <label class="reason-option">
+            <span class="reason-bullet"></span>
+            <input type="radio" name="reason" value="too_many_emails" />
+            <div class="reason-text-main">Too many emails</div>
+            <div class="reason-text-sub">I get more emails than I’d like from Handy People.</div>
+          </label>
+
+          <label class="reason-option">
+            <span class="reason-bullet"></span>
+            <input type="radio" name="reason" value="not_relevant" />
+            <div class="reason-text-main">Content isn’t relevant</div>
+            <div class="reason-text-sub">
+              The offers or tips don’t really match what I need right now.
+            </div>
+          </label>
+
+          <label class="reason-option">
+            <span class="reason-bullet"></span>
+            <input type="radio" name="reason" value="using_another_service" />
+            <div class="reason-text-main">I use a different service</div>
+            <div class="reason-text-sub">
+              I’m using another platform for home services.
+            </div>
+          </label>
+
+          <label class="reason-option">
+            <span class="reason-bullet"></span>
+            <input type="radio" name="reason" value="no_longer_in_area" />
+            <div class="reason-text-main">I’m not in your service area</div>
+            <div class="reason-text-sub">
+              I moved or am not planning to use Handy People in this region.
+            </div>
+          </label>
+
+          <label class="reason-option">
+            <span class="reason-bullet"></span>
+            <input type="radio" name="reason" value="dont_remember_subscribing" />
+            <div class="reason-text-main">I don’t remember subscribing</div>
+            <div class="reason-text-sub">
+              I’m not sure when or why I started getting these emails.
+            </div>
+          </label>
+
+          <label class="reason-option" data-other="true">
+            <span class="reason-bullet"></span>
+            <input type="radio" name="reason" value="other" />
+            <div class="reason-text-main">Something else</div>
+            <div class="reason-text-sub">
+              Another reason not listed here.
+            </div>
+          </label>
+        </div>
+
+        <div class="other-wrapper" id="otherWrapper" style="display:none;">
+          <div class="other-label">
+            Anything specific you’d like to share?<br/>
+            <span style="opacity:0.9;">(Optional, but very helpful.)</span>
+          </div>
+          <textarea id="otherReason" placeholder="Tell us what didn’t work for you, or what you wish we’d do differently."></textarea>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="section-title">Email frequency (optional)</div>
+        <p style="font-size:12px;margin-bottom:6px;">
+          This won’t change your choice to unsubscribe today, but helps us shape future options
+          like “monthly digest only” or “project-based reminders.”
+        </p>
+        <div class="freq-row" id="freqRow">
+          <div class="chip" data-freq="rarely">I prefer very few emails</div>
+          <div class="chip" data-freq="monthly">Monthly or less</div>
+          <div class="chip" data-freq="project_only">Only for active jobs</div>
+          <div class="chip" data-freq="no_preference">No strong preference</div>
+        </div>
+
+        <div class="row-what-you-lose">
+          <span class="pill-tag">You’ll stop getting: promos & discounts</span>
+          <span class="pill-tag">New service announcements</span>
+          <span class="pill-tag">DIY & home maintenance tips</span>
+        </div>
+
+        <button id="btnUnsub">Unsubscribe from marketing emails</button>
+        <div id="status" class="status"></div>
+
+        <p class="small">
+          <strong>Note:</strong> This only affects marketing emails (tips, promos, updates).
+          You may still receive important transactional messages related to active bookings,
+          invoices, and receipts if you use Handy People for jobs.
+        </p>
+      </div>
+
+      <!-- SUCCESS SECTION -->
+      <div id="successSection" class="success-wrap" style="display:none;">
+        <div class="success-icon">
+          <span class="success-circle"></span>
+          <span class="success-check"></span>
+        </div>
+        <h2 class="success-title">You’re unsubscribed ✅</h2>
+        <p class="success-text">
+          We’ve saved your preference and you won’t receive Handy People marketing emails going forward.
+        </p>
+        <p class="success-sub">
+          You can still use Handy People for bookings, and you may receive important messages about
+          active jobs, receipts, or account security.
+        </p>
+        <a href="https://handyppl.com" class="success-btn">
+          Back to Handy People
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const email = params.get("email");
+
+    const emailPill = document.getElementById("emailPill");
+    const emailValue = document.getElementById("emailValue");
+    const btn = document.getElementById("btnUnsub");
+    const statusEl = document.getElementById("status");
+    const intro = document.getElementById("intro");
+    const reasonsGroup = document.getElementById("reasonsGroup");
+    const otherWrapper = document.getElementById("otherWrapper");
+    const otherReasonInput = document.getElementById("otherReason");
+    const freqRow = document.getElementById("freqRow");
+    const formSection = document.getElementById("formSection");
+    const successSection = document.getElementById("successSection");
+
+    if (email) {
+      emailValue.textContent = email;
+      emailPill.style.display = "inline-flex";
+    } else {
+      intro.textContent = "Missing email in unsubscribe link. You can close this page.";
+      btn.disabled = true;
+    }
+
+    // Reason selection UI
+    const reasonOptions = Array.from(
+      reasonsGroup.querySelectorAll(".reason-option")
+    );
+
+    reasonOptions.forEach((opt) => {
+      opt.addEventListener("click", () => {
+        reasonOptions.forEach((o) => o.classList.remove("selected"));
+        opt.classList.add("selected");
+
+        const input = opt.querySelector("input[name='reason']");
+        if (input) input.checked = true;
+
+        if (opt.dataset.other === "true") {
+          otherWrapper.style.display = "block";
+          setTimeout(() => otherReasonInput.focus(), 50);
+        } else {
+          otherWrapper.style.display = "none";
+        }
+      });
+    });
+
+    // Frequency chips (optional)
+    let selectedFreq = null;
+    if (freqRow) {
+      const chips = Array.from(freqRow.querySelectorAll(".chip"));
+      chips.forEach((chip) => {
+        chip.addEventListener("click", () => {
+          if (chip.classList.contains("selected")) {
+            chip.classList.remove("selected");
+            selectedFreq = null;
+          } else {
+            chips.forEach((c) => c.classList.remove("selected"));
+            chip.classList.add("selected");
+            selectedFreq = chip.dataset.freq || null;
+          }
+        });
+      });
+    }
+
+    btn.addEventListener("click", async () => {
+      if (!email) return;
+      btn.disabled = true;
+      statusEl.textContent = "Processing your request...";
+      statusEl.className = "status";
+
+      const selectedRadio = document.querySelector("input[name='reason']:checked");
+      const reason = selectedRadio ? selectedRadio.value : "no_reason_given";
+      const otherText =
+        reason === "other" ? (otherReasonInput.value || "").trim() : "";
+
+      try {
+        const res = await fetch(
+          "https://us-central1-hp24app1.cloudfunctions.net/unsubscribeEmail",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email,
+              reason,
+              otherReason: otherText || null,
+              preferredFrequency: selectedFreq || null,
+            }),
+          }
+        );
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          // Swap to success view
+          formSection.style.display = "none";
+          successSection.style.display = "block";
+          statusEl.textContent = "";
+          statusEl.className = "status";
+        } else {
+          throw new Error(data.error || "Request failed");
+        }
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent =
+          "Something went wrong. You can also contact info@handyppl.com.";
+        statusEl.className = "status err";
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,343 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Service List</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_green.css"/>
+  <link rel="stylesheet" href="styles/sidebar.css"/>
+  <link rel="stylesheet" href="styles/accountHeader.css">
+  <link rel="stylesheet" href="styles/spinner.css" />
+  <link rel="stylesheet" href="styles/joblist.css" />
+ 
+</head>
+<body>
+  <div id="sidebar-container"></div>
+ 
+
+
+    <div class="main-content">
+      
+  
+  <div id="jobList"></div>
+
+  <script type="module">
+  import { app } from './widgets/firebase/firebaseInit.js';
+
+  import {
+    getFirestore,
+    collection, getDocs, doc, getDoc
+  } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+  import { getAuth, onAuthStateChanged }
+    from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+
+  import { loadAccountSidebar } from './widgets/accountSidebar.js';
+  import { showSpinner, hideSpinner } from './widgets/spinner.js';
+
+  const db   = getFirestore(app);
+  const auth = getAuth(app);
+
+  let currentUserId = '';
+
+  // ---- Currency state (synced with accountHeader.js) ----
+ let currentCurrency = localStorage.getItem('hp_currency') || 'USD'; // 'USD' | 'USDC' | 'BTC' | 'ETH' | 'XRP'
+let currentBtcUsd   = parseFloat(localStorage.getItem('hp_btc_usd'))  || null;
+let currentXrpUsd   = parseFloat(localStorage.getItem('hp_xrp_usd'))  || null;
+let currentEthUsd   = parseFloat(localStorage.getItem('hp_eth_usd'))  || null;
+let currentUsdcUsd  = parseFloat(localStorage.getItem('hp_usdc_usd')) || 1;
+
+
+  const jobList = document.getElementById('jobList');
+  let allJobs = [];
+
+  onAuthStateChanged(auth, async (user) => {
+    if (user) {
+      currentUserId = user.uid;
+      loadAccountSidebar(user.uid, user.email, app);
+    } else {
+      loadAccountSidebar(null, null, app);
+      window.location.href = 'login.html';
+    }
+  });
+
+  // Listen for currency changes from accountHeader.js
+ window.addEventListener('hp-currency-changed', (e) => {
+  const { currency, btcUsd, xrpUsd, ethUsd, usdcUsd } = e.detail || {};
+  if (currency) currentCurrency = currency;
+  if (btcUsd)   currentBtcUsd   = btcUsd;
+  if (xrpUsd)   currentXrpUsd   = xrpUsd;
+  if (ethUsd)   currentEthUsd   = ethUsd;
+  if (usdcUsd)  currentUsdcUsd  = usdcUsd;
+
+  renderJobs(allJobs);
+  updateModalPrice();
+});
+
+
+  async function loadJobs() {
+    showSpinner();
+    jobList.classList.remove('loaded');
+    jobList.innerHTML = '';
+
+    try {
+      const servicesSnap = await getDocs(collection(db, "services"));
+      const jobs = [];
+
+      const jobFetchPromises = servicesSnap.docs.map(async (serviceDoc) => {
+        const jobSnap = await getDocs(collection(db, `services/${serviceDoc.id}/Jobs`));
+        jobSnap.forEach((jobDoc) => {
+          const jobData = jobDoc.data();
+          jobs.push({
+            title: jobData.title || jobDoc.id,
+            shortDescription: jobData.shortDescription || '',
+            averagePrice: jobData.averagePrice || '0.00',
+            longDescription: jobData.longDescription || jobData.serviceDescription?.long || 'No description available.',
+            duration: jobData.duration || jobData.averageTime || jobData.timeLimit || '',
+            categoryName: serviceDoc.id
+          });
+        });
+      });
+
+      await Promise.all(jobFetchPromises);
+      allJobs = jobs.sort((a, b) => a.title.localeCompare(b.title));
+      renderJobs(allJobs);
+    } catch (err) {
+      console.error('Failed to load jobs:', err);
+      jobList.innerHTML = '<p style="text-align:center;color:red;">Error loading services.</p>';
+    } finally {
+      hideSpinner();
+      jobList.classList.add('loaded');
+    }
+  }
+
+  // ---- Price helpers ----
+
+  function parsePriceRange(raw) {
+    if (!raw) return null;
+    const cleaned = String(raw).replace(/\$/g, '').trim(); // remove any $
+    const parts = cleaned.split('-').map(p => p.trim()).filter(Boolean);
+
+    if (parts.length === 0) return null;
+
+    const min = parseFloat(parts[0].replace(/,/g, ''));
+    if (Number.isNaN(min)) return null;
+
+    if (parts.length === 1) {
+      return { min, max: null };
+    }
+
+    const max = parseFloat(parts[1].replace(/,/g, ''));
+    if (Number.isNaN(max)) return { min, max: null };
+
+    return { min, max };
+  }
+
+  function formatUsd(range) {
+    if (!range) return '$—';
+    const fmt = (v) => `$${v.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+    if (range.max && range.max !== range.min) {
+      return `${fmt(range.min)} - ${fmt(range.max)}`;
+    }
+    return fmt(range.min);
+  }
+
+  function formatBtc(range) {
+    if (!range || !currentBtcUsd || currentBtcUsd <= 0) {
+      return 'Loading BTC…';
+    }
+
+    const toBtc = (usd) => usd / currentBtcUsd;
+    const fmtBtc = (v) => `${toBtc(v).toFixed(6)} BTC`; // 6 decimals: 0.002428 BTC
+
+    if (range.max && range.max !== range.min) {
+      return `${fmtBtc(range.min)} - ${fmtBtc(range.max)}`;
+    }
+    return fmtBtc(range.min);
+  }
+
+  function formatXrp(range) {
+  if (!range || !currentXrpUsd || currentXrpUsd <= 0) {
+    return 'Loading XRP…';
+  }
+  const toXrp = (usd) => usd / currentXrpUsd;
+  const fmtXrp = (v) => `${toXrp(v).toFixed(2)} XRP`; // e.g. 1234.56 XRP
+
+  if (range.max && range.max !== range.min) {
+    return `${fmtXrp(range.min)} - ${fmtXrp(range.max)}`;
+  }
+  return fmtXrp(range.min);
+}
+
+function formatEth(range) {
+  if (!range || !currentEthUsd || currentEthUsd <= 0) {
+    return 'Loading ETH…';
+  }
+  const toEth = (usd) => usd / currentEthUsd;
+  const fmtEth = (v) => `${toEth(v).toFixed(4)} ETH`; // 0.1234 ETH
+
+  if (range.max && range.max !== range.min) {
+    return `${fmtEth(range.min)} - ${fmtEth(range.max)}`;
+  }
+  return fmtEth(range.min);
+}
+
+function formatUsdc(range) {
+  if (!range) return '— USDC';
+  // 1 USDC ≈ 1 USD, but we still show the amount as a token
+  const fmt = (v) => `${v.toLocaleString(undefined, { maximumFractionDigits: 2 })} USDC`;
+
+  if (range.max && range.max !== range.min) {
+    return `${fmt(range.min)} - ${fmt(range.max)}`;
+  }
+  return fmt(range.min);
+}
+
+
+ function getDisplayPrice(rawAveragePrice) {
+  const range = parsePriceRange(rawAveragePrice);
+
+  if (currentCurrency === 'BTC') {
+    return formatBtc(range);
+  } else if (currentCurrency === 'XRP') {
+    return formatXrp(range);
+  } else if (currentCurrency === 'ETH') {
+    return formatEth(range);
+  } else if (currentCurrency === 'USDC') {
+    return formatUsdc(range);
+  } else {
+    return formatUsd(range);
+  }
+}
+
+
+  // ---- Render jobs ----
+
+  function renderJobs(jobs) {
+    jobList.innerHTML = '';
+    jobs.forEach(job => {
+      const el = document.createElement('div');
+      el.className = 'job-item';
+
+      const priceLabel = getDisplayPrice(job.averagePrice);
+
+      el.innerHTML = `
+        <div class="job-content">
+          <div>
+            <h3>${job.title}</h3>
+            <p>${job.shortDescription}</p>
+          </div>
+          <div class="price-tag">${priceLabel}</div>
+        </div>
+      `;
+      el.addEventListener('click', () => showModal(job));
+      jobList.appendChild(el);
+    });
+  }
+
+  // ---- Modal logic ----
+
+  let currentModalJob = null;
+
+  function showModal(job) {
+    currentModalJob = job;
+
+    document.getElementById('modalTitle').textContent = job.title;
+    updateModalPrice(); // use current currency
+    document.getElementById('modalDescription').textContent = job.longDescription;
+    document.getElementById('jobModal').style.display = 'flex';
+
+    const warningElem = document.getElementById('categoryWarning');
+    document.getElementById('addToCartBtn').onclick = async () => {
+      warningElem.classList.add('hidden');
+      warningElem.textContent = '';
+      try {
+        const metadataRef = doc(db, "clients", currentUserId, "cart_info", "metadata");
+        const metadataSnap = await getDoc(metadataRef);
+
+        if (metadataSnap.exists()) {
+          const { categoryName: existingCategory } = metadataSnap.data();
+          const newCategory = job.categoryName;
+
+          if (existingCategory && existingCategory !== newCategory) {
+            const catSnap = await getDoc(doc(db, "services", existingCategory));
+            const proTitle = catSnap.exists() ? (catSnap.data().proTitle || 'pro') : 'pro';
+
+            warningElem.textContent =
+              `Heads up: Your cart already has items from ${existingCategory.toLowerCase()}. ` +
+              `We can’t send a ${proTitle.toLowerCase()} to a ${newCategory.toLowerCase()} job. ` +
+              `Please complete or clear your cart before shopping from ${newCategory.toLowerCase()}.`;
+            warningElem.classList.remove('hidden');
+            return;
+          }
+        }
+
+        localStorage.setItem("hp_selected_job", JSON.stringify(job));
+        localStorage.removeItem("hp_questions");
+        window.location.href = "details.html";
+      } catch (e) {
+        console.error('Category check failed:', e);
+        warningElem.textContent = "Oops! Something went wrong while checking your cart. Please try again.";
+        warningElem.classList.remove('hidden');
+      }
+    };
+  }
+
+  function updateModalPrice() {
+    if (!currentModalJob) return;
+    const label = getDisplayPrice(currentModalJob.averagePrice);
+  const isFiatLike = currentCurrency === 'USD' || currentCurrency === 'USDC';
+const prefix = isFiatLike ? 'Price: ' : 'Price (approx): ';
+    document.getElementById('modalPrice').textContent = `${prefix}${label}`;
+  }
+
+  function closeModal() {
+    document.getElementById('jobModal').style.display = 'none';
+    const warningElem = document.getElementById('categoryWarning');
+    warningElem.textContent = '';
+    warningElem.classList.add('hidden');
+    currentModalJob = null;
+  }
+
+  document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+
+  // load data
+  loadJobs();
+</script>
+  
+<script type="module" src="./widgets/accountHeader.js"></script>
+
+<div id="jobModal" class="modal-overlay" style="display: none;">
+    <div class="modal-box">
+      <h2 id="modalTitle"></h2>
+      <p id="modalPrice" class="modal-price"></p>
+      <p id="modalDescription"></p>
+      <div class="modal-buttons">
+  <button id="addToCartBtn">Add to Cart</button>
+  <button id="closeModalBtn">Close</button>
+</div>
+<p id="categoryWarning" class="text-sm text-red-600 mt-2 hidden"></p>
+
+      
+      
+    </div>
+  </div>
+  <script>
+  const hamburgerBtn = document.getElementById('hamburger-btn');
+  const sidebar = document.getElementById('sidebar-container');
+  const overlay = document.getElementById('overlay');
+
+  hamburgerBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('show');
+    overlay.classList.toggle('show');
+  });
+
+  overlay.addEventListener('click', () => {
+    sidebar.classList.remove('show');
+    overlay.classList.remove('show');
+  });
+</script>
+</body>
+</html>

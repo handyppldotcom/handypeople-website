@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin • Services Explorer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/widgets/admin/adminHeader.js"></script>
+
+  <style>
+    body {
+      padding-top: 78px; /* room for the admin header */
+      background: #020617;
+      color: #e5e7eb;
+      font-family: Inter, system-ui, sans-serif;
+    }
+    textarea {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        "Liberation Mono", "Courier New", monospace;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen p-4 md:p-6">
+  <div class="mx-auto max-w-7xl">
+    <!-- Status box -->
+    <div id="statusBox" class="hidden mb-4 p-3 rounded-lg text-sm border"></div>
+
+    <!-- Main grid -->
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)_minmax(0,1.6fr)]">
+      <!-- Services list -->
+      <section class="bg-slate-900 border border-slate-700 rounded-2xl p-4 flex flex-col min-h-[320px]">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold">Service Categories</h2>
+          <button
+            id="reloadServicesBtn"
+            class="text-[11px] px-2 py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:border-slate-400"
+          >
+            Reload
+          </button>
+        </div>
+
+        <div class="mb-3">
+          <input
+            id="serviceSearch"
+            type="text"
+            placeholder="Search services…"
+            class="w-full text-xs px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+          />
+        </div>
+
+        <div
+          id="serviceList"
+          class="flex-1 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/40 text-xs divide-y divide-slate-800"
+        >
+          <!-- Service rows injected here -->
+        </div>
+
+        <button
+          id="newServiceBtn"
+          class="mt-3 text-[11px] w-full py-2.5 rounded-lg bg-emerald-500 text-slate-900 font-semibold hover:bg-emerald-400"
+        >
+          + New Service
+        </button>
+      </section>
+
+      <!-- Service document field-based editor -->
+      <section class="bg-slate-900 border border-slate-700 rounded-2xl p-4 flex flex-col min-h-[320px]">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-semibold">Service Document</h2>
+            <p id="serviceDocPath" class="text-[11px] text-slate-400 font-mono truncate">
+              services/—
+            </p>
+          </div>
+          <button
+            id="saveServiceBtn"
+            class="text-[11px] px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-900 font-semibold hover:bg-emerald-400 disabled:opacity-40"
+            disabled
+          >
+            Save All Changes
+          </button>
+        </div>
+
+        <!-- Field cards -->
+        <div
+          id="serviceFields"
+          class="flex-1 overflow-y-auto pr-1 space-y-3 rounded-xl"
+        >
+          <!-- Cards injected here -->
+        </div>
+
+        <!-- Add new field -->
+        <div class="mt-3 pt-3 border-t border-slate-800 text-xs space-y-2">
+          <p class="text-[11px] text-slate-400 font-medium">Add new field</p>
+          <div class="flex flex-col md:flex-row gap-2">
+            <input
+              id="newFieldName"
+              type="text"
+              placeholder="fieldName"
+              class="flex-1 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-[11px] focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            />
+            <select
+              id="newFieldType"
+              class="w-full md:w-40 px-2 py-2 rounded-lg bg-slate-800 border border-slate-700 text-[11px]"
+            >
+              <option value="string">Text</option>
+              <option value="stringArray">Text list (one per line)</option>
+              <option value="number">Number</option>
+              <option value="boolean">True/False</option>
+              <option value="json">Raw JSON</option>
+            </select>
+          </div>
+          <textarea
+            id="newFieldValue"
+            rows="3"
+            placeholder="Value for this field… (for boolean: true / false)"
+            class="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-[11px] resize-y"
+          ></textarea>
+          <button
+            id="addFieldBtn"
+            class="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-[11px] hover:border-emerald-400"
+          >
+            Add field to document (remember to save)
+          </button>
+        </div>
+
+        <p class="mt-2 text-[10px] text-slate-500">
+          Each card represents a top-level field in
+          <span class="font-mono">services/{serviceId}</span>.
+          You can save individual fields or all changes at once.
+        </p>
+      </section>
+
+      <!-- Jobs + job details editor (still JSON-based for now) -->
+      <section class="bg-slate-900 border border-slate-700 rounded-2xl p-4 flex flex-col min-h-[320px]">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold">Jobs &amp; Details</h2>
+          <div class="flex gap-2">
+            <button
+              id="newJobBtn"
+              class="text-[11px] px-2 py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:border-slate-400 disabled:opacity-40"
+              disabled
+            >
+              + New Job
+            </button>
+            <button
+              id="saveJobBtn"
+              class="text-[11px] px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-900 font-semibold hover:bg-emerald-400 disabled:opacity-40"
+              disabled
+            >
+              Save Job
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col md:flex-row gap-3 flex-1 min-h-[260px]">
+          <!-- Jobs list -->
+          <div class="md:w-40 flex flex-col">
+            <p class="text-[11px] text-slate-400 mb-1">Jobs in this service</p>
+            <div
+              id="jobList"
+              class="flex-1 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/40 text-xs divide-y divide-slate-800"
+            >
+              <!-- Jobs injected here -->
+            </div>
+          </div>
+
+          <!-- Job JSON editors -->
+          <div class="flex-1 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-[11px] text-slate-400">Job document</p>
+                <p id="jobDocPath" class="text-[11px] text-slate-500 font-mono truncate">
+                  services/—/Jobs/—
+                </p>
+              </div>
+            </div>
+            <textarea
+              id="jobJson"
+              class="flex-1 text-xs w-full rounded-xl bg-slate-950/60 border border-slate-800 p-3 resize-none leading-relaxed"
+              placeholder='Select a job on the left to view/edit its JSON…'
+            ></textarea>
+
+            <div class="pt-1 border-t border-slate-800 mt-1">
+              <div class="flex items-center justify-between mb-1">
+                <div>
+                  <p class="text-[11px] text-slate-400">detailsForm (jobDetails)</p>
+                  <p id="detailsDocPath" class="text-[11px] text-slate-500 font-mono truncate">
+                    services/—/Jobs/—/jobDetails/detailsForm
+                  </p>
+                </div>
+                <button
+                  id="saveDetailsBtn"
+                  class="text-[11px] px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-900 font-semibold hover:bg-emerald-400 disabled:opacity-40"
+                  disabled
+                >
+                  Save Details
+                </button>
+              </div>
+              <textarea
+                id="detailsJson"
+                class="h-32 text-xs w-full rounded-xl bg-slate-950/60 border border-slate-800 p-3 resize-none leading-relaxed"
+                placeholder="Optional: JSON for jobDetails/detailsForm (questions, pricing parameters, etc.)"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+
+        <p class="mt-2 text-[10px] text-slate-500">
+          Jobs live under <span class="font-mono">services/{serviceId}/Jobs/{jobId}</span>.
+          The optional details form doc lives at
+          <span class="font-mono">services/{serviceId}/Jobs/{jobId}/jobDetails/detailsForm</span>.
+        </p>
+      </section>
+    </div>
+  </div>
+
+  <!-- Firebase logic -->
+  <script type="module">
+    // Re-use your existing Firebase init
+    import { app } from "/widgets/firebase/firebaseInit.js";
+    import {
+      getFirestore,
+      collection,
+      getDocs,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+
+    // ✅ Admin header
+AdminHeader.init({
+  title: "Services",
+  subtitle: "Browse & edit services + Jobs + detailsForm",
+  showBack: false,               // ✅ remove back row on non-home pages
+  breadcrumb: "",                // ✅ remove breadcrumb
+  activeHref: "adminCompliance.html"
+});
+
+
+    const db = getFirestore(app);
+
+    // DOM refs
+    const statusBox = document.getElementById("statusBox");
+
+    const serviceListEl = document.getElementById("serviceList");
+    const serviceSearchEl = document.getElementById("serviceSearch");
+    const reloadServicesBtn = document.getElementById("reloadServicesBtn");
+    const newServiceBtn = document.getElementById("newServiceBtn");
+
+    const serviceFieldsEl = document.getElementById("serviceFields");
+    const saveServiceBtn = document.getElementById("saveServiceBtn");
+    const serviceDocPathEl = document.getElementById("serviceDocPath");
+
+    const newFieldNameEl = document.getElementById("newFieldName");
+    const newFieldTypeEl = document.getElementById("newFieldType");
+    const newFieldValueEl = document.getElementById("newFieldValue");
+    const addFieldBtn = document.getElementById("addFieldBtn");
+
+    const jobListEl = document.getElementById("jobList");
+    const newJobBtn = document.getElementById("newJobBtn");
+    const saveJobBtn = document.getElementById("saveJobBtn");
+    const jobJsonEl = document.getElementById("jobJson");
+    const jobDocPathEl = document.getElementById("jobDocPath");
+
+    const detailsJsonEl = document.getElementById("detailsJson");
+    const saveDetailsBtn = document.getElementById("saveDetailsBtn");
+    const detailsDocPathEl = document.getElementById("detailsDocPath");
+
+    // State
+    let allServices = [];
+    let filteredServices = [];
+    let selectedServiceId = null;
+    let selectedJobId = null;
+
+    let currentServiceDoc = {};
+    let serviceFieldEditors = {}; // key -> { mode, inputEl, extraEl? }
+
+    // Helpers
+    function showStatus(message, type = "info") {
+      statusBox.classList.remove("hidden");
+      statusBox.textContent = message;
+
+      let base = "mb-4 p-3 rounded-lg text-sm border ";
+      if (type === "success") {
+        statusBox.className =
+          base + "bg-emerald-500/10 border-emerald-500 text-emerald-300";
+      } else if (type === "error") {
+        statusBox.className =
+          base + "bg-red-500/10 border-red-500 text-red-300";
+      } else {
+        statusBox.className =
+          base + "bg-slate-800/80 border-slate-700 text-slate-100";
+      }
+    }
+
+    function clearServiceEditor() {
+      currentServiceDoc = {};
+      serviceFieldEditors = {};
+      serviceFieldsEl.innerHTML = "";
+      serviceDocPathEl.textContent = "services/—";
+      saveServiceBtn.disabled = true;
+    }
+
+    function clearJobEditors() {
+      jobListEl.innerHTML = "";
+      jobJsonEl.value = "";
+      detailsJsonEl.value = "";
+      jobDocPathEl.textContent = "services/—/Jobs/—";
+      detailsDocPathEl.textContent =
+        "services/—/Jobs/—/jobDetails/detailsForm";
+      saveJobBtn.disabled = true;
+      saveDetailsBtn.disabled = true;
+      newJobBtn.disabled = !selectedServiceId;
+    }
+
+    function humanTypeTag(mode) {
+      switch (mode) {
+        case "string":
+          return "Text";
+        case "stringArray":
+          return "Text list";
+        case "number":
+          return "Number";
+        case "boolean":
+          return "True/False";
+        case "json":
+        default:
+          return "JSON";
+      }
+    }
+
+    function detectModeForValue(val) {
+      if (Array.isArray(val) && val.every((x) => typeof x === "string")) {
+        return "stringArray";
+      }
+      const t = typeof val;
+      if (t === "string") return "string";
+      if (t === "number") return "number";
+      if (t === "boolean") return "boolean";
+      return "json";
+    }
+
+    function renderServiceFields() {
+      serviceFieldsEl.innerHTML = "";
+      serviceFieldEditors = {};
+
+      const keys = Object.keys(currentServiceDoc).sort();
+      if (!keys.length) {
+        const empty = document.createElement("div");
+        empty.className =
+          "px-3 py-4 text-[11px] text-slate-500 rounded-xl border border-dashed border-slate-700 bg-slate-950/40";
+        empty.textContent =
+          "No fields yet. Add one below, or edit this service from your code.";
+        serviceFieldsEl.appendChild(empty);
+        return;
+      }
+
+      keys.forEach((key) => {
+        const val = currentServiceDoc[key];
+        const mode = detectModeForValue(val);
+
+        const card = document.createElement("div");
+        card.className =
+          "rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs shadow-sm";
+
+        const header = document.createElement("div");
+        header.className = "flex items-center justify-between gap-2 mb-2";
+
+        const left = document.createElement("div");
+        left.innerHTML = `
+          <p class="font-semibold text-[11px]">${key}</p>
+          <p class="text-[10px] text-slate-400">${humanTypeTag(mode)}</p>
+        `;
+
+        const saveFieldButton = document.createElement("button");
+        saveFieldButton.type = "button";
+        saveFieldButton.className =
+          "text-[10px] px-2 py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:border-emerald-400";
+        saveFieldButton.textContent = "Save field";
+
+        header.appendChild(left);
+        header.appendChild(saveFieldButton);
+
+        const body = document.createElement("div");
+        body.className = "space-y-1";
+
+        let inputEl;
+
+        if (mode === "boolean") {
+          const wrapper = document.createElement("label");
+          wrapper.className =
+            "inline-flex items-center gap-2 text-[11px] cursor-pointer select-none";
+
+          inputEl = document.createElement("input");
+          inputEl.type = "checkbox";
+          inputEl.checked = Boolean(val);
+          inputEl.className =
+            "h-3 w-3 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500";
+          const span = document.createElement("span");
+          span.textContent = "Enabled";
+
+          wrapper.appendChild(inputEl);
+          wrapper.appendChild(span);
+          body.appendChild(wrapper);
+        } else {
+          inputEl = document.createElement("textarea");
+          inputEl.rows = mode === "string" ? 2 : 4;
+          inputEl.className =
+            "w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-[11px] resize-y leading-relaxed";
+          if (mode === "stringArray") {
+            inputEl.placeholder = "One value per line…";
+            inputEl.value = (val || []).join("\n");
+          } else if (mode === "number") {
+            inputEl.placeholder = "Number…";
+            inputEl.value = val !== undefined && val !== null ? String(val) : "";
+          } else if (mode === "json") {
+            inputEl.placeholder = "JSON value…";
+            inputEl.value = JSON.stringify(val, null, 2);
+          } else {
+            inputEl.value = val ?? "";
+          }
+          body.appendChild(inputEl);
+        }
+
+        const helper = document.createElement("p");
+        helper.className = "text-[10px] text-slate-500";
+        if (mode === "stringArray") {
+          helper.textContent = "Each line will be saved as one array entry.";
+        } else if (mode === "json") {
+          helper.textContent = "Must be valid JSON (object, array, etc.).";
+        } else if (mode === "number") {
+          helper.textContent = "Saved as a number.";
+        } else if (mode === "boolean") {
+          helper.textContent = "Toggles between true / false.";
+        } else {
+          helper.textContent = "Saved as text.";
+        }
+        body.appendChild(helper);
+
+        card.appendChild(header);
+        card.appendChild(body);
+        serviceFieldsEl.appendChild(card);
+
+        serviceFieldEditors[key] = { mode, inputEl, card };
+
+        // Per-field save
+        saveFieldButton.addEventListener("click", async () => {
+          if (!selectedServiceId) return;
+          let value;
+          try {
+            value = readFieldValue(serviceFieldEditors[key], key);
+          } catch (e) {
+            // readFieldValue already showed a status
+            return;
+          }
+          saveFieldButton.disabled = true;
+          showStatus(`Saving field "${key}"…`, "info");
+          try {
+            const ref = doc(db, "services", selectedServiceId);
+            await updateDoc(ref, {
+              [key]: value,
+              updatedAt: new Date().toISOString(),
+            });
+            currentServiceDoc[key] = value;
+            showStatus(`Field "${key}" saved.`, "success");
+          } catch (err) {
+            console.error(err);
+            showStatus(`Error saving field "${key}".`, "error");
+          } finally {
+            saveFieldButton.disabled = false;
+          }
+        });
+      });
+
+      saveServiceBtn.disabled = !keys.length;
+    }
+
+    function readFieldValue(editor, keyForError = "field") {
+      const { mode, inputEl } = editor;
+
+      if (mode === "boolean") {
+        return Boolean(inputEl.checked);
+      }
+
+      const raw = inputEl.value;
+      if (mode === "string") {
+        return raw;
+      }
+
+      if (mode === "stringArray") {
+        const arr = raw
+          .split("\n")
+          .map((l) => l.trim())
+          .filter((l) => l.length > 0);
+        return arr;
+      }
+
+      if (mode === "number") {
+        const num = Number(raw);
+        if (Number.isNaN(num)) {
+          showStatus(`"${keyForError}" must be a valid number.`, "error");
+          throw new Error("Invalid number");
+        }
+        return num;
+      }
+
+      // json
+      try {
+        return raw.trim() ? JSON.parse(raw) : null;
+      } catch (err) {
+        showStatus(`"${keyForError}" JSON is not valid.`, "error");
+        throw err;
+      }
+    }
+
+    function buildServiceDocFromEditors() {
+      const result = {};
+      for (const [key, editor] of Object.entries(serviceFieldEditors)) {
+        result[key] = readFieldValue(editor, key);
+      }
+      return result;
+    }
+
+    // Services list / loading
+    function renderServiceList() {
+      serviceListEl.innerHTML = "";
+      filteredServices.forEach((svc) => {
+        const isActive = svc.id === selectedServiceId;
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className =
+          "w-full text-left px-3 py-2 flex items-center justify-between " +
+          (isActive
+            ? "bg-emerald-500/10 text-emerald-200"
+            : "hover:bg-slate-800/80");
+        row.dataset.id = svc.id;
+        row.innerHTML = `
+          <span class="truncate text-[11px]">${svc.id}</span>
+        `;
+        row.addEventListener("click", () => {
+          selectService(svc.id);
+        });
+        serviceListEl.appendChild(row);
+      });
+
+      if (!filteredServices.length) {
+        const empty = document.createElement("div");
+        empty.className = "px-3 py-4 text-[11px] text-slate-500";
+        empty.textContent = "No services found.";
+        serviceListEl.appendChild(empty);
+      }
+    }
+
+    async function loadServices() {
+      try {
+        showStatus("Loading services…", "info");
+        const snap = await getDocs(collection(db, "services"));
+        allServices = [];
+        snap.forEach((d) => {
+          allServices.push({ id: d.id });
+        });
+
+        allServices.sort((a, b) => a.id.localeCompare(b.id));
+        filteredServices = [...allServices];
+        renderServiceList();
+        showStatus(
+          `Loaded ${allServices.length} service document(s).`,
+          "success"
+        );
+      } catch (err) {
+        console.error(err);
+        showStatus("Failed to load services. See console for details.", "error");
+      }
+    }
+
+    async function selectService(serviceId) {
+      selectedServiceId = serviceId;
+      selectedJobId = null;
+      renderServiceList(); // highlight active
+
+      clearServiceEditor();
+      clearJobEditors();
+
+      if (!serviceId) return;
+
+      try {
+        const ref = doc(db, "services", serviceId);
+        const snap = await getDoc(ref);
+
+        currentServiceDoc = snap.exists() ? snap.data() : {};
+        serviceDocPathEl.textContent = `services/${serviceId}`;
+        renderServiceFields();
+        newJobBtn.disabled = false;
+
+        showStatus(`Selected service: ${serviceId}`, "info");
+
+        await loadJobsForService(serviceId);
+      } catch (err) {
+        console.error(err);
+        showStatus("Error loading service document.", "error");
+      }
+    }
+
+    async function loadJobsForService(serviceId) {
+      jobListEl.innerHTML = "";
+      jobJsonEl.value = "";
+      detailsJsonEl.value = "";
+      saveJobBtn.disabled = true;
+      saveDetailsBtn.disabled = true;
+
+      if (!serviceId) return;
+
+      try {
+        const jobsCol = collection(db, "services", serviceId, "Jobs");
+        const snap = await getDocs(jobsCol);
+        const jobs = [];
+        snap.forEach((d) => jobs.push({ id: d.id }));
+        jobs.sort((a, b) => a.id.localeCompare(b.id));
+
+        if (!jobs.length) {
+          const empty = document.createElement("div");
+          empty.className = "px-3 py-4 text-[11px] text-slate-500";
+          empty.textContent = "No jobs yet for this service.";
+          jobListEl.appendChild(empty);
+          return;
+        }
+
+        jobs.forEach((job) => {
+          const isActive = job.id === selectedJobId;
+          const row = document.createElement("button");
+          row.type = "button";
+          row.dataset.id = job.id;
+          row.className =
+            "w-full text-left px-3 py-2 " +
+            (isActive
+              ? "bg-emerald-500/10 text-emerald-200"
+              : "hover:bg-slate-800/80");
+          row.innerHTML = `<span class="truncate text-[11px]">${job.id}</span>`;
+          row.addEventListener("click", () => selectJob(job.id));
+          jobListEl.appendChild(row);
+        });
+      } catch (err) {
+        console.error(err);
+        showStatus("Error loading jobs for this service.", "error");
+      }
+    }
+
+    async function selectJob(jobId) {
+      selectedJobId = jobId;
+      await loadJobsForService(selectedServiceId); // re-render list to highlight
+      jobJsonEl.value = "";
+      detailsJsonEl.value = "";
+      saveJobBtn.disabled = true;
+      saveDetailsBtn.disabled = true;
+
+      if (!selectedServiceId || !jobId) return;
+
+      try {
+        const jobRef = doc(
+          db,
+          "services",
+          selectedServiceId,
+          "Jobs",
+          jobId
+        );
+        const jobSnap = await getDoc(jobRef);
+
+        if (jobSnap.exists()) {
+          jobJsonEl.value = JSON.stringify(jobSnap.data(), null, 2);
+        } else {
+          jobJsonEl.value = "{}";
+        }
+
+        jobDocPathEl.textContent =
+          `services/${selectedServiceId}/Jobs/${jobId}`;
+        saveJobBtn.disabled = false;
+
+        const detailsRef = doc(
+          db,
+          "services",
+          selectedServiceId,
+          "Jobs",
+          jobId,
+          "jobDetails",
+          "detailsForm"
+        );
+        const detailsSnap = await getDoc(detailsRef);
+
+        if (detailsSnap.exists()) {
+          detailsJsonEl.value = JSON.stringify(detailsSnap.data(), null, 2);
+        } else {
+          detailsJsonEl.value = "";
+        }
+
+        detailsDocPathEl.textContent =
+          `services/${selectedServiceId}/Jobs/${jobId}/jobDetails/detailsForm`;
+        saveDetailsBtn.disabled = true;
+        detailsJsonEl.addEventListener(
+          "input",
+          () => {
+            if (selectedServiceId && selectedJobId) {
+              saveDetailsBtn.disabled = false;
+            }
+          },
+          { once: true }
+        );
+
+        showStatus(`Selected job: ${jobId}`, "info");
+      } catch (err) {
+        console.error(err);
+        showStatus("Error loading job document.", "error");
+      }
+    }
+
+    // Events
+    reloadServicesBtn.addEventListener("click", () => {
+      loadServices();
+    });
+
+    serviceSearchEl.addEventListener("input", () => {
+      const q = serviceSearchEl.value.trim().toLowerCase();
+      if (!q) {
+        filteredServices = [...allServices];
+      } else {
+        filteredServices = allServices.filter((s) =>
+          s.id.toLowerCase().includes(q)
+        );
+      }
+      renderServiceList();
+    });
+
+    newServiceBtn.addEventListener("click", async () => {
+      const name = prompt(
+        "New service document ID (e.g. Appliance Repair and Installation):"
+      );
+      if (!name) return;
+      const trimmed = name.trim();
+      if (!trimmed) return;
+
+      try {
+        const ref = doc(db, "services", trimmed);
+        await setDoc(
+          ref,
+          {
+            createdAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+        showStatus(`Created/merged service: ${trimmed}`, "success");
+        await loadServices();
+        await selectService(trimmed);
+      } catch (err) {
+        console.error(err);
+        showStatus("Error creating new service.", "error");
+      }
+    });
+
+    saveServiceBtn.addEventListener("click", async () => {
+      if (!selectedServiceId) return;
+
+      let docData;
+      try {
+        docData = buildServiceDocFromEditors();
+      } catch (e) {
+        return; // invalid field already reported
+      }
+
+      saveServiceBtn.disabled = true;
+      showStatus("Saving service…", "info");
+
+      try {
+        const ref = doc(db, "services", selectedServiceId);
+        await setDoc(
+          ref,
+          {
+            ...docData,
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+        currentServiceDoc = docData;
+        renderServiceFields();
+        showStatus("Service saved.", "success");
+      } catch (err) {
+        console.error(err);
+        showStatus("Error saving service document.", "error");
+      } finally {
+        saveServiceBtn.disabled = false;
+      }
+    });
+
+    addFieldBtn.addEventListener("click", () => {
+      if (!selectedServiceId) {
+        showStatus("Select a service first.", "error");
+        return;
+      }
+      const name = newFieldNameEl.value.trim();
+      if (!name) {
+        showStatus("Field name is required.", "error");
+        return;
+      }
+      if (serviceFieldEditors[name]) {
+        showStatus("A field with that name already exists.", "error");
+        return;
+      }
+
+      const mode = newFieldTypeEl.value;
+      const raw = newFieldValueEl.value.trim();
+
+      let value;
+      try {
+        if (mode === "string") {
+          value = raw;
+        } else if (mode === "stringArray") {
+          value = raw
+            ? raw
+                .split("\n")
+                .map((l) => l.trim())
+                .filter((l) => l.length > 0)
+            : [];
+        } else if (mode === "number") {
+          const num = Number(raw);
+          if (Number.isNaN(num)) {
+            showStatus("New field value must be a valid number.", "error");
+            return;
+          }
+          value = num;
+        } else if (mode === "boolean") {
+          value = raw.toLowerCase() === "true";
+        } else {
+          // json
+          value = raw ? JSON.parse(raw) : null;
+        }
+      } catch (err) {
+        showStatus("New field JSON is not valid.", "error");
+        return;
+      }
+
+      currentServiceDoc[name] = value;
+      renderServiceFields();
+      newFieldNameEl.value = "";
+      newFieldValueEl.value = "";
+      showStatus(
+        `Field "${name}" added to document (remember to save).`,
+        "info"
+      );
+    });
+
+    newJobBtn.addEventListener("click", async () => {
+      if (!selectedServiceId) return;
+
+      const jobName = prompt(
+        `New job document ID under services/${selectedServiceId}/Jobs:`
+      );
+      if (!jobName) return;
+      const trimmed = jobName.trim();
+      if (!trimmed) return;
+
+      try {
+        const jobRef = doc(
+          db,
+          "services",
+          selectedServiceId,
+          "Jobs",
+          trimmed
+        );
+        await setDoc(
+          jobRef,
+          {
+            categoryName: selectedServiceId,
+            createdAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+        showStatus(
+          `Created/merged job: ${trimmed} under ${selectedServiceId}`,
+          "success"
+        );
+        await loadJobsForService(selectedServiceId);
+        await selectJob(trimmed);
+      } catch (err) {
+        console.error(err);
+        showStatus("Error creating job document.", "error");
+      }
+    });
+
+    saveJobBtn.addEventListener("click", async () => {
+      if (!selectedServiceId || !selectedJobId) return;
+
+      let parsed;
+      try {
+        parsed = jobJsonEl.value.trim()
+          ? JSON.parse(jobJsonEl.value)
+          : {};
+      } catch (err) {
+        showStatus("Job JSON is not valid.", "error");
+        return;
+      }
+
+      saveJobBtn.disabled = true;
+      showStatus("Saving job…", "info");
+
+      try {
+        const jobRef = doc(
+          db,
+          "services",
+          selectedServiceId,
+          "Jobs",
+          selectedJobId
+        );
+        await setDoc(
+          jobRef,
+          {
+            ...parsed,
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+        showStatus("Job saved.", "success");
+      } catch (err) {
+        console.error(err);
+        showStatus("Error saving job document.", "error");
+      } finally {
+        saveJobBtn.disabled = false;
+      }
+    });
+
+    saveDetailsBtn.addEventListener("click", async () => {
+      if (!selectedServiceId || !selectedJobId) return;
+
+      let parsed;
+      const raw = detailsJsonEl.value.trim();
+      if (!raw) {
+        const ok = confirm(
+          "Details JSON is empty. This will overwrite the detailsForm doc with an empty object. Continue?"
+        );
+        if (!ok) return;
+        parsed = {};
+      } else {
+        try {
+          parsed = JSON.parse(raw);
+        } catch (err) {
+          showStatus("Details JSON is not valid.", "error");
+          return;
+        }
+      }
+
+      saveDetailsBtn.disabled = true;
+      showStatus("Saving job details…", "info");
+
+      try {
+        const detailsRef = doc(
+          db,
+          "services",
+          selectedServiceId,
+          "Jobs",
+          selectedJobId,
+          "jobDetails",
+          "detailsForm"
+        );
+        await setDoc(
+          detailsRef,
+          {
+            ...parsed,
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+        showStatus("Job details saved.", "success");
+      } catch (err) {
+        console.error(err);
+        showStatus("Error saving job details.", "error");
+      } finally {
+        saveDetailsBtn.disabled = false;
+      }
+    });
+
+    // Initial load
+    loadServices();
+  </script>
+</body>
+</html>

@@ -1,0 +1,605 @@
+/* ===== Vars */
+/* ===== Vars */
+:root {
+  --sidebar-w: 220px; /* single source of truth */
+  --empty-nudge: calc(var(--sidebar-w) / 2 + 1px); /* small extra for main padding */
+}
+
+body {
+  font-family: 'Montserrat', sans-serif;
+  margin: 0;
+  background-color: #f5f5f5;
+  display: flex;
+}
+
+/* ===== Layout */
+.main {
+  margin-left: var(--sidebar-w);
+  padding: 90px 30px 30px 30px;
+  flex: 1;
+}
+
+/* ===== Empty state (true viewport center with sidebar compensation) */
+#jobsContainer.empty{
+  display:flex !important;
+  align-items:center;
+  justify-content:center;
+  min-height:calc(100vh - var(--header-height, 0px));
+  width:100%;
+  text-align:center;
+  padding:20px;
+  box-sizing:border-box;
+
+  /* pull left by half the sidebar so center aligns with viewport center */
+  transform: translateX(calc(-1 * var(--sidebar-w) / 2));
+}
+
+#jobsContainer.empty .no-jobs{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+  max-width:520px;
+  margin:0 auto;
+}
+
+#jobsContainer.empty .no-jobs i{ font-size:72px; color:#9ca3af; }
+#jobsContainer.empty .no-jobs .title{ font-size:20px; font-weight:700; color:#5b6776; }
+#jobsContainer.empty .no-jobs .subtitle{ font-size:15px; line-height:1.6; color:#9ca3af; }
+
+
+    .job-card {
+      background: white;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+      cursor: pointer;
+    }
+    .job-code {
+      font-size: 18px;
+      font-weight: bold;
+      color: teal;
+    }
+    .status {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .connected {
+      color: green;
+    }
+    .disconnected {
+      color: red;
+    }
+    .badge {
+      background: red;
+      color: white;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .no-jobs {
+      text-align: center;
+      font-size: 16px;
+      color: gray;
+      margin-top: 40px;
+    }
+    /* Overlay */
+/* Overlay (desktop) */
+.modal {
+  display: none;                 /* default, overridden when open */
+  position: fixed;
+  inset: 0;                      /* top/right/bottom/left: 0 */
+  z-index: 1000;
+  overflow: hidden;
+  background-color: rgba(0,0,0,0.5);
+
+  /* account for the 220px sidebar on desktop */
+ padding-left: var(--sidebar-w);  /* was 220px */
+  padding-right: 20px;
+  box-sizing: border-box;
+
+  /* center the dialog */
+  justify-content: center;
+  align-items: center;           /* <-- vertical centering */
+}
+
+/* Make sure the overlay actually uses flex when shown */
+.modal.is-open,
+.modal[style*="display: block"] {
+  display: flex !important;
+}
+
+/* Dialog */
+.modal-content {
+  background-color: #fff;
+  margin: 0 auto;                /* <-- remove top/bottom margin so centering is exact */
+  padding: 0;
+  width: 90%;
+  max-width: 600px;
+  max-height: 80vh;              /* keeps it from exceeding viewport */
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+
+    .modal-header {
+      position: sticky;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: white;
+      border-top-left-radius: 10px;
+      border-top-right-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      z-index: 10;
+    }
+    .modal-header h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .modal-header .close {
+      font-size: 24px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .modal-body {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column; /* <- use column NOT column-reverse */
+
+}
+
+    .message {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 8px;
+      max-width: 80%;
+      display: flex;
+      flex-direction: column;
+      font-size: 14px;
+    }
+    .client {
+      background-color: #d2f8d2;
+      align-self: flex-end;
+    }
+    .pro {
+      background-color: #f0f0f0;
+      align-self: flex-start;
+    }
+    .timestamp {
+      font-size: 10px;
+      color: gray;
+      margin-top: 5px;
+    }
+    .status-label {
+      font-size: 10px;
+      color: black;
+      font-weight: 600;
+      margin-top: 5px;
+    }
+    .chat-footer {
+      padding: 10px 20px;
+      display: flex;
+      gap: 10px;
+      background: #fff;
+  /* ✅ fix border-radius clipping at bottom */
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+    }
+    .chat-footer input {
+      flex: 1;
+      padding: 10px;
+      border-radius: 20px;
+      border: 1px solid #ccc;
+    }
+    .chat-footer button {
+      padding: 10px 20px;
+      border: none;
+      background-color: teal;
+      color: white;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+    #noticeBox {
+      display: none;
+      position: fixed;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      z-index: 2000;
+      text-align: center;
+      max-width: 300px;
+      font-size: 15px;
+    }
+    #noticeBox button {
+      margin-top: 15px;
+      padding: 6px 14px;
+      border: none;
+      background-color: teal;
+      color: white;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #messagesContainer {
+  display: flex;
+  flex-direction: column; /* not column-reverse */
+  gap: 8px;
+}
+
+
+    .chat-date {
+  text-align: center;
+  color: #26A69A;
+  font-weight: 700;
+  font-size: 14px;
+  margin: 10px 0 4px 0;
+}
+
+.chat-start {
+  text-align: center;
+  color: gray;
+  font-style: italic;
+  font-size: 12px;
+  margin: 10px 0;
+}
+
+#jobsContainer {
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+#jobsContainer.loaded {
+    opacity: 1;
+}
+
+.messenger-style-card {
+  padding: 12px 16px;
+  border-radius: 12px;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.08);
+  margin-bottom: 15px;
+  background-color: white;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.messenger-style-card:hover {
+  background-color: #f9f9f9;
+}
+
+/* =========================
+   Messenger Card Layout
+   ========================= */
+.messenger-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;         /* meta goes to its own row */
+  gap: 12px;
+  width: 100%;
+}
+
+/* Avatar */
+.pro-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 auto;
+}
+
+/* Message preview (center-aligned with avatar) */
+.chat-preview {
+  flex: 1 1 auto;          /* fills center space */
+  display: flex;
+  align-items: center;      /* vertically center with avatar */
+  min-width: 0;             /* REQUIRED for ellipsis to work */
+}
+
+/* Last message: global responsive sizing + wrapping */
+.chat-last-message {
+  font-size: clamp(12px, 1.5vw, 15px);
+  line-height: 1.4;
+  color: #333;
+  white-space: normal;
+  word-break: break-word;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Meta section (job code + status) goes on its own row */
+.chat-meta {
+  flex: 1 1 100%;          /* forces new line under message row */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.chat-meta .job-code {
+  font-size: 14px;
+  font-weight: bold;
+  color: teal;
+}
+
+.chat-meta .badge { margin-top: 5px; }
+
+.chat-status {
+  font-size: 11px;
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+/* Prevent meta text from overflowing */
+.chat-meta .job-code,
+.chat-meta .chat-status {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+
+
+@media (min-width:1025px){
+  .no-jobs{ transform: translateX(var(--empty-nudge)); }
+}
+
+
+@media (max-width: 1024px) {
+  body {
+    flex-direction: column;
+  }
+
+  .main {
+    margin-left: 0;
+    padding: 80px 20px 30px;
+  }
+
+  .job-card {
+    padding: 18px;
+    border-radius: 10px;
+  }
+
+  /* Center the overlay and dialog for tablets */
+  .modal {
+    padding-left: 0;   /* remove desktop sidebar space */
+    padding-right: 0;
+  }
+
+  .modal-content {
+    margin: 8% auto;   /* fully centered */
+    width: 95%;
+    max-width: 540px;
+  }
+
+  .modal-header h3 {
+    font-size: 17px;
+  }
+
+  .chat-footer input {
+    padding: 9px;
+  }
+
+  .chat-footer button {
+    padding: 9px 18px;
+  }
+
+  .messenger-style-card {
+    padding: 10px 14px;
+    border-radius: 10px;
+  }
+
+
+  .chat-meta .job-code {
+    font-size: 13px;
+  }
+
+  /* Center the container's content for tablets/mobiles */
+  #jobsContainer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 60vh;
+  }
+
+  #jobsContainer.empty {
+    display: flex !important;
+    justify-content: center;
+    align-items: center;
+    min-height: 60vh;
+    transform: none; /* reset sidebar offset on smaller screens */
+  }
+
+  .no-jobs {
+    width: clamp(300px, 80vw, 640px);
+    padding: 24px;
+  }
+.chat-last-message {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    max-width: 300px;   /* tweak to your card width */
+  }
+
+}
+
+@media (max-width: 515px) {
+  body {
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .main {
+    margin-left: 0;
+    padding: 60px 12px 24px;
+  }
+
+  .job-card {
+    padding: 16px;
+    border-radius: 8px;
+  }
+
+  .job-code {
+    font-size: 16px;
+  }
+
+  .status {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  /* Add padding to the modal itself */
+  .modal {
+    padding: 20px; /* Creates space around modal-content */
+    box-sizing: border-box;
+  }
+
+  .modal-content {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;               /* Remove top margin to allow vertical center */
+    border-radius: 10px;
+  }
+
+  .modal-header {
+    padding: 0 14px;
+  }
+
+  .modal-header h3 {
+    font-size: 16px;
+  }
+
+ .chat-footer {
+  padding: 8px; /* reduced uniform padding to avoid overflow */
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box; /* ensure padding is respected */
+}
+
+
+  .chat-footer input {
+  padding: 10px;
+  font-size: 14px;
+  width: 100%;              /* ✅ this is good */
+  border-radius: 16px;
+  box-sizing: border-box;   /* ✅ ensure border/padding doesn't push it out */
+}
+
+
+  .chat-footer button {
+    width: 100%;
+    padding: 12px;
+    font-size: 15px;
+  }
+
+  .message {
+    font-size: 13px;
+    max-width: 100%;
+  }
+
+  .timestamp {
+    font-size: 9px;
+  }
+
+  #noticeBox {
+    width: 90%;
+    font-size: 14px;
+  }
+
+  .messenger-style-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .messenger-row {
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  .pro-avatar {
+    width: 44px;
+    height: 44px;
+  }
+
+  .chat-meta {
+    align-items: flex-start;
+    min-width: auto;
+  }
+
+  .chat-meta .job-code {
+    font-size: 13px;
+  }
+
+  .chat-status {
+    font-size: 10px;
+  }
+
+  .badge {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+  }
+
+     #jobsContainer.empty{ padding:0 12px; }
+  .no-jobs{
+    transform:none;
+    width:100%;
+    max-width:100%;
+    padding:20px 12px;
+    gap:10px;
+  }
+
+     .messenger-row {
+    flex-wrap: wrap;
+  }
+  .chat-meta {
+    order: 3;
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  .chat-preview {
+    order: 2;
+    min-width: 0;
+  }
+
+  .chat-last-message { max-width: 180px; }
+  .chat-meta .job-code,
+  .chat-meta .chat-status { font-size: 12px; }
+}
+
+@media (max-width: 380px) {
+  .chat-last-message { max-width: 140px; }
+
+  .chat-meta .job-code,
+  .chat-meta .chat-status {
+    font-size: 11px;
+    max-width: 48%;       /* both sides ellipsize cleanly */
+  }
+}

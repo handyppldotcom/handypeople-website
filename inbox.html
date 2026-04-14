@@ -1,0 +1,426 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inbox | Handy People LLC</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="styles/sidebar.css">
+  <link rel="stylesheet" href="styles/accountHeader.css">
+  <link rel="stylesheet" href="styles/spinner.css" />
+  <link rel="stylesheet" href="styles/inbox.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"/>
+
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+
+<script type="module">
+  import { app } from './widgets/firebase/firebaseInit.js';
+
+  import {
+    getFirestore, collection, query, where, getDocs, onSnapshot, doc, getDoc, setDoc, Timestamp
+  } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+
+  import { loadAccountSidebar } from './widgets/accountSidebar.js';
+  import { showSpinner, hideSpinner } from './widgets/spinner.js';
+
+  // ✅ bind to the same initialized app
+  const db = getFirestore(app);
+  const auth = getAuth(app);
+
+  let currentUser = null;
+  let currentJobCode = null;
+
+  // msg threads cache: Map<jobCode, msgsSentDocData>
+  let msgsMap = new Map();
+
+  // jobs index: Map<jobCode, { id, proId, proName, status, messagesActive }>
+  let jobsIndex = new Map();
+
+  // â”€â”€ Helpers: watch client's msgsSent (owner can list) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  const watchClientMsgsSent = (userId, onReady) => {
+    const ref = collection(db, `clients/${userId}/msgsSent`);
+    return onSnapshot(ref, (snap) => {
+      const tmp = new Map();
+      snap.forEach(d => tmp.set(d.id, d.data() || {}));
+      msgsMap = tmp;
+      if (onReady) onReady();
+    }, (err) => {
+      console.error("âŒ msgsSent watch failed:", err);
+    });
+  };
+
+  // â”€â”€ Auth gate â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  onAuthStateChanged(auth, async (user) => {
+    const jobsContainer = document.getElementById('jobsContainer');
+    currentUser = user;
+
+    loadAccountSidebar(user?.uid ?? null, user?.email ?? null, app);
+
+    if (!user) {
+      jobsContainer.innerHTML = '<div class="no-jobs">Please sign in to view your inbox.</div>';
+      return;
+    }
+
+    console.log("Current UID:", user.uid);
+    console.log(`Path: clients/${user.uid}/msgsSent`);
+
+    showSpinner();
+    jobsContainer.style.display = 'none';
+    jobsContainer.classList.remove('loaded');
+
+    // 1) Start msgsSent watcher (owner list)
+    const stopMsgs = watchClientMsgsSent(user.uid, () => {
+      // first delivery will trigger a re-render via jobs listener below
+    });
+
+    // 2) Watch this client's jobs only
+    const q = query(collection(db, 'jobs'), where('clientId', '==', user.uid));
+    const stopJobs = onSnapshot(q, async (snapshot) => {
+      console.log("SNAPSHOT SIZE (jobs):", snapshot.size);
+
+      const jobs = [];
+      jobsIndex = new Map();
+
+      for (const docSnap of snapshot.docs) {
+        const data = docSnap.data();
+
+        const job = {
+          id: docSnap.id,
+          jobCode: data.jobCode,
+          status: data.status,
+          messagesActive: !!data.messagesActive,
+          proId: data.proId || null,
+          proName: data.proName || null,
+        };
+
+        // keep an index for sendMessage() (so we can include jobId on first write)
+        jobsIndex.set(job.jobCode, {
+          id: job.id,
+          proId: job.proId,
+          proName: job.proName,
+          status: job.status,
+          messagesActive: job.messagesActive,
+        });
+
+        // unread from cached msgs (no extra reads)
+        const msgDoc = msgsMap.get(job.jobCode) || {};
+        const sent = Array.isArray(msgDoc.sent) ? msgDoc.sent : [];
+        const unread = sent.filter(m => m.sentBy === 'pro' && m.read === false).length;
+
+        if (!['Closed', 'Cancelled', 'Queued', 'Processed', 'Booking Started'].includes(job.status)) {
+          jobs.push({
+            jobCode: job.jobCode,
+            messagesActive: job.messagesActive,
+            status: job.status,
+            unreadProMessages: unread,
+            proId: job.proId,
+            proName: job.proName
+          });
+        }
+      }
+
+      // connected first
+      jobs.sort((a, b) => (a.messagesActive === b.messagesActive) ? 0 : (a.messagesActive ? -1 : 1));
+
+      renderJobs(jobs, user.uid);
+    }, (err) => {
+      console.error("âŒ Jobs snapshot failed:", err);
+    });
+
+    // cleanup on page leave
+    window.addEventListener('beforeunload', () => {
+      stopMsgs && stopMsgs();
+      stopJobs && stopJobs();
+    });
+  });
+
+  // â”€â”€ Render job list â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  const renderJobs = async (jobs, userId) => {
+    const container = document.getElementById('jobsContainer');
+
+    showSpinner();
+    container.style.display = 'none';
+    container.classList.remove('loaded');
+
+    setTimeout(async () => {
+      container.innerHTML = '';
+if (jobs.length === 0) {
+  container.classList.add("empty");
+  container.style.display = "flex";
+  container.style.alignItems = "center";
+  container.style.justifyContent = "center";
+  container.style.minHeight = "60vh";
+
+  container.innerHTML = `
+    <div class="no-jobs">
+      <i class="fas fa-comments" style="font-size:72px; color:#9ca3af;"></i>
+      <div class="title" style="font-size:20px; font-weight:700; color:#5b6776;">Nothing to see here</div>
+      <div class="subtitle" style="font-size:15px; line-height:1.6; color:#9ca3af;">
+        When you have an active job open, you'll have an open window to communicate with a licensed professional.
+      </div>
+    </div>
+  `;
+
+  // â€”â€” keep it perfectly centered on any desktop width (>1024px)
+  const setEmptyNudge = () => {
+    const root = document.documentElement;
+    const sidebar = parseFloat(getComputedStyle(root).getPropertyValue('--sidebar-w')) || 220;
+    const main = document.querySelector('.main');
+    if (!main) return;
+
+    const cs = getComputedStyle(main);
+    const padL = parseFloat(cs.paddingLeft) || 0;
+    const padR = parseFloat(cs.paddingRight) || 0;
+
+    // half the sidebar + half of (left-right) padding imbalance
+    const nudge = (sidebar / 2) + ((padL - padR) / 2);
+    root.style.setProperty('--empty-nudge', `${nudge}px`);
+  };
+
+  setEmptyNudge();
+  window.addEventListener('resize', setEmptyNudge, { passive: true });
+
+} else {
+  container.classList.remove("empty");
+  container.style.display = "";
+  container.style.alignItems = "";
+  container.style.justifyContent = "";
+  container.style.minHeight = "";
+  container.innerHTML = "";
+
+  for (const job of jobs) {
+    // profile pic (if connected and we have proId)
+    let profilePicUrl = null;
+    if (job.messagesActive && job.proId) {
+      try {
+        const p = await getDoc(doc(db, 'professionals', job.proId));
+        if (p.exists()) profilePicUrl = p.data().profilePic || null;
+      } catch (e) {
+        console.error("âŒ professionals read failed:", e);
+      }
+    }
+          if (!profilePicUrl) {
+            profilePicUrl = 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
+          }
+
+          // last message from cache
+          let lastMessage = 'This window will open when a pro is matched with your job.';
+          const msgDoc = msgsMap.get(job.jobCode) || {};
+          const sent = Array.isArray(msgDoc.sent) ? msgDoc.sent : [];
+          if (sent.length > 0) {
+            const last = sent[sent.length - 1];
+            lastMessage = last.text || '';
+          }
+
+          const card = document.createElement('div');
+          card.className = 'messenger-style-card';
+          const statusColor = job.messagesActive ? 'connected' : 'disconnected';
+          const statusText = job.messagesActive ? 'Connected' : 'Disconnected';
+          card.innerHTML = `
+            <div class="messenger-row">
+              <img src="${profilePicUrl}" alt="Pro" class="pro-avatar">
+              <div class="chat-preview">
+                <div class="chat-last-message">${lastMessage}</div>
+              </div>
+              <div class="chat-meta">
+                <div class="job-code">#${job.jobCode}</div>
+                <div class="${statusColor} chat-status">${statusText}</div>
+                ${job.unreadProMessages > 0 ? `<div class="badge">${job.unreadProMessages}</div>` : ''}
+              </div>
+            </div>
+          `;
+
+          // open chat only if a pro is actually assigned
+          card.addEventListener('click', () => {
+            const proName = job.proName || 'Searching for a pro now...';
+            if (proName === 'Searching for a pro now...') {
+              const nb = document.getElementById('noticeBox');
+              if (nb) nb.style.display = 'block';
+              return;
+            }
+            openModal(job.jobCode, userId);
+          });
+
+          container.appendChild(card);
+        }
+      }
+
+      container.style.display = 'block';
+      container.classList.add('loaded');
+      hideSpinner();
+    }, 200);
+  };
+
+  // â”€â”€ Modal / Messages â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  const openModal = async (jobCode, userId) => {
+    const modal = document.getElementById("messageModal");
+    const container = document.getElementById("messagesContainer");
+
+    modal.style.display = "block";
+    currentJobCode = jobCode;
+
+    showSpinner();
+    container.style.display = 'none';
+
+    const msgRef = doc(db, `clients/${userId}/msgsSent/${jobCode}`);
+
+    onSnapshot(msgRef, (docSnap) => {
+      const data = docSnap.exists() ? docSnap.data() : {};
+      const messages = Array.isArray(data.sent) ? data.sent : [];
+
+      // mark pro messages as read
+      const updated = messages.map(m => (m.sentBy === 'pro' && m.read === false) ? { ...m, read: true } : m);
+      if (JSON.stringify(updated) !== JSON.stringify(messages)) {
+        setDoc(msgRef, { sent: updated, lastOpened: new Date().toISOString() }, { merge: true })
+          .catch(e => console.error("âŒ setDoc mark read failed:", e));
+      }
+
+      document.getElementById("modalJobCode").textContent = `Job: ${jobCode}`;
+      container.innerHTML = '';
+
+      const sorted = [...updated].sort((a, b) => (a.timestamp?.seconds || 0) - (b.timestamp?.seconds || 0));
+      let lastDate = null;
+
+      const startDiv = document.createElement('div');
+      startDiv.className = 'chat-start';
+      startDiv.textContent = 'â€“ Start of Chat â€“';
+      container.appendChild(startDiv);
+
+      sorted.forEach(msg => {
+        const ms = (msg.timestamp?.seconds || 0) * 1000;
+        const msgDate = new Date(ms);
+        const dateStr = msgDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+        if (dateStr !== lastDate) {
+          const dateDiv = document.createElement('div');
+          dateDiv.className = 'chat-date';
+          dateDiv.textContent = dateStr;
+          container.appendChild(dateDiv);
+          lastDate = dateStr;
+        }
+
+        const div = document.createElement('div');
+        div.className = `message ${msg.sentBy}`;
+        div.innerHTML = `
+          <div>${msg.text || ''}</div>
+          <div class="timestamp">${msgDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div>
+          <div class="status-label">${msg.read ? 'Read' : 'Delivered'}</div>
+        `;
+        container.appendChild(div);
+      });
+
+      setTimeout(() => {
+        const mc = document.getElementById("modalContent");
+        if (mc) mc.scrollTop = mc.scrollHeight;
+      }, 0);
+
+      container.style.display = 'flex';
+      hideSpinner();
+    }, (err) => {
+      console.error("âŒ onSnapshot(msgRef) failed:", err);
+      hideSpinner();
+    });
+  };
+
+  window.closeModal = () => {
+    document.getElementById("messageModal").style.display = "none";
+    currentJobCode = null;
+  };
+
+  // â”€â”€ Send message (includes jobId on first write) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  window.sendMessage = async () => {
+    if (!currentUser || !currentJobCode) return;
+
+    const input = document.getElementById("msgInput");
+    const message = (input.value || '').trim();
+    if (!message) return;
+
+    const msgRef = doc(db, `clients/${currentUser.uid}/msgsSent/${currentJobCode}`);
+
+    const messageData = {
+      text: message,
+      timestamp: Timestamp.now(),
+      sentBy: 'client',
+      read: false
+    };
+
+    try {
+      // read existing thread
+      const snap = await getDoc(msgRef);
+      const existing = snap.exists() ? (snap.data() || {}) : {};
+
+      // ensure we have jobId from the jobsIndex (created by the jobs listener)
+      const jobMeta = jobsIndex.get(currentJobCode) || {};
+      const jobId = existing.jobId || jobMeta.id || null;
+
+      // build new sent array (keep order)
+      const prev = Array.isArray(existing.sent) ? existing.sent : [];
+      const sent = [...prev, messageData];
+
+      // write back; include jobCode and jobId on create/merge
+      await setDoc(msgRef, {
+        jobCode: currentJobCode,
+        ...(jobId ? { jobId } : {}),
+        sent,
+        lastOpened: new Date().toISOString()
+      }, { merge: true });
+
+      input.value = '';
+    } catch (e) {
+      console.error("sendMessage failed:", e);
+    }
+  };
+</script>
+
+
+
+
+<script type="module" src="./widgets/accountHeader.js"></script>
+</head>
+
+<body>
+
+<div id="loading" style="display:none;"></div>
+<div id="sidebar-container"></div>
+
+<div class="main">
+  <div id="jobsContainer" style="display: none;"></div>
+
+  <!-- Modal -->
+  <div id="messageModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalJobCode">Job Code</h3>
+        <span class="close" onclick="closeModal()">&times;</span>
+      </div>
+      <div class="modal-body" id="modalContent">
+        <div id="messagesContainer"></div>
+      </div>
+      <div class="chat-footer">
+        <input type="text" id="msgInput" placeholder="Type a message...">
+        <button onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notice Popup -->
+  <div id="noticeBox">
+    <p>Messaging is unavailable until a professional has claimed this job.</p>
+    <button onclick="document.getElementById('noticeBox').style.display='none'">OK</button>
+  </div>
+</div>
+</body>
+</html>
+
+
+

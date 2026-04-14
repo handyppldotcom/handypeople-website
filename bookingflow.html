@@ -1,0 +1,3197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Handy People • Booking</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://js.stripe.com/v3/"></script>
+
+
+  <style>
+  :root{
+    /* ===== Handy People “expensive minimal” system ===== */
+    --ink:#0b1220;
+    --muted:#5b667a;
+    --bg:#f6f8fb;
+    --card:#ffffff;
+    --line:rgba(11,18,32,.10);
+
+    /* Brand */
+    --hp:#10b981;            /* Handy People emerald */
+    --hp2:#0ea5a4;           /* teal accent (secondary) */
+    --accent:#0b1220;        /* keep CTAs premium (ink) */
+
+    /* Effects */
+    --shadow: 0 18px 50px rgba(2,6,23,.16);
+    --shadow2: 0 10px 26px rgba(2,6,23,.10);
+    --ring: 0 0 0 3px rgba(16,185,129,.18);
+
+    /* Layout */
+    --safeTop: env(safe-area-inset-top, 0px);
+    --safeBottom: env(safe-area-inset-bottom, 0px);
+    --sheetRadius: 22px;
+    --ctaH: 64px;
+
+    /* Height-driven bottom sheet */
+    --sheetH: 260px;
+  }
+
+  /* =========================
+   iOS Safari: prevent auto-zoom on focus
+   (happens when font-size < 16px)
+   ========================= */
+@supports (-webkit-touch-callout: none) {
+  input, textarea, select {
+    font-size: 16px !important;
+  }
+}
+
+
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+
+  body{
+    margin:0;
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    color:var(--ink);
+    background: var(--bg);
+    overflow:hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* =========================
+     MAP
+     ========================= */
+  #map{
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  /* Premium vignette + HP glow (keeps streets readable) */
+  #map::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    background:
+      radial-gradient(1200px 720px at 50% 10%, rgba(16,185,129,.08), transparent 55%),
+      radial-gradient(900px 520px at 15% 40%, rgba(14,165,164,.06), transparent 58%),
+      linear-gradient(to top, rgba(2,6,23,.14), transparent 55%),
+      linear-gradient(to bottom, rgba(2,6,23,.07), transparent 48%);
+    z-index: 50;
+    opacity: .16;
+  }
+
+  /* Safe Leaflet tile fix */
+  #map img,
+  .leaflet-container img,
+  .leaflet-tile{
+    max-width:none !important;
+    max-height:none !important;
+  }
+
+  /* Hide default leaflet controls */
+  .leaflet-control-container{ display:none; }
+
+  /* =========================
+     TOP ROUTE BAR
+     ========================= */
+  .topRoute{
+    position:fixed;
+    top: calc(var(--safeTop) + 10px);
+    left: 12px;
+    right: 12px;
+    z-index: 100;
+    display:flex;
+    gap:10px;
+    align-items:center;
+    pointer-events:none;
+  }
+
+  .routePill{
+    flex:1;
+    background: rgba(255,255,255,.86);
+    border: 1px solid rgba(11,18,32,.10);
+    border-radius: 16px;
+    padding: 10px 12px;
+    box-shadow: var(--shadow2);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    pointer-events:auto;
+
+    display:flex;
+    align-items:center;
+    gap:10px;
+
+    font-weight: 950;
+    font-size: 13px;
+    letter-spacing: -.01em;
+
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+  }
+
+  .backBtn{
+    width:44px;height:44px;
+    border-radius: 16px;
+    border: 1px solid rgba(11,18,32,.10);
+    background: rgba(255,255,255,.86);
+    box-shadow: var(--shadow2);
+    display:grid;
+    place-items:center;
+    pointer-events:auto;
+    cursor:pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .backBtn:active{ transform: translateY(1px); }
+  .backBtn:hover{ box-shadow: 0 14px 30px rgba(2,6,23,.12); }
+
+  /* =========================
+     SCRIM
+     ========================= */
+  .scrim{
+    position:fixed;
+    inset:0;
+    background: rgba(2,6,23,.38);
+    opacity:0;
+    pointer-events:none;
+    transition: opacity .16s ease;
+    z-index: 80;
+  }
+  .scrim.show{
+    opacity:1;
+    pointer-events:auto;
+  }
+
+  /* =========================
+     SHEET
+     ========================= */
+  .sheet{
+    position:fixed;
+    left:0;
+    right:0;
+    bottom:0;
+    z-index: 120;
+
+    background: rgba(255,255,255,.92);
+    border-radius: var(--sheetRadius) var(--sheetRadius) 0 0;
+    border: 1px solid rgba(11,18,32,.10);
+    border-bottom:0;
+    box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+
+    height: var(--sheetH);
+    transform: none !important;
+
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    contain: layout paint size;
+
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sheet.isDragging{ transition: none !important; }
+
+  .handleWrap{
+    padding: 10px 16px 0;
+    display:flex;
+    justify-content:center;
+    cursor: grab;
+    -webkit-user-select:none;
+    user-select:none;
+    touch-action: none;
+    flex:0 0 auto;
+  }
+  .handleWrap:active{ cursor: grabbing; }
+
+  .handle{
+    width: 44px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(91,102,122,.34);
+  }
+
+  .sheetHead{
+    padding: 10px 16px 8px;
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:10px;
+    flex:0 0 auto;
+  }
+
+  .titleBox{ min-width:0; }
+
+  .title{
+    font-size: 18px;
+    font-weight: 950;
+    letter-spacing: -.02em;
+    margin:0;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .subtitle{
+    margin-top:4px;
+    font-size: 12px;
+    font-weight: 900;
+    color: rgba(91,102,122,.96);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+
+  .subtitle a{
+    color: rgba(16,185,129,.98);
+    text-decoration:none;
+    font-weight: 950;
+    cursor:pointer;
+  }
+  .subtitle a:hover{ text-decoration:underline; }
+
+  .xBtn{
+    width:40px;height:40px;
+    border-radius: 999px;
+    border: 1px solid rgba(11,18,32,.10);
+    background: rgba(255,255,255,.92);
+    cursor:pointer;
+    display:grid;
+    place-items:center;
+    flex:0 0 auto;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  .xBtn:hover{ box-shadow: 0 10px 20px rgba(2,6,23,.10); }
+  .xBtn:active{ transform: translateY(1px); }
+
+  /* Chevron rotates based on sheet state */
+  .xBtn svg{ transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+  .sheet.expanded .xBtn svg{ transform: rotate(180deg); }
+
+  .promo{
+    margin: 6px 16px 10px;
+    border-radius: 16px;
+    border: 1px solid rgba(11,18,32,.10);
+    padding: 10px 12px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight: 950;
+    background: rgba(255,255,255,.92);
+    flex:0 0 auto;
+  }
+
+  .promoDot{
+    width:10px;height:10px;border-radius:999px;
+    background: var(--hp);
+    box-shadow: 0 0 0 4px rgba(16,185,129,.14);
+    flex:0 0 auto;
+  }
+
+  .promoText{
+    font-size: 14px;
+    letter-spacing:-.01em;
+  }
+
+  .sheetBody{
+    padding: 0 16px 14px 16px;
+    overflow:auto;
+    -webkit-overflow-scrolling:touch;
+    flex: 1 1 auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+    position: relative;
+    touch-action: pan-y;
+  }
+
+  /* =========================
+   PAGE SLIDER (2 pages) — NO HORIZONTAL SCROLL
+   ========================= */
+
+/* the viewport that "masks" the 200% wide track */
+.pageViewport{
+  width:100%;
+  overflow:hidden;          /* ✅ prevents the sideways reveal */
+  position:relative;
+}
+
+/* sheet body should never scroll sideways */
+.sheetBody{
+  overflow-y:auto;
+  overflow-x:hidden;        /* ✅ key line */
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:none;
+  touch-action: pan-y;
+}
+
+/* keep your track transform, but use translate3d for stability */
+.pageTrack{
+  display:flex;
+  width:200%;
+  transform: translate3d(var(--pageX, 0%), 0, 0);
+  transition: transform .22s cubic-bezier(.2,.8,.2,1);
+  align-items:flex-start;
+}
+
+.page{
+  width:50%;
+  min-width:50%;
+  padding-bottom:2px;
+}
+
+
+/* =========================
+   PAGE SLIDER (3 pages) — NO HORIZONTAL SCROLL
+   ========================= */
+
+.pageViewport{
+  width:100%;
+  overflow:hidden;
+  position:relative;
+}
+
+.sheetBody{
+  overflow-y:auto;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:none;
+  touch-action: pan-y;
+}
+
+/* ✅ 3 pages */
+.pageTrack{
+  display:flex;
+  width:300%;
+  transform: translate3d(var(--pageX, 0%), 0, 0);
+  transition: transform .22s cubic-bezier(.2,.8,.2,1);
+  align-items:flex-start;
+}
+
+.page{
+  width:33.3333%;
+  min-width:33.3333%;
+  padding-bottom:2px;
+}
+
+
+
+  /* =========================
+     TIERS
+     ========================= */
+  .tier{
+    border: 1px solid rgba(11,18,32,.10);
+    border-radius: 20px;
+    padding: 16px 16px;
+    margin: 12px 0;
+    min-height: 104px;
+
+    display:flex;
+    align-items:stretch;
+    justify-content:space-between;
+    gap:12px;
+
+    background: rgba(255,255,255,.92);
+    cursor:pointer;
+    box-shadow: 0 10px 22px rgba(2,6,23,.06);
+    transition: box-shadow .14s ease, transform .14s ease, border-color .14s ease, background .14s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tier:hover{ box-shadow: 0 14px 28px rgba(2,6,23,.08); }
+  .tier:active{ transform: translateY(1px); }
+
+  .tier.selected{
+    border-color: rgba(16,185,129,.55);
+    box-shadow: var(--ring), 0 14px 30px rgba(2,6,23,.10);
+  }
+
+  .tierLeft{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    min-width:0;
+  }
+
+  .tierIcon{
+    width:54px;
+    height:54px;
+    border-radius:18px;
+    background:
+      radial-gradient(26px 26px at 30% 30%, rgba(16,185,129,.22), transparent 70%),
+      linear-gradient(135deg, rgba(11,18,32,.06), rgba(11,18,32,.02));
+    border: 1px solid rgba(11,18,32,.10);
+    display:grid;
+    place-items:center;
+    font-size: 20px;
+    font-weight: 950;
+    flex:0 0 auto;
+  }
+
+  .tierMeta{ min-width:0; }
+
+  .tierLabel{
+    font-weight: 950;
+    font-size: 14px;
+    letter-spacing: -.01em;
+    color: rgba(11,18,32,.96);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .tierDesc{
+    margin-top:6px;
+    font-size: 12px;
+    font-weight: 850;
+    color: rgba(91,102,122,.96);
+    line-height: 1.35;
+    max-width: 46ch;
+  }
+
+  .tierEta{
+    margin-top:10px;
+    font-size: 12px;
+    font-weight: 900;
+    color: rgba(91,102,122,.96);
+    display:flex;
+    gap:8px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+
+  .pill{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding: 4px 9px;
+    border-radius:999px;
+    border: 1px solid rgba(11,18,32,.08);
+    background: rgba(11,18,32,.04);
+    color: rgba(11,18,32,.74);
+    font-weight: 950;
+    white-space:nowrap;
+  }
+
+  .tierRight{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    justify-content:space-between;
+    text-align:right;
+    min-width: 140px;
+    flex:0 0 auto;
+  }
+
+  .tierNickBig{
+    font-weight: 1000;
+    font-size: 16px;
+    letter-spacing: -.02em;
+    color: rgba(11,18,32,.96);
+    line-height: 1.05;
+  }
+
+  .tierPrice{
+    margin-top:8px;
+    font-size: 15px;
+    font-weight: 950;
+    color: rgba(11,18,32,.92);
+  }
+
+  .tierSmall{
+    margin-top:4px;
+    font-size: 11px;
+    font-weight: 900;
+    color: rgba(91,102,122,.96);
+  }
+
+  /* =========================
+     CTA BAR (not overlay)
+     ========================= */
+  .ctaBar{
+    position: relative;
+    z-index: 60;
+
+    padding: 10px 12px calc(var(--safeBottom) + 12px);
+    border-top: 1px solid rgba(11,18,32,.10);
+    background: rgba(255,255,255,.90);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+
+    flex: 0 0 auto;
+  }
+
+  .ctaRow{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:10px;
+    font-weight: 900;
+    color: rgba(91,102,122,.96);
+  }
+
+  /* Clickable payment method pill in footer */
+  .pmPill{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    padding: 8px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(11,18,32,.10);
+    background: rgba(11,18,32,.04);
+    color: rgba(11,18,32,.92);
+    font-weight: 950;
+    cursor:pointer;
+    max-width: 68vw;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  .pmPill:hover{ box-shadow: 0 10px 20px rgba(2,6,23,.08); }
+  .pmPill:active{ transform: translateY(1px); }
+
+  .pmDot{
+    width:10px;height:10px;border-radius:999px;
+    background: var(--hp);
+    box-shadow: 0 0 0 4px rgba(16,185,129,.14);
+    flex:0 0 auto;
+  }
+
+  .pmChevron{
+    margin-left:2px;
+    opacity:.7;
+    flex:0 0 auto;
+  }
+
+  .ctaBtn{
+    width:100%;
+    height: var(--ctaH);
+    border-radius: 20px;
+    border: 0;
+    cursor:pointer;
+    font-size: 18px;
+    font-weight: 950;
+    letter-spacing: -.02em;
+    color:#fff;
+
+    /* “expensive” ink button w/ emerald glow */
+    background: linear-gradient(180deg, rgba(11,18,32,.96), rgba(11,18,32,1));
+    box-shadow: 0 18px 30px rgba(2,6,23,.22), 0 0 0 1px rgba(255,255,255,.08) inset;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+  }
+  .ctaBtn:hover{ filter: brightness(1.02); }
+  .ctaBtn:active{ transform: translateY(1px); }
+  .ctaBtn:disabled{
+    opacity:.55;
+    cursor:not-allowed;
+    box-shadow:none;
+  }
+
+  /* =========================
+     COLLAPSED RULES
+     ========================= */
+  .sheet.collapsed .promo{ display:none; }
+  .sheet.collapsed .subtitle{ display:none; }
+  .sheet.collapsed .sheetHead{ padding: 8px 16px 6px; }
+
+  .sheet.collapsed .sheetBody{
+    overflow:hidden;
+    padding: 0 16px 14px 16px;
+  }
+
+  .sheet.collapsed .page.optionsPage{
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+  }
+  .sheet.collapsed .optionsPage .tier{ display:none; }
+  .sheet.collapsed .optionsPage .tier.selected{
+    display:flex;
+    margin: 0;
+    transform: translateY(10px);
+  }
+
+  /* Don’t force collapse rules when on form/checkout pages */
+  .sheet.onForm.collapsed .sheetBody{ overflow:auto; }
+  .sheet.onCheckout.collapsed .sheetBody{ overflow:auto; }
+  .sheet.onForm.collapsed .optionsPage .tier.selected,
+  .sheet.onCheckout.collapsed .optionsPage .tier.selected{ transform:none; }
+
+  /* =========================
+     FORM UI
+     ========================= */
+  .formCard{
+    border: 1px solid rgba(11,18,32,.10);
+    border-radius: 18px;
+    padding: 12px;
+    margin: 10px 0;
+    background: rgba(255,255,255,.92);
+    box-shadow: 0 10px 22px rgba(2,6,23,.06);
+  }
+
+  .fieldTitle{
+    font-weight: 950;
+    font-size: 13px;
+    color: rgba(11,18,32,.86);
+    margin: 0 0 8px 0;
+    letter-spacing: -.01em;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+
+  .fieldHint{
+    font-size: 11px;
+    font-weight: 900;
+    color: rgba(91,102,122,.96);
+  }
+
+  .jobTypeRow{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+
+  .jobTypeBtn{
+    border: 1px solid rgba(11,18,32,.10);
+    background: rgba(11,18,32,.04);
+    color: rgba(11,18,32,.92);
+    padding: 10px 12px;
+    border-radius: 999px;
+    font-weight: 950;
+    font-size: 13px;
+    cursor:pointer;
+    transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease, background .12s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .jobTypeBtn:hover{ box-shadow: 0 10px 18px rgba(2,6,23,.06); }
+  .jobTypeBtn:active{ transform: translateY(1px); }
+
+  .jobTypeBtn.active{
+    background: rgba(16,185,129,.10);
+    border-color: rgba(16,185,129,.55);
+    box-shadow: var(--ring);
+  }
+
+  .input{
+    width:100%;
+    height: 46px;
+    border-radius: 16px;
+    border: 1px solid rgba(11,18,32,.12);
+    background: rgba(255,255,255,.94);
+    padding: 0 12px;
+    font-weight: 900;
+    font-size: 14px;
+    outline:none;
+  }
+  .input:focus{
+    border-color: rgba(16,185,129,.55);
+    box-shadow: var(--ring);
+  }
+
+  .suggestWrap{
+    margin-top:10px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+
+  .suggestChip{
+    padding: 8px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(11,18,32,.10);
+    background: rgba(11,18,32,.04);
+    font-weight: 950;
+    font-size: 12px;
+    cursor:pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  .suggestChip:hover{ box-shadow: 0 10px 18px rgba(2,6,23,.06); }
+  .suggestChip:active{ transform: translateY(1px); }
+
+  .subRow{
+    margin-top:10px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+  }
+
+  .linkBtn{
+    border:0;
+    background:transparent;
+    color: rgba(16,185,129,.98);
+    font-weight: 950;
+    cursor:pointer;
+    padding:0;
+  }
+  .linkBtn:hover{ text-decoration: underline; }
+
+  .manualWrap{ margin-top:10px; display:none; }
+  .manualWrap.show{ display:block; }
+
+  .photosRow{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:flex-start;
+  }
+
+  .photoBox{
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    border: 1px dashed rgba(11,18,32,.18);
+    background: rgba(11,18,32,.03);
+    display:grid;
+    place-items:center;
+    overflow:hidden;
+    position: relative;
+  }
+
+  .photoBox img{
+    width:100%;
+    height:100%;
+    object-fit: cover;
+    display:block;
+  }
+
+  .photoCount{
+    font-size: 12px;
+    font-weight: 950;
+    color: rgba(91,102,122,.96);
+  }
+
+  .textarea{
+    width:100%;
+    min-height: 120px;
+    border-radius: 18px;
+    border: 1px solid rgba(11,18,32,.12);
+    background: rgba(255,255,255,.94);
+    padding: 10px 12px;
+    font-weight: 900;
+    font-size: 14px;
+    outline:none;
+    resize: vertical;
+  }
+  .textarea:focus{
+    border-color: rgba(16,185,129,.55);
+    box-shadow: var(--ring);
+  }
+
+  /* =========================
+     CHECKOUT UI
+     ========================= */
+  .hoursRow{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+
+  .hourBtn{
+    flex:1 1 120px;
+    border: 1px solid rgba(11,18,32,.10);
+    background: rgba(11,18,32,.04);
+    padding: 12px 12px;
+    border-radius: 18px;
+    cursor:pointer;
+    -webkit-tap-highlight-color: transparent;
+    text-align:left;
+    transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease, background .12s ease;
+  }
+  .hourBtn:hover{ box-shadow: 0 12px 22px rgba(2,6,23,.06); }
+  .hourBtn:active{ transform: translateY(1px); }
+
+  .hourBtn.active{
+    background: rgba(16,185,129,.10);
+    border-color: rgba(16,185,129,.55);
+    box-shadow: var(--ring);
+  }
+
+  .hourTop{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+
+  .hourNum{
+    font-weight: 950;
+    font-size: 16px;
+    letter-spacing:-.02em;
+  }
+
+  .hourTag{
+    font-size: 11px;
+    font-weight: 950;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(16,185,129,.14);
+    color: rgba(11,18,32,.85);
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  .hourSub{
+    margin-top:6px;
+    font-size: 12px;
+    font-weight: 900;
+    color: rgba(91,102,122,.96);
+    line-height:1.25;
+  }
+
+  .moneyLine{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    border: 1px solid rgba(11,18,32,.10);
+    background: rgba(11,18,32,.04);
+    font-weight: 950;
+    margin-top:10px;
+  }
+
+  .moneyLine small{
+    font-weight:900;
+    color: rgba(91,102,122,.96);
+  }
+
+  .warn{
+    margin-top:10px;
+    font-size: 12px;
+    font-weight: 900;
+    color: rgba(91,102,122,.96);
+    line-height: 1.35;
+  }
+
+  /* =========================
+     TOAST
+     ========================= */
+  .toast{
+    position:fixed;
+    left:50%;
+    bottom: calc(20px + var(--safeBottom));
+    transform: translateX(-50%);
+    background: rgba(11,18,32,.92);
+    color:#fff;
+    padding: 10px 12px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 13px;
+    box-shadow: 0 18px 40px rgba(2,6,23,.25);
+    opacity:0;
+    pointer-events:none;
+    transition: opacity .14s ease, transform .14s ease;
+    z-index: 300;
+  }
+  .toast.show{
+    opacity:1;
+    transform: translateX(-50%) translateY(-2px);
+  }
+
+  /* =========================
+     MAP MARKERS
+     ========================= */
+
+  /* SENDING HERE pin */
+  .hpSendPinWrap{ background:transparent; border:0; }
+
+  .hpSendPin{
+    width: 160px;
+    height: 72px;
+    border-radius: 20px;
+    background: rgba(255,255,255,.92);
+    border: 1px solid rgba(11,18,32,.10);
+    box-shadow: 0 18px 46px rgba(2,6,23,.16);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    position: relative;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  .hpSendTop{
+    font-weight: 950;
+    font-size: 12px;
+    letter-spacing: .10em;
+    text-transform: uppercase;
+    color: rgba(91,102,122,.96);
+    margin-top: 2px;
+  }
+
+  .hpSendBig{
+    font-weight: 1000;
+    font-size: 22px;
+    letter-spacing: -.02em;
+    color: rgba(11,18,32,.96);
+    line-height: 1.05;
+  }
+
+  .hpSendTail{
+    position:absolute;
+    left:50%;
+    bottom:-10px;
+    transform: translateX(-50%) rotate(45deg);
+    width: 18px;
+    height: 18px;
+    background: rgba(255,255,255,.92);
+    border-right: 1px solid rgba(11,18,32,.10);
+    border-bottom: 1px solid rgba(11,18,32,.10);
+    border-bottom-right-radius: 6px;
+  }
+
+  /* Pulse ring under “Sending HERE” */
+  .hpPulseWrap{ background:transparent; border:0; }
+  .hpPulseRing{
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    background: rgba(16,185,129,.16);
+    box-shadow: 0 0 0 7px rgba(16,185,129,.10);
+    position: relative;
+  }
+  .hpPulseRing:before{
+    content:"";
+    position:absolute;
+    inset:-10px;
+    border-radius:999px;
+    border: 2px solid rgba(16,185,129,.24);
+    animation: hpPulse 1.6s ease-out infinite;
+  }
+  @keyframes hpPulse{
+    0%{ transform: scale(.6); opacity:.9; }
+    100%{ transform: scale(1.6); opacity:0; }
+  }
+
+  /* Pro markers */
+  .hpProPinWrap{ background:transparent; border:0; }
+  .hpProPin{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding: 8px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(11,18,32,.12);
+    background: rgba(255,255,255,.90);
+    box-shadow: 0 12px 26px rgba(2,6,23,.12);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: rgba(11,18,32,.92);
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  }
+
+  .hpProDot{
+    width:10px; height:10px;
+    border-radius:999px;
+    background: rgba(16,185,129,1);
+    box-shadow: 0 0 0 4px rgba(16,185,129,.14);
+    flex:0 0 auto;
+  }
+
+  .hpProTxt{
+    font-weight: 950;
+    font-size: 12px;
+    letter-spacing: -.01em;
+    white-space:nowrap;
+  }
+
+  .leaflet-pane, .leaflet-map-pane, .leaflet-tile-pane,
+  .leaflet-overlay-pane, .leaflet-marker-pane, .leaflet-shadow-pane {
+  z-index: 1;
+  }
+
+
+  @media (max-width: 520px){
+    .title{ font-size: 16px; }
+  }
+</style>
+
+
+</head>
+
+<body>
+  <div id="authGate" style="
+  position:fixed; inset:0; z-index:9999;
+  display:none; place-items:center;
+  background:rgba(2,6,23,.55);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+">
+
+  <div style="
+    width:min(520px,92vw);
+    background:rgba(255,255,255,.92);
+    border:1px solid rgba(11,18,32,.12);
+    border-radius:22px;
+    box-shadow:0 18px 50px rgba(2,6,23,.22);
+    padding:18px 16px;
+    font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+  ">
+    <div id="authGateTitle" style="font-weight:900;font-size:18px;color:#0b1220;">Checking…</div>
+    <div id="authGateSub" style="margin-top:6px;font-weight:700;font-size:13px;color:rgba(91,102,122,.95);">Please wait.</div>
+
+    <button id="authGateBtn" style="
+      margin-top:14px;
+      width:100%;
+      height:52px;
+      border-radius:18px;
+      border:0;
+      background:#0b1220;
+      color:#fff;
+      font-weight:900;
+      font-size:16px;
+      cursor:pointer;
+      display:none;
+    ">Go</button>
+  </div>
+</div>
+
+<style>
+  #authGate.show{ display:grid !important; }
+  
+</style>
+
+  <div id="map"></div>
+
+  <div class="topRoute">
+    <button class="backBtn" id="btnBack" aria-label="Back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path d="M15 18 9 12l6-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+
+    <div class="routePill" id="routeText">Loading…</div>
+  </div>
+
+  <div class="scrim" id="scrim"></div>
+
+  <section class="sheet collapsed" id="sheet" aria-label="Options sheet">
+    <div class="handleWrap" id="dragHandle" aria-label="Drag handle">
+      <div class="handle"></div>
+    </div>
+
+    <div class="sheetHead">
+      <div class="titleBox">
+        <div class="title" id="sheetTitle">Booking</div>
+        <div class="subtitle" id="sheetSub">
+          <span id="subText">Choose your schedule tier</span>
+          <a id="subBackLink" style="display:none;">Back</a>
+        </div>
+      </div>
+      <button class="xBtn" id="btnClose" aria-label="Toggle sheet">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</button>
+
+    </div>
+
+    <div class="promo" id="promo">
+      <div class="promoDot"></div>
+      <div class="promoText">You’re in a good area — pros respond fast.</div>
+    </div>
+
+    <div class="sheetBody" id="sheetBody">
+      <div class="pageViewport">
+        <div class="pageTrack" id="pageTrack" style="--pageX: 0%;">
+          <!-- PAGE 1: OPTIONS -->
+          <div class="page optionsPage" id="optionsPage">
+            <div id="tierList"></div>
+          </div>
+
+          <!-- PAGE 2: FORM -->
+          <div class="page formPage" id="formPage">
+            <div class="formCard">
+              <div class="fieldTitle">
+                <span>Job type</span>
+                <span class="fieldHint">Tap one</span>
+              </div>
+              <div class="jobTypeRow" id="jobTypeRow"></div>
+            </div>
+
+            <div class="formCard">
+              <div class="fieldTitle">
+                <span>Upload photos</span>
+                <span class="fieldHint">Up to 4</span>
+              </div>
+
+              <input id="photoInput" type="file" accept="image/*" multiple />
+
+              <div style="height:10px"></div>
+              <div class="photosRow" id="photoPreviewRow">
+                <div class="photoBox"><div class="photoCount" id="photoCount">0 / 4</div></div>
+              </div>
+            </div>
+
+            <div class="formCard">
+              <div class="fieldTitle">
+                <span>Job scope</span>
+                <span class="fieldHint">Be as specific as you can</span>
+              </div>
+              <textarea class="textarea" id="jobScope" placeholder="Example: Install a 65&quot; TV on drywall above fireplace. Studs are 16&quot; on center. Need hidden wires."></textarea>
+            </div>
+
+            <div style="height:10px"></div>
+          </div>
+
+          <!-- PAGE 3: SUCCESS -->
+<div class="page successPage" id="successPage">
+  <div class="formCard" style="text-align:center;">
+    <div style="
+      width:56px;height:56px;border-radius:18px;margin:0 auto 10px;
+      display:grid;place-items:center;font-size:22px;
+      background:
+        radial-gradient(30px 30px at 30% 30%, rgba(16,185,129,.22), transparent 70%),
+        linear-gradient(135deg, rgba(11,18,32,.06), rgba(11,18,32,.02));
+      border:1px solid rgba(11,18,32,.10);
+    ">✅</div>
+
+    <div style="font-weight:1000;font-size:20px;letter-spacing:-.02em;color:rgba(11,18,32,.96);">
+      Booking Confirmed!
+    </div>
+
+    <div style="margin-top:6px;font-weight:900;font-size:13px;color:rgba(91,102,122,.96);">
+      Waiting for Professional now.
+    </div>
+
+    <div id="successJobMeta" style="
+      margin-top:10px;display:none;
+      font-weight:950;font-size:12px;color:rgba(11,18,32,.78);
+      padding:8px 10px;border-radius:14px;
+      border:1px solid rgba(11,18,32,.10);
+      background: rgba(11,18,32,.04);
+      display:inline-block;
+    "></div>
+  </div>
+
+  <div class="formCard">
+    <div class="fieldTitle">
+      <span>What happens next</span>
+      <span class="fieldHint">Live matching</span>
+    </div>
+    <div style="font-weight:900;font-size:13px;color:rgba(11,18,32,.86);line-height:1.45;">
+      • We’re notifying nearby pros<br/>
+      • First available pro can claim your job<br/>
+      • You’ll get updates in your Projects
+    </div>
+  </div>
+
+  <div style="height:10px"></div>
+</div>
+
+      </div>
+    </div>
+
+    <div class="ctaBar">
+      <div class="ctaRow">
+        <div id="ctaLeft">
+  <span class="pmPill" id="pmFooterBtn" style="display:none;">
+    <span class="pmDot"></span>
+    <span id="pmFooterText">Payment method</span>
+    <span class="pmChevron">›</span>
+  </span>
+
+  <span id="ctaLeftFallback">Schedule</span>
+</div>
+
+        <div id="ctaRight">—</div>
+      </div>
+      <button class="ctaBtn" id="ctaBtn">Select</button>
+    </div>
+  </section>
+
+  <div class="toast" id="toast">Saved</div>
+
+  <script type="module">
+/**
+ * bookingflow.html — 2-step slide:
+ * 1) Options (Select)
+ * 2) Job Form (Confirm & Send -> Cloud Function)  ✅ 1 hour auto
+ */
+
+const STRIPE_PK = "pk_live_51QH08SGpYVCfrMa44MfbEdeO862EwFTvpLrOycKY6KHSvzCyE10r0E19tLP8EG2AEKKHA1xPNEvqbRXBMhintO2F00NDd6oYq5"; // or pk_test_xxx
+const stripe = window.Stripe ? window.Stripe(STRIPE_PK) : null;
+
+if (!stripe) {
+  console.error("Stripe.js not loaded");
+}
+
+
+
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+
+/* =========================
+   ✅ AUTH GUARD (Firebase Auth + Firestore authorization)
+   ========================= */
+
+   let _fbInitCache = null;
+async function getFbInit(){
+  if (_fbInitCache) return _fbInitCache;
+  _fbInitCache = import("./widgets/firebase/firebaseInit.js");
+  return _fbInitCache;
+}
+
+let _preferredPmKey = "";
+
+
+function toServerSlug(proTitle){
+  return String(proTitle || "")
+    .trim()
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+function blurActiveElement(){
+  const a = document.activeElement;
+  if (!a) return;
+  const tag = (a.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select") {
+    try { a.blur(); } catch {}
+  }
+}
+
+
+
+async function fetchServerConfig({ serverId, proTitle }){
+  // ✅ Prefer serverId (authoritative)
+  let id = String(serverId || "").trim();
+
+  // Fallback: derive from proTitle (old behavior)
+  if (!id) id = toServerSlug(proTitle);
+
+  if (!id) return { id:"", cfg:null };
+
+  const { db } = await getFirestore();
+
+  const fs = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js");
+  const { doc, getDoc } = fs;
+
+  try{
+    const ref = doc(db, "servers", id);
+    const snap = await getDoc(ref);
+
+    if (!snap.exists()){
+      console.warn("[servers] missing doc:", id, "proTitle:", proTitle);
+      return { id, cfg: null };
+    }
+
+    const data = snap.data() || {};
+    console.log("[servers] loaded ✅", id, data);
+    console.log("[servers] tierHourly keys:", Object.keys(data?.pricing?.tierHourly || {}));
+
+    return { id, cfg: data };
+  }catch(e){
+    console.error("[servers] fetch failed:", id, e);
+    return { id, cfg: null };
+  }
+}
+
+
+
+function showAuthGate(title, sub, showBtn=false, btnText="Go to Dashboard", btnHref="dashboard.html"){
+  const gate = document.getElementById("authGate");
+  const t = document.getElementById("authGateTitle");
+  const s = document.getElementById("authGateSub");
+  const b = document.getElementById("authGateBtn");
+  if (!gate) return;
+
+  if (t) t.textContent = title || "Checking your account…";
+  if (s) s.textContent = sub || "";
+  if (b){
+    b.style.display = showBtn ? "block" : "none";
+    b.textContent = btnText;
+    b.onclick = () => { location.href = btnHref; };
+  }
+  gate.classList.add("show");
+}
+
+function hideAuthGate(){
+  const gate = document.getElementById("authGate");
+  gate?.classList.remove("show");
+}
+
+function buildRedirectUrl(){
+  // Return to this exact booking page after sign-in if you want
+  const here = location.pathname.split("/").pop() || "bookingflow.html";
+  const qs = location.search || "";
+  // Example: dashboard.html?redirect=bookingflow.html%3F...
+  return `dashboard.html?redirect=${encodeURIComponent(here + qs)}`;
+}
+
+async function requireSignedInAndAuthorized(){
+  showAuthGate("Checking your account…", "Verifying sign-in and access.");
+
+  // 1) load your firebaseInit
+  const mod = await getFbInit();
+  console.log("[firebaseInit exports]", Object.keys(mod));
+
+  const db = mod.db || mod.firestore || (mod.getDb ? await mod.getDb() : null);
+  const authFromInit = mod.auth || mod.firebaseAuth || null;
+
+  // 2) Firebase Auth SDK
+  const authSdk = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js");
+  const { getAuth, onAuthStateChanged } = authSdk;
+
+  const auth = authFromInit || getAuth(mod.app || undefined);
+
+  // Wait for auth to resolve (very important on refresh)
+  const user = await new Promise((resolve) => {
+    const unsub = onAuthStateChanged(auth, (u) => {
+      unsub();
+      resolve(u || null);
+    });
+  });
+
+  console.log("[auth] signed in uid:", user?.uid || "(none)");
+  console.log("[auth] db available?", !!db);
+
+  if (!user){
+    hardRedirectToStart("not_signed_in");
+    throw new Error("not_signed_in");
+  }
+
+  // ✅ store for payment-method lookup
+  sessionStorage.setItem("hp_client_id", user.uid);
+  sessionStorage.setItem("hp_uid", user.uid);
+
+  // 3) Authorization check in Firestore
+  if (!db){
+    console.warn("[auth] Firestore db not found; allowing signed-in user only.");
+    return { user };
+  }
+
+  const fs = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js");
+  const { doc, getDoc } = fs;
+
+  const ref = doc(db, "clients", user.uid);
+  const snap = await getDoc(ref);
+
+  if (!snap.exists()){
+    hardRedirectToStart("missing_client_doc");
+    throw new Error("missing_client_doc");
+  }
+
+  const data = snap.data() || {};
+
+  if (data.disabled === true || data.blocked === true || data.banned === true){
+    hardRedirectToStart("account_disabled");
+    throw new Error("account_disabled");
+  }
+
+  hideAuthGate();
+  return { user, client: data };
+}
+
+
+function fmtShortAddress(addr){
+  return (addr || "").replace(/\s+/g," ").trim();
+}
+function todayLocal(){
+  const d = new Date();
+  d.setHours(12,0,0,0);
+  return d;
+}
+function addDays(d, n){
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+}
+function fmtDayLabel(date){
+  return date.toLocaleDateString(undefined, { weekday:"short", month:"short", day:"numeric" });
+}
+
+
+/* ===== UI ===== */
+const els = {
+  topPill:  $("#routeText"),
+  sheet:    $("#sheet"),
+  scrim:    $("#scrim"),
+  handle:   $("#dragHandle"),
+  xBtn:     $("#btnClose"),
+  backBtn:  $("#btnBack"),
+  title:    $("#sheetTitle"),
+  promoText:$(".promoText"),
+  promo:    $("#promo"),
+
+  subText:  $("#subText"),
+  subBack:  $("#subBackLink"),
+
+  // pages
+  pageTrack: $("#pageTrack"),
+  tierList:  $("#tierList"),
+
+  // CTA
+  ctaLeft:  $("#ctaLeft"),
+  ctaRight: $("#ctaRight"),
+  ctaBtn:   $("#ctaBtn"),
+
+  // form
+  jobTypeRow: $("#jobTypeRow"),
+  photoInput: $("#photoInput"),
+  photoPreviewRow: $("#photoPreviewRow"),
+  photoCount: $("#photoCount"),
+  jobScope: $("#jobScope"),
+  toast: $("#toast"),
+};
+
+function parseQS(){
+  const u = new URL(location.href);
+
+  const proId    = u.searchParams.get("proId") || "";
+  const proTitle = u.searchParams.get("proTitle") || "Handyman";
+  const address  = u.searchParams.get("address")  || "";
+
+  const lat = Number(u.searchParams.get("lat"));
+  const lng = Number(u.searchParams.get("lng"));
+
+  // ✅ NEW: prefer explicit serverId from proSearchSheet
+  const serverId = (u.searchParams.get("serverId") || "").trim();
+
+  return { proId, proTitle, address, lat, lng, serverId };
+}
+
+
+
+const qs = parseQS();
+const addrShort = fmtShortAddress(qs.address);
+const routeText = `Sending ${qs.proTitle} → ${addrShort || "destination"}`;
+
+/* ===== STATE ===== */
+const sheetState = {
+  h: 260,
+  expandedH: 520,
+  midH: 360,
+  collapsedH: 240,
+
+  dragging:false,
+  startY:0,
+  startH:0,
+  lastMoveAt:0,
+  vY:0,
+  lastClientY:0,
+
+  selectedKey:"houseFavorite",
+  tiers: [],
+
+  // page
+ page: "options", // options | form | success
+
+
+
+  // form
+  jobType: "",
+  photos: [],
+
+  // checkout
+  hours: 1, // default starter
+};
+
+
+const JOB_TYPES = ["Assembly","Installation","Repair","Maintenance","Removal","Other"];
+
+let map;
+let proLayer = null;                // Leaflet layer group for pros
+let _unsubPros = null;              // Firestore unsubscribe
+let _proMarkerById = new Map();     // uid -> Leaflet marker
+
+
+function normalizeSkillTitle(s){
+  s = String(s || "").trim();
+  if (!s) return "";
+  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+}
+
+
+
+async function hasEligibleFlashDropPro({ proTitle, pickLat, pickLng, maxMiles = 40 }){
+  if (!proTitle || !Number.isFinite(pickLat) || !Number.isFinite(pickLng)) return false;
+
+  const { db } = await getFirestore();
+  const fs = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js");
+  const { collection, query, where, getDocs, limit } = fs;
+
+  const skill = normalizeSkillTitle(proTitle);
+
+const qy = query(
+  collection(db, "professionals"),
+  where("online", "==", true),
+  where("skills", "array-contains", skill),
+  limit(25)
+);
+
+  const snap = await getDocs(qy);
+  if (snap.empty) return false;
+
+  for (const docSnap of snap.docs){
+    const p = docSnap.data() || {};
+
+    // Prefer GeoPoint field "geo"
+    let lat = Number(p?.geo?.latitude);
+    let lng = Number(p?.geo?.longitude);
+
+    // Fallback to location.lat/lng if needed
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)){
+      lat = Number(p?.location?.lat);
+      lng = Number(p?.location?.lng);
+    }
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+
+    const miles = milesBetween(pickLat, pickLng, lat, lng);
+    if (miles <= maxMiles) return true;
+  }
+
+  return false;
+}
+
+
+function getProLatLng(p){
+  // Prefer GeoPoint field "geo"
+  let lat = Number(p?.geo?.latitude);
+  let lng = Number(p?.geo?.longitude);
+
+  // Fallback to location.lat/lng
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)){
+    lat = Number(p?.location?.lat);
+    lng = Number(p?.location?.lng);
+  }
+
+  if (!isValidLatLng(lat, lng)) return null;
+  return { lat, lng };
+}
+
+function getProLabel(p){
+  // Keep it short & premium on the map
+  const name =
+    (p?.displayName || p?.name || p?.firstName || "").toString().trim();
+  if (name) return name.split(" ")[0]; // first name only
+  return "Pro";
+}
+
+async function subscribeProsRealtime({
+  proTitle,
+  pickLat,
+  pickLng,
+  maxMiles = 25,
+}){
+  // Cleanup any previous subscription
+  try { _unsubPros?.(); } catch {}
+  _unsubPros = null;
+
+  // Ensure pro layer exists
+  if (!proLayer){
+    proLayer = L.layerGroup().addTo(map);
+  }
+
+  // Clear current markers
+  proLayer.clearLayers();
+  _proMarkerById.clear();
+
+  const { db } = await getFirestore();
+  const fs = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js");
+  const { collection, query, where, onSnapshot, limit } = fs;
+
+  const skill = normalizeSkillTitle(proTitle); // "handyman" -> "Handyman"
+
+  // ✅ Firestore can filter by online + skill, but NOT by distance.
+  // Distance filtering happens below on the client.
+  const qy = query(
+    collection(db, "professionals"),
+    where("online", "==", true),
+    where("skills", "array-contains", skill),
+    limit(200)
+  );
+
+  console.log("[pros] subscribing realtime:", { skill, maxMiles });
+
+  _unsubPros = onSnapshot(
+    qy,
+    (snap) => {
+      const nextIds = new Set();
+
+      snap.forEach((docSnap) => {
+        const id = docSnap.id;
+        const p = docSnap.data() || {};
+
+        // Extra safety: if someone has messy skills casing
+        const skills = Array.isArray(p.skills) ? p.skills.map(x => String(x).trim()) : [];
+        const hasSkill = skills.some(s => normalizeSkillTitle(s) === skill);
+        if (!hasSkill) return;
+
+        const ll = getProLatLng(p);
+        if (!ll) return;
+
+        const miles = milesBetween(pickLat, pickLng, ll.lat, ll.lng);
+        if (miles > maxMiles) return;
+
+        nextIds.add(id);
+
+        // Create or update marker
+        let m = _proMarkerById.get(id);
+        if (!m){
+          m = L.marker([ll.lat, ll.lng], {
+            icon: buildProIcon(getProLabel(p)),
+            zIndexOffset: 200
+          }).addTo(proLayer);
+
+          // Tooltip (optional)
+          m.bindTooltip(getProLabel(p), {
+            direction:"top",
+            offset:[0,-8],
+            opacity:0.92
+          });
+
+          _proMarkerById.set(id, m);
+        } else {
+          // Update position + label if changed
+          m.setLatLng([ll.lat, ll.lng]);
+          const lbl = getProLabel(p);
+          m.setIcon(buildProIcon(lbl));
+          try { m.setTooltipContent(lbl); } catch {}
+        }
+      });
+
+      // Remove markers that no longer qualify
+      for (const [id, marker] of _proMarkerById.entries()){
+        if (!nextIds.has(id)){
+          try { proLayer.removeLayer(marker); } catch {}
+          _proMarkerById.delete(id);
+        }
+      }
+
+      console.log("[pros] visible:", _proMarkerById.size, "skill:", skill);
+    },
+    (err) => {
+      console.error("[pros] realtime error:", err);
+    }
+  );
+
+  return () => {
+    try { _unsubPros?.(); } catch {}
+    _unsubPros = null;
+  };
+}
+
+
+/* =========================
+   ✅ Payment Method (Firestore)
+   ========================= */
+
+function getClientId(){
+  // Try a few ways. Update this to match your auth/session.
+  return (
+    sessionStorage.getItem("hp_client_id") ||
+    sessionStorage.getItem("hp_uid") ||
+    localStorage.getItem("hp_client_id") ||
+    localStorage.getItem("hp_uid") ||
+    ""
+  );
+}
+
+function nicePmLabel(pm){
+  if (!pm) return "Payment method";
+
+  const key = String(pm.methodKey || "").trim().toLowerCase();
+  const label = pm.displayLabel || pm.label || pm.nickname || "";
+
+  // Your screenshot shows card info stored under pm.setup
+  const setup = pm.setup || {};
+  const last4 =
+    setup.cardLast4 ||
+    pm.cardLast4 ||
+    pm.last4 ||
+    "";
+
+  const brand =
+    setup.cardBrand ||
+    pm.cardBrand ||
+    "";
+
+  if (key === "card"){
+    const b = brand ? (brand.charAt(0).toUpperCase() + brand.slice(1)) : "Card";
+    return last4 ? `${b} •••• ${last4}` : (label || b);
+  }
+
+  if (key === "apple_pay")  return "Apple Pay";
+  if (key === "google_pay") return "Google Pay";
+  if (key === "cash_app")   return "Cash App";
+  if (key === "venmo")      return "Venmo";
+  if (key === "paypal")     return "PayPal";
+  if (key === "crypto")     return "Crypto";
+
+  return label || (key ? key.toUpperCase() : "Payment method");
+}
+
+async function fetchPreferredPayment(){
+  const clientId = getClientId();
+  if (!clientId) return { label:"Payment method", pm:null, clientId:"" };
+
+  const { db } = await getFirestore();
+  const fs = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js");
+  const { doc, getDoc } = fs;
+
+  const ref = doc(db, "clients", clientId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return { label:"Payment method", pm:null, clientId };
+
+  const data = snap.data() || {};
+
+  const methodsRaw =
+    Array.isArray(data?.wallet?.methods) ? data.wallet.methods :
+    Array.isArray(data?.payments?.methods) ? data.payments.methods :
+    Array.isArray(data?.methods) ? data.methods :
+    [];
+
+  // ✅ ONLY methods that are actually set up
+  const methods = methodsRaw.filter(m => m?.enabled === true);
+
+  const preferredKey = String(
+    data?.preferredMethodKey ??
+    data?.wallet?.preferredMethodKey ??
+    data?.payments?.preferredMethodKey ??
+    data?.payments?.preferredMethod ??
+    ""
+  ).trim().toLowerCase();
+
+  const preferred =
+    (preferredKey && methods.find(m => String(m?.methodKey || "").trim().toLowerCase() === preferredKey)) ||
+    methods.find(m => m?.status === "selected") ||
+    methods[0] ||
+    null;
+
+  return { label: nicePmLabel(preferred), pm: preferred, clientId };
+}
+
+
+
+async function getFirestore(){
+  // Uses your existing firebaseInit module pattern (same style as my sheet file).
+  const mod = await getFbInit();
+  const db = mod.db || mod.firestore || (mod.getDb ? await mod.getDb() : null);
+  if (!db) throw new Error("Firestore db not found in firebaseInit.js");
+  return { ...mod, db };
+}
+
+
+function showFooterPayment(label){
+  const btn = document.getElementById("pmFooterBtn");
+  const txt = document.getElementById("pmFooterText");
+  const fallback = document.getElementById("ctaLeftFallback");
+
+  if (!btn || !txt || !fallback) return;
+
+  // ✅ Only show on final step (form)
+  const onFinal = (sheetState.page === "form");
+  btn.style.display = onFinal ? "inline-flex" : "none";
+  fallback.style.display = onFinal ? "none" : "inline";
+
+  if (onFinal){
+    txt.textContent = label || "Payment method";
+  }
+}
+
+function updatePricePreviewRight(){
+  const tier = getSelectedTier();
+  const hourly = parseHourlyRate(tier.priceText);
+  const hours = 1;
+  const total = hourly * hours;
+
+  // Right side shows total (clean)
+  els.ctaRight.textContent = `${fmtMoney(total)} • 1 hr`;
+}
+
+
+async function setPreferredPaymentInFirestore(chosenPm){
+  const clientId = getClientId();
+  if (!clientId || !chosenPm) return;
+
+  const methodKey = String(chosenPm.methodKey || chosenPm.method || chosenPm.type || "").trim().toLowerCase();
+  if (!methodKey) return;
+
+  const { db } = await getFirestore();
+  const fs = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js");
+  const { doc, getDoc, updateDoc, serverTimestamp } = fs;
+
+  const ref = doc(db, "clients", clientId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+
+  const data = snap.data() || {};
+
+  // ✅ Support your likely schema(s)
+  const methods =
+    Array.isArray(data?.wallet?.methods) ? data.wallet.methods :
+    Array.isArray(data?.payments?.methods) ? data.payments.methods :
+    Array.isArray(data?.methods) ? data.methods :
+    [];
+
+  const nowISO = new Date().toISOString();
+
+  const nextMethods = methods.map(m => {
+    const k = String(m?.methodKey || "").trim().toLowerCase();
+    if (!k) return m;
+
+    const isChosen = k === methodKey;
+
+    return {
+      ...m,
+      status: isChosen ? "selected" : (m.status === "selected" ? "not_selected" : (m.status || "not_selected")),
+      selectedAt: isChosen ? nowISO : (m.selectedAt || null),
+      // ✅ DO NOT touch enabled
+      // enabled stays whatever it already is
+    };
+  });
+
+  // If chosen method isn't present, add it (but default enabled=false unless you KNOW it's set up)
+  if (!nextMethods.some(m => String(m?.methodKey || "").trim().toLowerCase() === methodKey)) {
+    nextMethods.push({
+      methodKey,
+      displayLabel: chosenPm.displayLabel || methodKey,
+      enabled: !!chosenPm.enabled,     // don’t magically enable
+      status: "selected",
+      selectedAt: nowISO,
+      setup: chosenPm.setup || {},
+    });
+  }
+
+  // ✅ Write back to the SAME place you read from
+  // (pick ONE canonical field name and stick to it)
+  await updateDoc(ref, {
+    preferredMethodKey: methodKey,               // ✅ simplest + matches your earlier goal
+    "wallet.methods": nextMethods,               // ✅ if you’re using wallet
+    "meta.updatedAt": serverTimestamp(),
+  });
+}
+
+
+
+const START_URL = "https://handyppl.com/start";
+
+function hardRedirectToStart(reason=""){
+  try{
+    const next = encodeURIComponent(location.href);
+    const r = encodeURIComponent(reason || "auth_required");
+    // optional: pass next + reason so /start can route them back later
+    location.replace(`${START_URL}?next=${next}&reason=${r}`);
+  }catch{
+    location.href = START_URL;
+  }
+}
+
+
+/* ===== Helpers ===== */
+function escapeHtml(s){
+  return String(s)
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;")
+    .replace(/'/g,"&#39;");
+}
+
+function showToast(msg, ms=1200){
+  els.toast.textContent = msg;
+  els.toast.classList.add("show");
+  setTimeout(() => els.toast.classList.remove("show"), ms);
+}
+
+function updateCtaPad(){
+  const bar = $(".ctaBar");
+  if (!bar) return;
+  const h = Math.ceil(bar.getBoundingClientRect().height);
+  document.documentElement.style.setProperty("--ctaPad", `${h}px`);
+}
+
+function syncTrackHeight(){
+  // figure out which page is active
+  const active =
+  sheetState.page === "options"  ? $("#optionsPage")  :
+  sheetState.page === "form"     ? $("#formPage")     :
+  sheetState.page === "success"  ? $("#successPage")  :
+                                   $("#optionsPage");
+
+
+  if (!active) return;
+
+  // measure actual content height of that page
+  const h = Math.ceil(active.scrollHeight);
+
+  // force the track to that height so Options doesn't inherit Checkout height
+  els.pageTrack.style.height = h + "px";
+}
+
+
+function applySheetH(h){
+  sheetState.h = h;
+  els.sheet.style.setProperty("--sheetH", `${Math.round(h)}px`);
+
+  const isCollapsed = (sheetState.page === "options") && (h <= sheetState.collapsedH + 2);
+  els.sheet.classList.toggle("collapsed", isCollapsed);
+
+    const isExpanded = h >= sheetState.midH - 6;
+  els.sheet.classList.toggle("expanded", isExpanded);
+
+  els.sheet.classList.toggle("onOptions", sheetState.page === "options");
+
+  els.sheet.classList.toggle("onForm", sheetState.page === "form");
+  els.sheet.classList.toggle("onCheckout", sheetState.page === "checkout");
+
+  const denom = Math.max(1, (sheetState.expandedH - sheetState.collapsedH));
+  const t = clamp((h - sheetState.collapsedH) / denom, 0, 1);
+  const opacity = t;
+  els.scrim.style.opacity = (opacity * 0.55).toFixed(3);
+  els.scrim.classList.toggle("show", opacity > 0.05);
+}
+
+function snapTo(targetH){
+  const h = clamp(targetH, sheetState.collapsedH, sheetState.expandedH);
+
+  els.sheet.style.transition = "height .18s cubic-bezier(.2,.8,.2,1)";
+
+  requestAnimationFrame(() => {
+    // ✅ 1) Apply height FIRST so collapsed/expanded classes update correctly
+    applySheetH(h);
+
+    // ✅ 2) Then measure AFTER the DOM/CSS state is correct (so all tiers count)
+    requestAnimationFrame(() => {
+  syncTrackHeight();
+  calcSnapPoints();
+
+  // ✅ Always keep “Sending HERE” pin focused when sheet snaps
+if (map) keepPinFocused({ animate:true });
+
+});
+
+  });
+
+  setTimeout(() => { els.sheet.style.transition = ""; }, 220);
+}
+
+
+
+
+function snapToNearest(){
+  const h = sheetState.h;
+  const pts = [sheetState.expandedH, sheetState.midH, sheetState.collapsedH];
+
+  let best = pts[0], bestDist = Math.abs(h - pts[0]);
+  for (const p of pts){
+    const d = Math.abs(h - p);
+    if (d < bestDist){ best = p; bestDist = d; }
+  }
+  snapTo(best);
+}
+
+function toggleSheet(){
+  // Options page: toggle collapsed <-> expanded
+  if (sheetState.page === "options"){
+    const isCollapsed = els.sheet.classList.contains("collapsed");
+    snapTo(isCollapsed ? sheetState.expandedH : sheetState.collapsedH);
+    return;
+  }
+
+  // Form/Checkout: toggle mid <-> expanded (avoid collapsing too much while filling)
+  const distToExpanded = Math.abs(sheetState.h - sheetState.expandedH);
+  const distToMid      = Math.abs(sheetState.h - sheetState.midH);
+  snapTo(distToExpanded < distToMid ? sheetState.midH : sheetState.expandedH);
+}
+
+
+function calcSnapPoints(){
+  const vh = window.innerHeight;
+
+  const routeRect = $(".topRoute")?.getBoundingClientRect();
+  const routeBottom = routeRect ? routeRect.bottom : 60;
+  const gapUnderChip = 28;
+
+  let expandedH = vh - (routeBottom + gapUnderChip);
+  expandedH = Math.max(260, Math.min(expandedH, Math.round(vh * 0.88)));
+
+  const handleH = $("#dragHandle")?.getBoundingClientRect().height || 24;
+  const headH   = $(".sheetHead")?.getBoundingClientRect().height || 54;
+  const ctaH    = $(".ctaBar")?.getBoundingClientRect().height || 96;
+  const selectedTier = $(`.tier.selected`, els.tierList);
+  const selH = selectedTier ? selectedTier.getBoundingClientRect().height : 86;
+
+  let collapsedH = handleH + headH + selH + ctaH + 14;
+  collapsedH = Math.max(200, Math.min(collapsedH, Math.round(vh * 0.48)));
+
+  const midH = (expandedH + collapsedH) / 2;
+
+  sheetState.expandedH = Math.round(expandedH);
+  sheetState.collapsedH = Math.round(collapsedH);
+  sheetState.midH = Math.round(midH);
+
+  sheetState.h = clamp(sheetState.h || collapsedH, collapsedH, expandedH);
+  applySheetH(sheetState.h);
+}
+
+function fmtMoney(n){
+  return n.toLocaleString(undefined, { style:"currency", currency:"USD" });
+}
+function parseHourlyRate(priceText){
+  // "$85.00/hr" -> 85
+  const m = String(priceText || "").match(/([\d.]+)/);
+  const n = m ? Number(m[1]) : 0;
+  return Number.isFinite(n) ? n : 0;
+}
+
+/* ===== Map ===== */
+function readPickedLocation(){
+  // ✅ San Jacinto fallback (center of town-ish)
+  const SAN_JACINTO = { lat: 33.7839, lng: -116.9586 };
+
+  // 1) Prefer URL lat/lng (best)
+  if (isValidLatLng(qs.lat, qs.lng)) {
+    // keep session in sync
+    sessionStorage.setItem("hp_pick_lat", String(qs.lat));
+    sessionStorage.setItem("hp_pick_lng", String(qs.lng));
+    if (qs.address) sessionStorage.setItem("hp_pick_address", qs.address);
+    console.log("[pick] using querystring lat/lng", qs.lat, qs.lng);
+    return { lat: qs.lat, lng: qs.lng, address: qs.address || "", source: "querystring" };
+  }
+
+  // 2) Then sessionStorage
+  const latSS = Number(sessionStorage.getItem("hp_pick_lat"));
+  const lngSS = Number(sessionStorage.getItem("hp_pick_lng"));
+  const addrSS = sessionStorage.getItem("hp_pick_address") || "";
+  if (isValidLatLng(latSS, lngSS)) {
+    console.log("[pick] using sessionStorage lat/lng", latSS, lngSS);
+    return { lat: latSS, lng: lngSS, address: (qs.address || addrSS || ""), source: "sessionStorage" };
+  }
+
+  // 3) Hard fallback (never random)
+  console.warn("[pick] missing/invalid lat/lng -> fallback San Jacinto", SAN_JACINTO);
+  return { lat: SAN_JACINTO.lat, lng: SAN_JACINTO.lng, address: (qs.address || ""), source: "fallback_san_jacinto" };
+}
+
+
+
+function safeJsonParse(s, fallback){
+  try { return JSON.parse(s); } catch { return fallback; }
+}
+
+function buildSendingHereIcon(){
+  // Big bubble pin: "Sending HERE"
+  const html = `
+    <div class="hpSendPin" role="img" aria-label="Sending here">
+      <div class="hpSendTop">Sending</div>
+      <div class="hpSendBig">HERE</div>
+      <div class="hpSendTail"></div>
+    </div>
+  `;
+
+  return L.divIcon({
+    className: "hpSendPinWrap",
+    html,
+    iconSize: [160, 72],
+    iconAnchor: [80, 72], // bottom center
+  });
+}
+
+function buildProIcon(label="Pro"){
+  // HP pro pin (small but branded)
+  const html = `
+    <div class="hpProPin" role="img" aria-label="Professional">
+      <div class="hpProDot"></div>
+      <div class="hpProTxt">${escapeHtml(label)}</div>
+    </div>
+  `;
+
+  return L.divIcon({
+    className: "hpProPinWrap",
+    html,
+    iconSize: [86, 34],
+    iconAnchor: [43, 34],
+  });
+}
+
+function seedProsAround(lat, lng, count=10){
+  // Mock pros around the chosen location (until you hook real pros)
+  const out = [];
+  for (let i=0; i<count; i++){
+    const ang = Math.random() * Math.PI * 2;
+    const r = 0.003 + Math.random() * 0.012; // ~0.2–0.9 miles-ish depending on latitude
+    const dLat = Math.cos(ang) * r;
+    const dLng = Math.sin(ang) * r / Math.cos(lat * Math.PI/180);
+    out.push({
+      id: `mock_${i}`,
+      lat: lat + dLat,
+      lng: lng + dLng,
+      label: "Pro",
+    });
+  }
+  return out;
+}
+
+function isValidLatLng(lat, lng){
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lng) <= 180 &&
+    !(lat === 0 && lng === 0) // 🚫 block Gulf of Guinea
+  );
+}
+
+
+function milesBetween(lat1,lng1,lat2,lng2){
+  const R = 3958.8; // miles
+  const toRad = (d)=> d * Math.PI/180;
+  const dLat = toRad(lat2-lat1);
+  const dLng = toRad(lng2-lng1);
+  const a =
+    Math.sin(dLat/2)**2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+
+function initMap(){
+  try{
+    map = L.map("map", { zoomControl:false, attributionControl:false });
+
+    // ✅ Pick location (querystring > sessionStorage > fallback San Jacinto)
+    const pick = readPickedLocation();
+    const center = [pick.lat, pick.lng];
+
+    // ✅ Persist “truth” for later sheet snaps (pin always wins)
+    window._hpCenter = center;          // [lat,lng]
+    window._hpSendMarker = null;        // set below
+    window._hpLastGoodZoom = 15;        // fallback zoom
+    window._hpMapBounds = null;         // no fitBounds for pros (stable)
+
+    map.setView(center, 15);
+    console.log("[map] center:", center, "source:", pick.source, "address:", pick.address);
+
+    // --- Tile layer w/ loud diagnostics ---
+    const urlCarto = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+    const urlOSM   = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+
+    let tiles = L.tileLayer(urlCarto, {
+      maxZoom: 20,
+      subdomains: "abcd",
+      crossOrigin: true,
+      errorTileUrl:
+        "data:image/svg+xml;charset=UTF-8," +
+        encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+          <rect width="256" height="256" fill="#e2e8f0"/>
+          <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle"
+            font-family="Inter, Arial" font-size="14" fill="#0f172a">tile blocked</text>
+        </svg>`)
+    }).addTo(map);
+
+    let swapped = false;
+
+    tiles.on("loading", () => console.log("[tiles] loading…"));
+    tiles.on("load",    () => console.log("[tiles] loaded ✅"));
+    tiles.on("tileerror", (e) => {
+      console.warn("[tiles] tileerror:", e?.error || e);
+      if (swapped) return;
+      swapped = true;
+
+      try { map.removeLayer(tiles); } catch {}
+      tiles = L.tileLayer(urlOSM, { maxZoom: 20, crossOrigin: true }).addTo(map);
+      console.warn("[tiles] switched to OSM fallback");
+    });
+
+    // --- “Sending HERE” + pulse + radius ---
+    window._hpSendMarker = L.marker(center, {
+      icon: buildSendingHereIcon(),
+      zIndexOffset: 1000
+    }).addTo(map);
+
+    L.marker(center, {
+      icon: L.divIcon({
+        className: "hpPulseWrap",
+        html: `<div class="hpPulseRing"></div>`,
+        iconSize: [26,26],
+        iconAnchor: [13,13],
+      }),
+      zIndexOffset: 900
+    }).addTo(map);
+
+    L.circle(center, {
+      radius: 850,
+      weight: 1,
+      opacity: 0.35,
+      fillOpacity: 0.08
+    }).addTo(map);
+
+    // --- ✅ REAL PRO PINS (Firestore realtime, filtered by requested proTitle) ---
+    // NOTE: requires the helper `subscribeProsRealtime(...)` from earlier.
+    // This will show ONLY pros with:
+    //   online == true
+    //   skills array-contains normalizeSkillTitle(qs.proTitle)  (ex "Handyman")
+    // and only within MAX_MILES of the "Sending HERE" location.
+    const MAX_MILES = 25;
+
+    // ensure map layer exists for pros (subscribe will create/clear)
+    subscribeProsRealtime({
+      proTitle: qs.proTitle,
+      pickLat: pick.lat,
+      pickLng: pick.lng,
+      maxMiles: MAX_MILES
+    });
+
+    // ✅ Keep view stable (don’t fitBounds to pros)
+    window._hpMapBounds = L.latLngBounds([center]);
+
+    // ✅ remember zoom we landed on
+    window._hpLastGoodZoom = map.getZoom();
+
+    // ✅ Fix Leaflet rendering in fixed/fullscreen layouts
+    setTimeout(() => map.invalidateSize(true), 80);
+    setTimeout(() => map.invalidateSize(true), 300);
+
+    // ✅ Keep the "Sending HERE" bubble centered nicely vs sheet/header
+    setTimeout(() => keepPinFocused({ animate:false }), 120);
+
+    // Top pill text
+    const addr = (pick.address || qs.address || "").trim();
+    els.topPill.textContent = addr
+      ? `Sending ${qs.proTitle} • ${addr}`
+      : `Sending ${qs.proTitle} • location set`;
+
+  } catch (e){
+    console.error("Leaflet init failed:", e);
+  }
+}
+
+
+
+function keepPinFocused({ animate = true } = {}) {
+  if (!map) return;
+
+  const c = window._hpCenter || [33.7839, -116.9586];
+  const pinLatLng = L.latLng(c[0], c[1]);
+
+  const size = map.getSize();
+  const W = size.x, H = size.y;
+
+  // ---- Measure header + sheet (in screen pixels) ----
+  const routeEl = document.querySelector(".topRoute");
+  const routeRect = routeEl ? routeEl.getBoundingClientRect() : null;
+  const headerBottom = Math.ceil((routeRect ? routeRect.bottom : 64) + 12);
+
+  const sheetEl = document.getElementById("sheet");
+  const sheetH = sheetEl ? sheetEl.getBoundingClientRect().height : 260;
+
+  // Big bubble pin needs extra breathing room above the sheet
+  const pinBubbleExtra = 110;
+  const bottomKeep = Math.ceil(sheetH + 12 + pinBubbleExtra);
+
+  const safeTop = headerBottom;
+  const safeBottomY = H - bottomKeep;
+
+  // Desired pixel position for the pin
+  let desiredY;
+  if (safeBottomY <= safeTop + 40) {
+    desiredY = Math.round(H * 0.35);
+  } else {
+    desiredY = Math.round(safeTop + (safeBottomY - safeTop) * 0.5);
+  }
+  const desiredX = Math.round(W * 0.5);
+
+  // Current pixel position of the pin
+  const currentPt = map.latLngToContainerPoint(pinLatLng);
+
+  // ✅ IMPORTANT: Leaflet panBy moves the map pane, so we invert the delta
+  const dx = currentPt.x - desiredX;
+  const dy = currentPt.y - desiredY;
+
+  if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+
+  map.panBy([dx, dy], { animate, duration: 0.35 });
+  window._hpLastGoodZoom = map.getZoom();
+}
+
+
+
+
+
+/* ===== Pages ===== */
+async function goToPage(page){
+  blurActiveElement();
+  sheetState.page = page;
+
+  if (page === "options"){
+    els.pageTrack.style.setProperty("--pageX", "0%");
+    els.subText.textContent = "Choose your schedule tier";
+    els.subBack.style.display = "none";
+    els.promo.style.display = "";
+    els.ctaBtn.textContent = "Select";
+    snapTo(sheetState.collapsedH);
+
+    showFooterPayment("Payment method");
+  }
+
+  else if (page === "form"){
+    els.pageTrack.style.setProperty("--pageX", "-33.3333%");
+    els.subText.textContent = "Tell us what you need";
+    els.subBack.style.display = "";
+    els.subBack.textContent = "Back to options";
+    els.promo.style.display = "none";
+    els.ctaBtn.textContent = "Confirm & Send";
+    snapTo(sheetState.expandedH);
+
+    try{
+      const { label, pm } = await fetchPreferredPayment();
+      _preferredPmKey = String(pm?.methodKey || "").trim() || "";
+
+      if (_preferredPmKey.toLowerCase() !== "card") {
+        showToast("Select a card to pay.", 1400);
+        _preferredPmKey = "";
+        showFooterPayment("Payment method");
+      } else {
+        showFooterPayment(label);
+      }
+
+      updatePricePreviewRight();
+    }catch(e){
+      console.warn("Preferred PM fetch failed:", e);
+      _preferredPmKey = "";
+      showFooterPayment("Payment method");
+      updatePricePreviewRight();
+    }
+  }
+
+  else if (page === "success"){
+    els.pageTrack.style.setProperty("--pageX", "-66.6667%");
+    els.subText.textContent = "Booking confirmed";
+    els.subBack.style.display = "none";
+    els.promo.style.display = "none";
+
+    // CTA becomes “Done”
+    els.ctaBtn.textContent = "Done";
+    els.ctaBtn.disabled = false;
+
+    // Hide footer payment pill
+    showFooterPayment("Payment method");
+    const pmBtn = document.getElementById("pmFooterBtn");
+    const fallback = document.getElementById("ctaLeftFallback");
+    if (pmBtn) pmBtn.style.display = "none";
+    if (fallback) fallback.style.display = "inline";
+
+    // Right side can be blank or a simple status
+    els.ctaRight.textContent = "Matching…";
+
+    // Keep it mid/expanded so it feels like a status screen
+    snapTo(sheetState.midH);
+  }
+
+  requestAnimationFrame(() => {
+    syncTrackHeight();
+    calcSnapPoints();
+  });
+
+  updateCtaBehavior();
+}
+
+
+
+function buildTiersFromServers(proTitle, cfg, { allowFlashDropByMatch = false } = {}){
+  // ✅ Correct paths
+  const pricing = cfg?.pricing || {};
+  const active  = pricing?.tierActive || cfg?.tierActive || {};   // supports either location
+  const rates   = pricing?.tierHourly || cfg?.tierHourly || {};   // supports either location
+
+  const isOn = (k) => active[k] !== false; // default ON unless explicitly false
+
+  const rate = (k, fallback) => {
+    const v = Number(rates?.[k]);
+    return Number.isFinite(v) && v > 0 ? v : Number(fallback);
+  };
+
+  const mk = (key, label, nickname, desc, icon, offsetDays, slotText, hourly, badge) => ({
+    key, label, nickname, desc, icon, offsetDays, slotText,
+    priceText: `$${Number(hourly).toFixed(2)}/hr`,
+    badge
+  });
+
+  const tiers = [];
+
+  // FLASH DROP
+  if (isOn("flash_drop") && allowFlashDropByMatch){
+    tiers.push(mk(
+      "rushOrder",
+      "Rush Order",
+      "Flash Drop",
+      "Immediate priority for urgent needs. Best when you want the fastest response.",
+      "⚡",
+      0,
+      "Same Day (minutes/hours)",
+      rate("flash_drop", 85),
+      "fastest available"
+    ));
+  }
+
+  if (isOn("next_move")){
+    tiers.push(mk(
+      "dailySpecial",
+      "Daily Special",
+      "Next-Move",
+      "Next-day scheduling at a strong rate. Great for most standard jobs.",
+      "🧭",
+      1,
+      "Next Day",
+      rate("next_move", 60),
+      "most popular"
+    ));
+  }
+
+  if (isOn("smooth_sailing")){
+    tiers.push(mk(
+      "houseFavorite",
+      "House Favorite",
+      "Smooth Sailing",
+      "Balanced timing + value. Perfect when you want it soon without paying rush.",
+      "✨",
+      2,
+      "Two Day",
+      rate("smooth_sailing", 55),
+      "customer favorite"
+    ));
+  }
+
+  if (isOn("big_day_energy")){
+    tiers.push(mk(
+      "bigOrder",
+      "Big Order",
+      "Big Day Energy",
+      "Ideal for larger jobs or multi-step work. More time to match the right pro.",
+      "🧱",
+      3,
+      "Three Day",
+      rate("big_day_energy", 50),
+      "larger jobs"
+    ));
+  }
+
+  if (isOn("on_deck")){
+    tiers.push(mk(
+      "scheduledOrder",
+      "Scheduled Order",
+      "On-Deck",
+      "Plan ahead and lock a time window. Best for projects with flexible scheduling.",
+      "🗓️",
+      4,
+      "4+ Days",
+      rate("on_deck", 45),
+      "plan ahead"
+    ));
+  }
+
+  if (isOn("budget_boss")){
+    tiers.push(mk(
+      "valueMenu",
+      "Value Menu",
+      "Budget Boss",
+      "Lowest hourly rate when you can wait. Best value for non-urgent work.",
+      "💸",
+      14,
+      "2+ Weeks",
+      rate("budget_boss", 35),
+      "best value"
+    ));
+  }
+
+  // Safety fallback
+  if (!tiers.length){
+    tiers.push(mk(
+      "houseFavorite",
+      "House Favorite",
+      "Smooth Sailing",
+      "Currently available scheduling option.",
+      "✨",
+      2,
+      "Two Day",
+      55,
+      "available"
+    ));
+  }
+
+  return { title: `${proTitle} • options`, tiers };
+}
+
+
+
+
+/* ===== Options/Tiers ===== */
+async function renderTiers(){
+  // 1) fetch servers config for this proTitle
+  const { cfg, id } = await fetchServerConfig({ serverId: qs.serverId, proTitle: qs.proTitle });
+console.log("[servers] using serverId:", id);
+
+
+  // 2) check if Flash Drop should be shown (real pro exists nearby)
+  const pick = readPickedLocation();
+  const allowFlashDropByMatch = await hasEligibleFlashDropPro({
+    proTitle: qs.proTitle,   // must match professionals.skills array value (ex "Handyman")
+    pickLat: pick.lat,
+    pickLng: pick.lng,
+    maxMiles: 40
+  });
+
+  console.log("[pricing] tierHourly:", cfg?.pricing?.tierHourly);
+  console.log("[pricing] tierActive:", cfg?.pricing?.tierActive);
+
+
+  // 3) build tiers using servers config + match requirement
+  const { title, tiers } = buildTiersFromServers(qs.proTitle, cfg, { allowFlashDropByMatch });
+
+  sheetState.tiers = tiers;
+
+  els.topPill.textContent = routeText;
+  els.title.textContent = title;
+  if (els.promoText) els.promoText.textContent = "You’re in a good area — pros respond fast.";
+
+  els.tierList.innerHTML = "";
+
+  tiers.forEach(t => {
+    const d = addDays(todayLocal(), t.offsetDays);
+    const dateLabel = fmtDayLabel(d);
+
+    const card = document.createElement("div");
+    card.className = "tier";
+    card.dataset.key = t.key;
+
+    card.innerHTML = `
+      <div class="tierLeft">
+        <div class="tierIcon">${t.icon}</div>
+        <div class="tierMeta">
+          <div class="tierLabel">${t.label}</div>
+          <div class="tierDesc">${t.desc || ""}</div>
+          <div class="tierEta">
+            <span class="pill">${t.slotText}</span>
+            <span class="pill">${dateLabel}</span>
+          </div>
+        </div>
+      </div>
+      <div class="tierRight">
+        <div class="tierNickBig">${t.nickname}</div>
+        <div>
+          <div class="tierPrice">${t.priceText}</div>
+          <div class="tierSmall">${t.badge}</div>
+        </div>
+      </div>
+    `;
+
+    card.addEventListener("click", () => selectTier(t.key));
+    els.tierList.appendChild(card);
+  });
+
+  // ✅ fix selectedKey if it no longer exists (ex: flash drop filtered out)
+  if (!sheetState.tiers.some(t => t.key === sheetState.selectedKey)){
+    sheetState.selectedKey = sheetState.tiers[0]?.key || "";
+  }
+
+  selectTier(sheetState.selectedKey, { silent:true });
+
+  els.xBtn.onclick = () => toggleSheet();
+  els.backBtn.onclick = () => history.back();
+
+  els.subBack.onclick = () => {
+  if (sheetState.page === "form") return goToPage("options");
+};
+
+
+  requestAnimationFrame(syncTrackHeight);
+
+  console.log("[servers cfg]", qs.proTitle, cfg);
+console.log("[flashdrop eligible?]", allowFlashDropByMatch);
+console.log("[tiers built]", tiers.map(t=>t.key));
+
+}
+
+
+
+function selectTier(key, opts={}) {
+  sheetState.selectedKey = key;
+  $$(".tier", els.tierList).forEach(el => el.classList.toggle("selected", el.dataset.key === key));
+
+  const t = sheetState.tiers.find(x => x.key === key) || sheetState.tiers[0];
+  const d = addDays(todayLocal(), t.offsetDays);
+  const dateLabel = fmtDayLabel(d);
+
+  // ✅ keep left side intact (pm pill + fallback), only update fallback text
+const fallback = document.getElementById("ctaLeftFallback");
+if (fallback) fallback.textContent = `${t.label} • ${t.nickname}`;
+
+// If we are on final step, show total instead of date
+if (sheetState.page === "form"){
+  updatePricePreviewRight();
+} else {
+  els.ctaRight.textContent = `${t.slotText} • ${dateLabel}`;
+}
+
+  requestAnimationFrame(() => {
+  updateCtaPad();
+  syncTrackHeight();   // ✅ add
+  calcSnapPoints();
+});
+
+
+  if (!opts.silent){
+    const selectedEl = $(`.tier[data-key="${key}"]`, els.tierList);
+    if (selectedEl) selectedEl.scrollIntoView({ block:"nearest" });
+  }
+}
+
+/* ===== Form ===== */
+function renderJobTypes(){
+  els.jobTypeRow.innerHTML = "";
+  JOB_TYPES.forEach(type => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "jobTypeBtn";
+    b.textContent = type;
+    b.onclick = () => {
+      sheetState.jobType = type;
+      $$(".jobTypeBtn", els.jobTypeRow).forEach(x => x.classList.toggle("active", x.textContent === type));
+      showToast(`${type} selected`, 800);
+    };
+    els.jobTypeRow.appendChild(b);
+  });
+}
+
+function bindForm(){
+  renderJobTypes();
+
+  requestAnimationFrame(syncTrackHeight);
+
+  els.photoInput.addEventListener("change", () => {
+    const files = Array.from(els.photoInput.files || []);
+    if (files.length > 4){
+      showToast("Max 4 photos — trimming.", 1200);
+    }
+    sheetState.photos = files.slice(0, 4);
+    updatePhotoPreviews();
+  });
+
+  updatePhotoPreviews();
+}
+
+
+function updatePhotoPreviews(){
+  els.photoPreviewRow.innerHTML = "";
+
+  const count = sheetState.photos.length;
+  els.photoCount.textContent = `${count} / 4`;
+
+  sheetState.photos.forEach((file) => {
+    const box = document.createElement("div");
+    box.className = "photoBox";
+    const img = document.createElement("img");
+    box.appendChild(img);
+    els.photoPreviewRow.appendChild(box);
+
+    const url = URL.createObjectURL(file);
+    img.src = url;
+    img.onload = () => URL.revokeObjectURL(url);
+  });
+
+  for (let i=count; i<4; i++){
+    const box = document.createElement("div");
+    box.className = "photoBox";
+    box.innerHTML = `<div class="photoCount">+</div>`;
+    els.photoPreviewRow.appendChild(box);
+  }
+}
+
+function validateForm(){
+  const jobType = (sheetState.jobType || "").trim();
+  const scope = (els.jobScope.value || "").trim();
+
+  if (!jobType) return { ok:false, msg:"Pick a job type." };
+  if (scope.length < 10) return { ok:false, msg:"Add a little more detail." };
+
+  return { ok:true };
+}
+
+
+/* ===== Checkout ===== */
+function getSelectedTier(){
+  return sheetState.tiers.find(x => x.key === sheetState.selectedKey) || sheetState.tiers[0];
+}
+
+
+function getPaymentMethodLabel(){
+  const txt = document.getElementById("pmFooterText");
+  return (txt?.textContent || "").trim() || "Payment method";
+}
+
+
+/* ===== Cloud Function Call ===== */
+/**
+ * ✅ Replace this with your real callable.
+ * Expectation:
+ * - Creates/returns PaymentIntent (or starts crypto invoice flow, etc.)
+ * - Returns { ok:true, ... } or throws
+ */
+async function callCreatePaymentIntent(payload){
+  // Option A: if you have a global helper already:
+  if (typeof window.hpCreatePaymentIntent === "function"){
+    return await window.hpCreatePaymentIntent(payload);
+  }
+
+  // Option B: example HTTP endpoint (edit URL):
+  // const res = await fetch("/api/createPaymentIntent", { ... })
+  // return await res.json();
+
+  console.log("CALL CLOUD FUNCTION PAYLOAD:", payload);
+  // Fake success for now:
+  return { ok:true, mock:true, id:"pi_mock_123" };
+}
+
+let _cfCache = null;
+async function getCallable(name){
+  if (!_cfCache){
+    const mod = await getFbInit();
+    const fs = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-functions.js");
+    const { getFunctions, httpsCallable } = fs;
+
+    const app = mod.app || undefined;
+    const functions = getFunctions(app);
+
+    _cfCache = { httpsCallable, functions };
+  }
+
+  return _cfCache.httpsCallable(_cfCache.functions, name);
+}
+
+
+async function onConfirmAndSend() {
+  // =========================
+  // 1) Build price + validate
+  // =========================
+  const tier = getSelectedTier();
+  const hourly = parseHourlyRate(tier?.priceText);
+  const hours = 1;
+
+  const total = (Number.isFinite(hourly) ? hourly : 0) * hours;
+  const amountCents = Math.max(0, Math.round(total * 100));
+
+  if (!_preferredPmKey) {
+    showToast("Choose a payment method first.", 1300);
+    return;
+  }
+
+  // Re-validate form (in case they navigated back/forth)
+  const v = validateForm();
+  if (!v?.ok) {
+    showToast(v?.msg || "Check the form.", 1200);
+    return;
+  }
+
+  const scope = (els.jobScope?.value || "").trim();
+
+  const d = addDays(todayLocal(), tier.offsetDays);
+  const dateLabel = fmtDayLabel(d);
+
+  // IMPORTANT: this function is meant to CHARGE the saved card.
+  // So we force paymentMethod to "card" and pass preferredMethodKey for reference.
+  const payload = {
+    paymentMethod: "card",
+    preferredMethodKey: String(_preferredPmKey || "").trim(),
+
+    currency: "usd",
+    amountCents,
+
+    tierKey: tier.key,
+    tierLabel: `${tier.label} • ${tier.nickname}`,
+    hourlyRate: hourly,
+    hours,
+    scheduleDate: dateLabel,
+
+    jobType: sheetState.jobType,
+    scope,
+
+    photoCount: Array.isArray(sheetState.photos) ? sheetState.photos.length : 0,
+
+    address: qs.address || null,
+    proTitle: qs.proTitle || null,
+
+    createdAtISO: new Date().toISOString(),
+    source: "bookingflow",
+  };
+
+  // =========================
+  // 2) UI lock
+  // =========================
+  const prevBtnText = els.ctaBtn?.textContent || "Confirm & Send";
+  try {
+    els.ctaBtn.disabled = true;
+    els.ctaBtn.textContent = "Processing…";
+
+    // =========================
+    // 3) Call Cloud Function
+    // =========================
+    // Uses your helper from earlier:
+    //   async function getCallable(name){ ... }
+    const fn = await getCallable("createJobAndChargeSavedCard");
+    const res = await fn(payload);
+
+    const out = res?.data || null;
+    if (!out?.ok) {
+      throw new Error(out?.error || "payment_failed");
+    }
+
+    // =========================
+    // 4) Handle Stripe next actions (3DS)
+    // =========================
+    // Expected backend shape (recommended):
+    // out.payment = { status, clientSecret, paymentIntentId }
+    // out.jobId = "..."
+    const p = out.payment || {};
+
+    if (p.status === "requires_action") {
+  const clientSecret = p.clientSecret || p.client_secret;
+
+  if (!clientSecret) {
+    showToast("Verification needed, but missing client secret.", 1800);
+    return;
+  }
+
+  if (!stripe) {
+    showToast("Stripe didn’t load. Refresh and try again.", 1800);
+    return;
+  }
+
+  const result = await stripe.confirmCardPayment(clientSecret);
+
+  if (result.error) {
+    console.error("[stripe] confirmCardPayment error:", result.error);
+    showToast(result.error.message || "Card verification failed.", 1800);
+    return;
+  }
+
+  const pi = result.paymentIntent;
+  if (pi?.status === "succeeded") {
+  showToast("Booked ✅", 1200);
+
+  const meta = document.getElementById("successJobMeta");
+  const jobId = out?.jobId || out?.jobCode || "";
+  if (meta && jobId){
+    meta.style.display = "inline-block";
+    meta.textContent = `Job Code: ${jobId}`;
+  }
+
+  await goToPage("success");
+  return;
+}
+
+
+  showToast(`Payment status: ${pi?.status || "unknown"}`, 1600);
+  return;
+}
+
+
+
+    // =========================
+    // 5) Success
+    // =========================
+    showToast("Booked ✅", 1200);
+console.log("PAYMENT RESULT:", out);
+
+// Optional: show jobId/jobCode if backend returns it
+const meta = document.getElementById("successJobMeta");
+const jobId = out?.jobId || out?.jobCode || "";
+if (meta && jobId){
+  meta.style.display = "inline-block";
+  meta.textContent = `Job Code: ${jobId}`;
+}
+
+await goToPage("success");
+return;
+
+
+    // Optional: redirect to success page with jobId
+    // if (out.jobId) location.href = `/bookingConfirmed.html?jobId=${encodeURIComponent(out.jobId)}`;
+
+  } catch (err) {
+    console.error("[onConfirmAndSend] failed:", err);
+    showToast("Payment failed — try again.", 1400);
+  } finally {
+    if (els.ctaBtn) {
+      els.ctaBtn.disabled = false;
+      els.ctaBtn.textContent = prevBtnText;
+    }
+  }
+}
+
+/* ===== Drag rules ===== */
+function canStartDragFrom(e){
+  const t = e.target;
+
+  // On form/checkout: avoid drag when interacting with controls unless handle/head
+  if (sheetState.page !== "options"){
+    if (t.closest("input") || t.closest("textarea") || t.closest("button") || t.closest("label")) {
+      if (t.closest(".handleWrap") || t.closest(".sheetHead")) return true;
+      return false;
+    }
+  }
+
+  if (t.closest(".handleWrap")) return true;
+  if (t.closest(".sheetHead")) return true;
+
+  if (t.closest(".sheetBody")){
+    return $("#sheetBody").scrollTop <= 0;
+  }
+  return true;
+}
+
+function onDragStart(clientY){
+  sheetState.dragging = true;
+  sheetState.startY = clientY;
+  sheetState.startH = sheetState.h;
+  sheetState.lastMoveAt = performance.now();
+  sheetState.lastClientY = clientY;
+  sheetState.vY = 0;
+  els.sheet.classList.add("isDragging");
+}
+
+function onDragMove(clientY){
+  if (!sheetState.dragging) return;
+
+  const dy = clientY - sheetState.startY;
+  let nextH = sheetState.startH - dy;
+
+  const minH = sheetState.collapsedH;
+  const maxH = sheetState.expandedH;
+
+  if (nextH < minH) nextH = minH - (minH - nextH) * 0.25;
+  if (nextH > maxH) nextH = maxH + (nextH - maxH) * 0.25;
+
+  const now = performance.now();
+  const dt = Math.max(1, now - sheetState.lastMoveAt);
+  sheetState.vY = (clientY - sheetState.lastClientY) / dt;
+  sheetState.lastMoveAt = now;
+  sheetState.lastClientY = clientY;
+
+  applySheetH(nextH);
+}
+
+function onDragEnd(){
+  if (!sheetState.dragging) return;
+  sheetState.dragging = false;
+  els.sheet.classList.remove("isDragging");
+
+  const v = sheetState.vY;
+
+  // On form/checkout: prefer mid/expanded, avoid full collapse
+  if (sheetState.page !== "options"){
+    if (Math.abs(v) > 0.35){
+      if (v > 0) snapTo(sheetState.midH);
+      else snapTo(sheetState.expandedH);
+      return;
+    }
+    const h = sheetState.h;
+    const best = (Math.abs(h - sheetState.expandedH) < Math.abs(h - sheetState.midH)) ? sheetState.expandedH : sheetState.midH;
+    snapTo(best);
+    return;
+  }
+
+  // Options page
+  if (Math.abs(v) > 0.35){
+    if (v > 0) snapTo(sheetState.collapsedH);
+    else snapTo(sheetState.expandedH);
+    return;
+  }
+  snapToNearest();
+}
+
+function bindSheetDrag(){
+  const start = (e) => {
+    if (!canStartDragFrom(e)) return;
+    if (e.type === "mousedown" && e.button !== 0) return;
+
+    const body = $("#sheetBody");
+    if (e.target.closest(".sheetBody") && body.scrollTop > 0) return;
+
+    e.preventDefault();
+    const clientY = (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY;
+    onDragStart(clientY);
+
+    window.addEventListener("mousemove", move, { passive:false });
+    window.addEventListener("mouseup", end, { passive:true });
+    window.addEventListener("touchmove", move, { passive:false });
+    window.addEventListener("touchend", end, { passive:true });
+    window.addEventListener("touchcancel", end, { passive:true });
+  };
+
+  const move = (e) => {
+    if (!sheetState.dragging) return;
+    e.preventDefault();
+    const clientY = (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY;
+    onDragMove(clientY);
+  };
+
+  const end = () => {
+    window.removeEventListener("mousemove", move);
+    window.removeEventListener("mouseup", end);
+    window.removeEventListener("touchmove", move);
+    window.removeEventListener("touchend", end);
+    window.removeEventListener("touchcancel", end);
+    onDragEnd();
+  };
+
+  els.handle.addEventListener("touchstart", start, { passive:false });
+  els.handle.addEventListener("mousedown", start, { passive:false });
+
+  $(".sheetHead")?.addEventListener("touchstart", start, { passive:false });
+  $(".sheetHead")?.addEventListener("mousedown", start, { passive:false });
+
+  els.scrim.addEventListener("click", () => {
+    if (sheetState.page === "options") snapTo(sheetState.collapsedH);
+    else snapTo(sheetState.midH);
+  });
+}
+
+function updateCtaBehavior(){
+  els.ctaBtn.onclick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    blurActiveElement();
+
+    if (sheetState.page === "options"){
+      goToPage("form");
+      return;
+    }
+
+    if (sheetState.page === "form"){
+      onConfirmAndSend();
+      return;
+    }
+
+    if (sheetState.page === "success"){
+      location.href = "dashboard.html";
+      return;
+    }
+  };
+
+  els.ctaBtn.disabled = false;
+}
+
+
+
+async function openPaymentPicker(){
+  try{
+    const clientId = getClientId();
+    if (!clientId) return showToast("Sign in first.", 1200);
+
+    console.log("[pm] loading paymentMethodsSheet…");
+
+    const mod = await import("./widgets/paymentMethodsSheet.js");
+
+    await mod.openPaymentMethodsSheet({
+  userId: clientId,
+  userCollection: "clients",
+  onSelectMethod: async (picked) => {
+  await setPreferredPaymentInFirestore(picked.raw || picked);
+
+  const { label, pm } = await fetchPreferredPayment();
+  _preferredPmKey = String(pm?.methodKey || "").trim() || "";
+  showFooterPayment(label);
+
+  showToast("Payment method updated", 900);
+},
+});
+  } catch (e){
+    console.error(e);
+    showToast("Couldn’t open payment methods.", 1200);
+  }
+}
+
+
+
+/* ===== Init ===== */
+async function startBookingFlowApp(){
+  initMap();
+  await renderTiers();
+  bindForm();
+
+
+  updateCtaPad();
+
+  requestAnimationFrame(() => {
+    calcSnapPoints();
+    goToPage("options");
+    applySheetH(sheetState.collapsedH);
+
+    const pmFooterBtn = document.getElementById("pmFooterBtn");
+    pmFooterBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openPaymentPicker();
+    });
+  });
+
+  bindSheetDrag();
+  updateCtaBehavior();
+
+  window.addEventListener("resize", () => {
+    requestAnimationFrame(() => {
+      updateCtaPad();
+      calcSnapPoints();
+      sheetState.h = clamp(sheetState.h, sheetState.collapsedH, sheetState.expandedH);
+      applySheetH(sheetState.h);
+      setTimeout(() => map?.invalidateSize(true), 80);
+    });
+  });
+}
+
+window.addEventListener("load", async () => {
+  try {
+    await requireSignedInAndAuthorized();
+  } catch (e) {
+    console.error("[bookingflow] auth/init failed:", e);
+    showAuthGate("Can’t load booking", "Open console for details.", true, "Go to Dashboard", "dashboard.html");
+    return;
+  }
+  await startBookingFlowApp();
+});
+
+window.addEventListener("beforeunload", () => {
+  try { _unsubPros?.(); } catch {}
+});
+
+  </script>
+</body>
+
+
+</html>

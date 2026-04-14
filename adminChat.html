@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en" class="overflow-x-hidden">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin • Chat</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --hp:#10B981;
+      --hp-dark:#059669;
+    }
+    html,body { height:100%; }
+    body {
+      font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    }
+    .ios-scroll { -webkit-overflow-scrolling: touch; }
+  </style>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-storage-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-check-compat.js"></script>
+
+  <!-- Firebase init (Compat) -->
+  <script src="/widgets/firebase/firebaseinit-compat.js?v=2025-09-11"></script>
+
+  <!-- Shared Admin Header -->
+  <script src="/widgets/adminHeader.js"></script>
+</head>
+<body class="bg-emerald-50 text-slate-900 overflow-x-hidden">
+
+  <!-- Shared top nav / chrome -->
+  <div id="admin-header"></div>
+
+  <!-- Mobile backdrop -->
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-black/40 z-30 hidden md:hidden"></div>
+
+  <!-- Shell: sidebar + chat pane (sits under shared header) -->
+  <div class="min-h-[100svh] grid grid-cols-1 md:grid-cols-[280px,1fr] lg:grid-cols-[320px,1fr]">
+
+    <!-- Left: Conversations (off-canvas on mobile) -->
+    <aside id="sidebar"
+      class="fixed inset-y-0 left-0 z-40 w-[88%] max-w-[360px] transform -translate-x-full transition-transform duration-200 ease-out
+             border-r border-emerald-100 bg-white flex flex-col min-h-0
+             md:static md:translate-x-0 md:w-auto md:max-w-none">
+
+      <!-- Mobile close -->
+      <div class="md:hidden px-3 py-2 border-b border-emerald-100">
+        <button id="closeSidebarBtn"
+          class="p-2 rounded-lg border border-emerald-200 text-emerald-800 hover:bg-emerald-50"
+          aria-label="Close conversations">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Sidebar header -->
+      <div class="px-4 py-3 bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow">
+        <div class="flex items-center gap-3">
+          <div class="h-9 w-9 rounded-xl bg-white/15 grid place-items-center shadow-inner">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 0 1-3.93-.8L3 20l.93-3.72A7.67 7.67 0 0 1 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8Z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="text-xs/4 opacity-90">Handy People • Admin</div>
+            <h1 class="text-lg font-semibold tracking-tight">Support Chat</h1>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search -->
+      <div class="p-3 sticky top-0 bg-white z-10">
+        <div class="relative">
+          <input id="searchInput"
+            class="w-full rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            placeholder="Search conversations or Pro UID..." />
+          <button id="clearSearch"
+            class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 hidden"
+            title="Clear">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1.707-10.293a1 1 0 00-1.414-1.414L10 6.586 9.707 6.293A1 1 0 108.293 7.707L8.586 8l-.293.293a1 1 0 101.414 1.414L10 9.414l.293.293a1 1 0 001.414-1.414L11.414 8l.293-.293z" clip-rule="evenodd"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Conversation list -->
+      <div id="convList" class="flex-1 min-h-0 overflow-y-auto divide-y divide-emerald-50 ios-scroll"></div>
+
+      <!-- Start new chat -->
+      <div class="p-3 border-t border-emerald-100 pb-6">
+        <button id="startChatBtn"
+          class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6"/>
+          </svg>
+          Start new chat
+        </button>
+        <p class="text-[11px] text-slate-500 mt-2">
+          Starts a thread with a Pro by UID (one active thread per pro). You can auto-add admins.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Right: Chat pane -->
+    <main class="flex flex-col h-[calc(100vh-0px)] min-h-0 bg-emerald-50/50">
+
+      <!-- Chat header -->
+      <div id="chatHeader" class="h-[56px] md:h-[64px] shrink-0 flex items-center gap-3 px-3 md:px-4 border-b border-emerald-100 bg-white">
+        <!-- Mobile: open sidebar -->
+        <button id="openSidebarBtn"
+          class="md:hidden -ml-1 p-2 rounded-lg border border-emerald-200 text-emerald-800 hover:bg-emerald-50"
+          aria-label="Open conversations" aria-expanded="false" aria-controls="sidebar">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+
+        <div class="h-10 w-10 rounded-xl bg-emerald-100 grid place-items-center">
+          <span class="text-emerald-700 font-bold" id="proInitial">?</span>
+        </div>
+        <div class="flex-1">
+          <div class="text-xs text-slate-500" id="chatSub">Select a conversation</div>
+          <div class="flex items-center gap-2">
+            <h2 id="chatTitle" class="text-base font-semibold">No chat opened</h2>
+            <span id="presenceDot" class="h-2.5 w-2.5 rounded-full bg-gray-300"></span>
+            <span id="presenceText" class="text-xs text-slate-500">Offline</span>
+            <span id="storeBadge" class="ml-2 hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Store: 0</span>
+            <span id="joinBadge" class="ml-2 hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Joined</span>
+          </div>
+        </div>
+
+        <button id="soundBtn"
+          class="ml-auto rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-50">
+          🔔 Sound: On
+        </button>
+        <button id="archiveBtn"
+          class="hidden ml-2 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-50">
+          Archive
+        </button>
+      </div>
+
+      <!-- Empty state / Live floor -->
+      <div id="emptyState" class="flex-1 min-h-0 px-6 py-10 grid place-items-center">
+        <div class="text-center max-w-md">
+          <div class="mx-auto mb-4 h-14 w-14 rounded-2xl bg-emerald-100 text-emerald-700 grid place-items-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-3.93-.8L3 20l.93-3.72A7.67 7.67 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold">No conversation selected</h3>
+          <p class="text-sm text-slate-600 mt-1">
+            Pick a chat on the left to view messages, or start a new thread with a Pro.
+          </p>
+          <div class="mt-4">
+            <button id="emptyStartBtn"
+              class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2.5">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6"/>
+              </svg>
+              Start new chat
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-3">
+            Tip: Archived threads won’t appear as active until unarchived.
+          </p>
+        </div>
+      </div>
+
+      <!-- Live Store Floor (shown when no chat selected) -->
+      <div id="storeFloor" class="flex-1 min-h-0 px-6 py-6 hidden">
+        <div class="max-w-4xl mx-auto w-full">
+          <div class="mb-2 flex items-center justify-between">
+            <h3 class="text-base font-semibold text-slate-800">Live Store Floor</h3>
+            <div class="text-xs text-slate-500" id="storeMeta"></div>
+          </div>
+          <svg id="storeSvg" viewBox="0 0 1000 600"
+               class="w-full rounded-2xl bg-white shadow border border-emerald-100"></svg>
+          <div id="storeLegend" class="mt-3 text-xs text-slate-500">
+            • Green dots = active guests · Auto-removes when they leave · Positions are approximate
+          </div>
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div id="messages"
+           class="hidden flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 sm:p-3 md:p-4 scroll-smooth bg-emerald-50/60"></div>
+
+      <!-- Composer -->
+      <div id="composerBar" class="hidden border-t border-emerald-100 bg-white shrink-0 pb-2">
+        <div class="max-w-none md:max-w-screen-lg mx-auto p-3 flex items-center gap-2">
+          <input id="fileInput" type="file" class="hidden" />
+          <button id="attachBtn"
+            class="rounded-lg border border-emerald-200 p-2 text-slate-700 hover:bg-emerald-50"
+            title="Attach file">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.44 11.05l-9.19 9.19a6 6 0 11-8.49-8.49l10.6-10.6a4 4 0 115.66 5.66L9.88 17.35a2 2 0 11-2.83-2.83l9.19-9.19"/>
+            </svg>
+          </button>
+          <input id="composer"
+            class="flex-1 rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            placeholder="Type a message…" />
+          <button id="sendBtn"
+            class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2.5">
+            Send
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Claim modal -->
+  <div id="claimModal" class="fixed inset-0 hidden items-center justify-center bg-black/40 z-50">
+    <div class="bg-white rounded-2xl shadow-xl w-[480px] max-w-[92vw] p-5">
+      <h3 class="text-lg font-semibold">Join conversation?</h3>
+      <p class="text-sm text-slate-600 mt-1">
+        This thread was opened by Pro <span id="claimProUid" class="font-mono text-slate-800"></span> and currently has no admin participant.
+        Accept to join and start messaging.
+      </p>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="btnDeclineClaim"
+          class="px-3 py-2 text-sm rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50">
+          Cancel
+        </button>
+        <button id="btnAcceptClaim" type="button"
+          class="px-3 py-2 text-sm rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">
+          Accept & Join
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sounds -->
+  <audio id="newThreadSound" preload="auto">
+    <source src="/sounds/new-thread.mp3" type="audio/mpeg" />
+  </audio>
+  <audio id="archiveSound" preload="auto">
+    <source src="/sounds/archive.mp3" type="audio/mpeg" />
+  </audio>
+
+  <script>
+    // --- Store presence globals ---
+    const storeId =
+      new URLSearchParams(location.search).get('store') || 'homepage';
+
+    const storeSvg    = document.getElementById('storeSvg');
+    const storeMeta   = document.getElementById('storeMeta');
+    const storeBadge  = document.getElementById('storeBadge');
+    const storeFloor  = document.getElementById('storeFloor');
+
+    let storeUnsub = null;
+    const NS = 'http://www.w3.org/2000/svg';
+
+    // Firebase shorthands
+    const auth  = firebase.auth();
+    const db    = firebase.firestore();
+    const rtdb  = firebase.database();
+    const store = firebase.storage();
+    const FVS   = firebase.firestore.FieldValue;
+
+    // DOM refs
+    const convListEl   = document.getElementById('convList');
+    const messagesEl   = document.getElementById('messages');
+    const composerEl   = document.getElementById('composer');
+    const sendBtn      = document.getElementById('sendBtn');
+    const attachBtn    = document.getElementById('attachBtn');
+    const fileInput    = document.getElementById('fileInput');
+    const searchInput  = document.getElementById('searchInput');
+    const clearSearch  = document.getElementById('clearSearch');
+    const startChatBtn = document.getElementById('startChatBtn');
+    const chatTitle    = document.getElementById('chatTitle');
+    const chatSub      = document.getElementById('chatSub');
+    const presenceDot  = document.getElementById('presenceDot');
+    const presenceText = document.getElementById('presenceText');
+    const proInitial   = document.getElementById('proInitial');
+    const archiveBtn   = document.getElementById('archiveBtn');
+    const joinBadge    = document.getElementById('joinBadge');
+
+    const emptyState   = document.getElementById('emptyState');
+    const composerBar  = document.getElementById('composerBar');
+
+    // Claim modal
+    const claimModal   = document.getElementById('claimModal');
+    const claimProUid  = document.getElementById('claimProUid');
+    const btnAccept    = document.getElementById('btnAcceptClaim');
+    const btnDecline   = document.getElementById('btnDeclineClaim');
+
+    // Sound
+    const soundBtn       = document.getElementById('soundBtn');
+    const newThreadSound = document.getElementById('newThreadSound');
+    const archiveSound   = document.getElementById('archiveSound');
+
+    const SOUND_PREF_KEY = 'hp_admin_sound';
+    let soundEnabled = (localStorage.getItem(SOUND_PREF_KEY) ?? 'on') === 'on';
+    let audioArmed   = false;
+    let knownNoAdmin = new Set();
+    let listHydrated = false;
+
+    let messagesUnsub = null;
+    let listUnsub     = null;
+    let presenceOff   = null;
+
+    let currentConvId = null;
+    let currentProUid = null;
+    let joined        = false;
+    let archived      = false;
+
+    const ZONES = {
+      '/': { x: 0.5, y: 0.5 }
+    };
+
+    function zoneFor(path = '') {
+      let match = null, maxLen = -1;
+      for (const k of Object.keys(ZONES)) {
+        if (path.startsWith(k) && k.length > maxLen) {
+          match = ZONES[k]; maxLen = k.length;
+        }
+      }
+      return match;
+    }
+
+    function showEmptyState() {
+      if (!emptyState || !messagesEl) return;
+      emptyState.classList.add('hidden');
+      storeFloor?.classList.remove('hidden');
+
+      messagesEl.classList.add('hidden');
+      composerBar?.classList.add('hidden');
+      chatTitle.textContent = 'No chat opened';
+      chatSub.textContent   = 'Live store activity';
+      setComposerEnabled(false);
+    }
+
+    function showMessages() {
+      storeFloor?.classList.add('hidden');
+      emptyState.classList.add('hidden');
+      messagesEl.classList.remove('hidden');
+      composerBar?.classList.remove('hidden');
+    }
+
+    function setSoundUI() {
+      if (!soundBtn) return;
+      soundBtn.textContent = soundEnabled ? '🔔 Sound: On' : '🔕 Sound: Off';
+      soundBtn.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
+      localStorage.setItem(SOUND_PREF_KEY, soundEnabled ? 'on' : 'off');
+    }
+
+    async function armAudioOnce() {
+      if (audioArmed) return;
+      try {
+        await newThreadSound.play();
+        newThreadSound.pause();
+        newThreadSound.currentTime = 0;
+        if (archiveSound) {
+          await archiveSound.play();
+          archiveSound.pause();
+          archiveSound.currentTime = 0;
+        }
+        audioArmed = true;
+        maybeRequestNotificationPermission();
+      } catch (_) {}
+    }
+
+    function drawFloorBase() {
+      if (!storeSvg) return;
+      storeSvg.innerHTML = '';
+
+      const outer = document.createElementNS(NS, 'rect');
+      outer.setAttribute('x', '20');
+      outer.setAttribute('y', '20');
+      outer.setAttribute('width', '960');
+      outer.setAttribute('height', '560');
+      outer.setAttribute('rx', '20');
+      outer.setAttribute('fill', '#ffffff');
+      outer.setAttribute('stroke', '#d1fae5');
+      outer.setAttribute('stroke-width', '2');
+      storeSvg.appendChild(outer);
+
+      const title = document.createElementNS(NS, 'text');
+      title.setAttribute('x', '40');
+      title.setAttribute('y', '54');
+      title.setAttribute('font-size', '14');
+      title.setAttribute('fill', '#047857');
+      title.textContent = 'Lobby';
+      storeSvg.appendChild(title);
+    }
+
+    function seeded01(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0) / 4294967295;
+    }
+
+    function renderGuests(guests) {
+      drawFloorBase();
+      const entries = Object.entries(guests || {});
+      const now = Date.now();
+      const active = entries.filter(([, g]) => (now - (g.last || 0)) < 60000);
+
+      active.slice(0, 300).forEach(([id, g]) => {
+        const z  = zoneFor(g.path) || {};
+        const fx = g.x ?? z.x ?? seeded01(id);
+        const fy = g.y ?? z.y ?? seeded01(id + 'y');
+
+        const cx = 20 + Math.max(0, Math.min(960, Math.floor(fx * 960)));
+        const cy = 20 + Math.max(0, Math.min(560, Math.floor(fy * 560)));
+
+        const dot = document.createElementNS(NS, 'circle');
+        dot.setAttribute('cx', cx);
+        dot.setAttribute('cy', cy);
+        dot.setAttribute('r', '7');
+        dot.setAttribute('fill', '#10B981');
+        dot.setAttribute('opacity', '0.95');
+
+        const ring = document.createElementNS(NS, 'circle');
+        ring.setAttribute('cx', cx);
+        ring.setAttribute('cy', cy);
+        ring.setAttribute('r', '10');
+        ring.setAttribute('fill', 'none');
+        ring.setAttribute('stroke', '#a7f3d0');
+        ring.setAttribute('stroke-width', '2');
+        ring.style.transition = 'r 400ms ease, opacity 400ms ease';
+        setTimeout(() => {
+          ring.setAttribute('r', '14');
+          ring.setAttribute('opacity', '0');
+        }, 20);
+
+        dot.addEventListener('mouseenter', () => {
+          storeMeta.textContent = `Viewing: ${g.path || '/'} · since ${
+            g.since ? new Date(g.since).toLocaleTimeString() : 'just now'
+          }`;
+        });
+
+        storeSvg.appendChild(ring);
+        storeSvg.appendChild(dot);
+      });
+
+      const n = active.length;
+      storeBadge.classList.toggle('hidden', n === 0);
+      storeBadge.textContent = `Store: ${n}`;
+      storeMeta.textContent  = n ? `${n} active guest${n>1?'s':''} · updates live` : 'No active guests';
+    }
+
+    function subscribeStorePresence() {
+      if (storeUnsub) {
+        const ref = rtdb.ref(`storePresence/${storeId}/guests`);
+        ref.off('value', storeUnsub);
+        storeUnsub = null;
+      }
+      const ref = rtdb.ref(`storePresence/${storeId}/guests`);
+      const cb = (snap) => renderGuests(snap.val());
+      ref.on('value', cb);
+      storeUnsub = cb;
+    }
+
+    async function playArchiveSound() {
+      if (!soundEnabled || !audioArmed) return;
+      try {
+        if (archiveSound) {
+          archiveSound.currentTime = 0;
+          await archiveSound.play();
+          return;
+        }
+        throw new Error('no-archive-sound');
+      } catch (_) {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.value = 620;
+          g.gain.value = 0.0015;
+          o.connect(g); g.connect(ctx.destination);
+          o.start();
+          setTimeout(() => { o.stop(); ctx.close(); }, 160);
+        } catch (_) {}
+      }
+    }
+
+    async function maybePlayNewThreadChime() {
+      if (!soundEnabled || !audioArmed) return;
+      try {
+        newThreadSound.currentTime = 0;
+        await newThreadSound.play();
+      } catch (_) {}
+    }
+
+    function maybeRequestNotificationPermission() {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'default') {
+        Notification.requestPermission().catch(()=>{});
+      }
+    }
+
+    function maybeNotifyBrowser(title, body, tag) {
+      if (!('Notification' in window)) return;
+      if (Notification.permission !== 'granted') return;
+      if (!document.hidden) return;
+      try { new Notification(title, { body, tag }); } catch (_) {}
+    }
+
+    ['click','pointerdown','keydown','touchstart'].forEach(evt => {
+      window.addEventListener(evt, armAudioOnce, { once: true, passive: true });
+    });
+
+    if (soundBtn) {
+      soundBtn.addEventListener('click', async () => {
+        await armAudioOnce();
+        soundEnabled = !soundEnabled;
+        setSoundUI();
+        if (soundEnabled) maybeRequestNotificationPermission();
+      });
+    }
+    setSoundUI();
+    if (soundEnabled) maybeRequestNotificationPermission();
+
+    function setComposerEnabled(on) {
+      composerEl.disabled = !on;
+      sendBtn.disabled = !on;
+      attachBtn.disabled = !on;
+      composerEl.placeholder = on ? 'Type a message…' : 'Join to start messaging…';
+      sendBtn.classList.toggle('opacity-60', !on);
+      sendBtn.classList.toggle('cursor-not-allowed', !on);
+    }
+
+    function el(tag, cls='', html='') {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (html) e.innerHTML = html;
+      return e;
+    }
+
+    function timeAgo(ts) {
+      if (!ts) return '';
+      const d = ts?.toDate ? ts.toDate() : new Date(ts);
+      const diff = Math.floor((Date.now() - d.getTime())/1000);
+      if (diff < 60) return `${diff}s`;
+      if (diff < 3600) return `${Math.floor(diff/60)}m`;
+      if (diff < 86400) return `${Math.floor(diff/3600)}h`;
+      return d.toLocaleDateString();
+    }
+
+    function formatClock(ts) {
+      if (!ts) return '';
+      const d = ts?.toDate ? ts.toDate() : new Date(ts);
+      const h = d.getHours()%12 || 12;
+      const m = String(d.getMinutes()).padStart(2,'0');
+      return `${h}:${m} ${d.getHours()>=12?'PM':'AM'}`;
+    }
+
+    function setPresenceUI(state, last) {
+      if (!joined) {
+        presenceDot.classList.remove('bg-emerald-500');
+        presenceDot.classList.add('bg-gray-300');
+        presenceText.textContent = 'Join to chat';
+        return;
+      }
+      if (state === 'online') {
+        presenceDot.classList.remove('bg-gray-300');
+        presenceDot.classList.add('bg-emerald-500');
+        presenceText.textContent = 'Online';
+      } else {
+        presenceDot.classList.remove('bg-emerald-500');
+        presenceDot.classList.add('bg-gray-300');
+        presenceText.textContent = last
+          ? `Offline · ${new Date(last).toLocaleString()}`
+          : 'Offline';
+      }
+    }
+
+    function watchPresence(proUid) {
+      if (presenceOff) presenceOff();
+      const ref = rtdb.ref(`status/${proUid}`);
+      const cb = (snap) => {
+        const v = snap.val();
+        setPresenceUI(v?.state, v?.last_changed);
+      };
+      ref.on('value', cb);
+      presenceOff = () => ref.off('value', cb);
+    }
+
+    async function markDeliveredIfNeeded(docSnap, myUid) {
+      try {
+        const m = docSnap.data();
+        if (m.senderId === myUid) return;
+        const delivered = m.deliveredTo || {};
+        if (delivered[myUid]) return;
+        await docSnap.ref.update({ [`deliveredTo.${myUid}`]: true });
+      } catch(e) {}
+    }
+
+    async function markReadBatchForVisible(docSnaps, myUid) {
+      const ops = [];
+      for (const d of docSnaps) {
+        const m = d.data();
+        if (m.senderId === myUid) continue;
+        const readBy = m.readBy || {};
+        if (readBy[myUid]) continue;
+        ops.push(d.ref.update({ [`readBy.${myUid}`]: firebase.firestore.Timestamp.now() }));
+        if (ops.length >= 30) break;
+      }
+      if (ops.length) {
+        try { await Promise.all(ops); } catch(e) {}
+      }
+    }
+
+    function renderMessage(m, mine, proUid) {
+      const wrap = el('div', `flex ${mine ? 'justify-end' : 'justify-start'} my-1`);
+      const sys = m.type === 'system';
+
+      const bubble = el('div',
+        sys
+          ? 'max-w-[88%] rounded-lg px-3 py-1.5 text-xs text-slate-600 bg-transparent italic'
+          : `max-w-[78%] rounded-2xl px-3.5 py-2.5 text-sm shadow ${mine ? 'bg-emerald-600 text-white' : 'bg-white text-slate-900 border border-emerald-100'}`
+      );
+
+      if (sys) {
+        bubble.textContent = m.text || '[system]';
+        wrap.appendChild(bubble);
+        return wrap;
+      }
+
+      const content = el('div', 'break-words whitespace-pre-wrap');
+      if (m.text) {
+        content.textContent = m.text;
+      } else if (m.attachmentName) {
+        const a = el('a', 'underline', m.attachmentName);
+        a.href = m.attachmentUrl || '#';
+        a.target = '_blank';
+        content.appendChild(a);
+      } else {
+        content.textContent = '[message]';
+      }
+      bubble.appendChild(content);
+
+      const footer = el('div', `mt-1 flex items-center gap-2 text-[11px] ${mine ? 'text-white/80' : 'text-slate-500'}`);
+      footer.appendChild(el('span','', formatClock(m.createdAt)));
+
+      if (mine) {
+        const delivered = (m.deliveredTo||{})[proUid] === true;
+        const read = !!(m.readBy||{})[proUid];
+        const icon = el('span','inline-flex items-center');
+        icon.innerHTML = read
+          ? '<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M2 12l5 5L22 4" /></svg>'
+          : '<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M4 12l6 6L20 6" /></svg>';
+        footer.appendChild(icon);
+        footer.appendChild(el('span','', read ? 'Read' : (delivered ? 'Delivered' : 'Sent')));
+      }
+
+      bubble.appendChild(footer);
+      wrap.appendChild(bubble);
+      return wrap;
+    }
+
+    function subscribeMessages(convId) {
+      if (messagesUnsub) { try { messagesUnsub(); } catch(_) {} messagesUnsub = null; }
+      messagesEl.innerHTML = '';
+      if (!convId) return;
+
+      const myUid   = auth.currentUser?.uid;
+      const convRef = db.collection('conversations').doc(convId);
+
+      const q = convRef.collection('messages')
+        .orderBy('createdAt','asc')
+        .limit(500);
+
+      messagesUnsub = q.onSnapshot(async (snap) => {
+        messagesEl.innerHTML = '';
+        const docSnaps = [];
+        snap.forEach(ds => docSnaps.push(ds));
+
+        for (const ds of docSnaps) {
+          const m = ds.data() || {};
+          const mine = m.senderId === myUid;
+          messagesEl.appendChild(renderMessage(m, mine, currentProUid));
+          markDeliveredIfNeeded(ds, myUid).catch(()=>{});
+        }
+
+        markReadBatchForVisible(docSnaps.slice(-50), myUid).catch(()=>{});
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }, (err) => {
+        console.error('[messages] listen error:', err);
+        setComposerEnabled(joined && !archived);
+      });
+    }
+
+    function subscribeConversationList(filterText='') {
+      if (listUnsub) listUnsub();
+
+      const convRef = db.collection('conversations')
+        .orderBy('updatedAt','desc')
+        .limit(100);
+
+      listUnsub = convRef.onSnapshot((snap) => {
+        convListEl.innerHTML = '';
+        const ft = (filterText || '').trim().toLowerCase();
+        const currentNoAdmin = new Set();
+
+        snap.forEach(ds => {
+          const d = ds.data() || {};
+          const proId  = d.proId || ds.id || '';
+          const last   = (d.lastMessage || '').toLowerCase();
+          const admins = (d.participants?.adminIds) || [];
+          const isNoAdmin = admins.length === 0;
+          if (isNoAdmin) currentNoAdmin.add(ds.id);
+
+          const match = !ft ||
+            ds.id.toLowerCase().includes(ft) ||
+            proId.toLowerCase().includes(ft) ||
+            last.includes(ft);
+
+          if (match) convListEl.appendChild(renderConversationItem(ds.id, d));
+        });
+
+        if (!convListEl.children.length) {
+          const empty = document.createElement('div');
+          empty.className = 'px-4 py-6 text-sm text-slate-500';
+          empty.textContent = filterText
+            ? 'No conversations match your search.'
+            : 'No conversations yet.';
+          convListEl.appendChild(empty);
+        }
+
+        if (!listHydrated) {
+          knownNoAdmin = currentNoAdmin;
+          listHydrated = true;
+        } else {
+          for (const id of currentNoAdmin) {
+            if (!knownNoAdmin.has(id)) {
+              maybePlayNewThreadChime();
+              try {
+                const doc = snap.docs.find(x => x.id === id);
+                const proId = (doc?.data()?.proId) || id;
+                maybeNotifyBrowser('New chat waiting', `Pro • ${proId}`, `conv-${id}`);
+              } catch(_) {}
+            }
+          }
+          knownNoAdmin = currentNoAdmin;
+        }
+      }, (err) => {
+        console.error('[conversations] listen error:', err);
+      });
+    }
+
+    async function openConversation(convId, fallbackProUid) {
+      currentConvId = convId;
+      const convRef  = db.collection('conversations').doc(convId);
+      const convSnap = await convRef.get({ source:'server' });
+      const data     = convSnap.data() || {};
+      currentProUid  = data.proId || fallbackProUid || convId;
+
+      chatTitle.textContent  = `Pro • ${currentProUid}`;
+      chatSub.textContent    = `Conversation ID: ${convId}`;
+      proInitial.textContent = (currentProUid || '?').slice(0,2).toUpperCase();
+      archiveBtn.classList.remove('hidden');
+
+      const adminUid = auth.currentUser.uid;
+      const admins = (data.participants?.adminIds) || [];
+      joined = admins.includes(adminUid);
+      joinBadge.classList.toggle('hidden', !joined);
+
+      archived = data.isOpen === false;
+      archiveBtn.textContent = archived ? 'Unarchive' : 'Archive';
+      setComposerEnabled(joined && !archived);
+      if (archived && joined) composerEl.placeholder = 'Closed — unarchive to reply';
+
+      const hasAnyAdmin = admins.length > 0;
+      if (!joined && !hasAnyAdmin) {
+        claimProUid.textContent = currentProUid;
+        claimModal.classList.remove('hidden');
+        claimModal.classList.add('flex');
+      } else {
+        claimModal.classList.add('hidden');
+        claimModal.classList.remove('flex');
+      }
+
+      showMessages();
+      watchPresence(currentProUid);
+      subscribeMessages(convId);
+      setPresenceUI(null,null);
+    }
+
+    async function claimConversation() {
+      const user = auth.currentUser;
+      if (!user || !currentConvId) return;
+
+      const adminUid  = user.uid;
+      const adminName = user.displayName || 'Admin';
+      const convRef   = db.collection('conversations').doc(currentConvId);
+
+      try {
+        const snap = await convRef.get();
+        if (!snap.exists) throw new Error('Conversation missing.');
+        const data = snap.data() || {};
+        const proId = data.proId || currentProUid || currentConvId;
+
+        await convRef.set({
+          proId,
+          participants: { adminIds: firebase.firestore.FieldValue.arrayUnion(adminUid) },
+          claimedBy: adminUid,
+          claimedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        }, { merge:true });
+
+        const fresh = await convRef.get({ source:'server' });
+        const admins = (fresh.data()?.participants?.adminIds) || [];
+        if (!admins.includes(adminUid)) throw new Error('Join not reflected yet. Try again.');
+
+        await convRef.collection('messages').add({
+          type: 'system',
+          text: `${adminName} joined the conversation.`,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+
+        joined = true;
+        joinBadge.classList.remove('hidden');
+        setComposerEnabled(true);
+        claimModal.classList.add('hidden');
+        claimModal.classList.remove('flex');
+        setPresenceUI(null,null);
+      } catch(e) {
+        console.error('Join failed:', e);
+        alert(`Join failed: ${e?.code || e?.message || e}`);
+      }
+    }
+
+    async function ensureImParticipant(convRef, myUid) {
+      await convRef.set({
+        participants: { adminIds: firebase.firestore.FieldValue.arrayUnion(myUid) },
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      }, { merge:true });
+
+      const snap = await convRef.get({ source:'server' });
+      const admins = (snap.data()?.participants?.adminIds) || [];
+      return admins.includes(myUid);
+    }
+
+    async function ensureConversationForPro(proUid) {
+      const convRef = db.collection('conversations').doc(proUid);
+      const snap = await convRef.get();
+      const adminUid = auth.currentUser.uid;
+
+      if (!snap.exists) {
+        await convRef.set({
+          proId: proUid,
+          participants: { adminIds: [adminUid] },
+          isOpen: true,
+          createdAt: FVS.serverTimestamp(),
+          updatedAt: FVS.serverTimestamp(),
+          claimedBy: adminUid,
+          claimedAt: FVS.serverTimestamp(),
+        });
+      } else {
+        await convRef.set({
+          proId: proUid,
+          participants: { adminIds: FVS.arrayUnion(adminUid) },
+          updatedAt: FVS.serverTimestamp(),
+        }, { merge:true });
+      }
+      return convRef.id;
+    }
+
+    async function sendText() {
+      if (archived) {
+        alert('This conversation is closed. Unarchive to reply.');
+        return;
+      }
+      const text = composerEl.value.trim();
+      if (!text || !currentConvId) return;
+
+      const myUid   = auth.currentUser?.uid;
+      const convRef = db.collection('conversations').doc(currentConvId);
+      const msgsRef = convRef.collection('messages');
+      composerEl.value = '';
+
+      try {
+        if (!joined) {
+          const ok = await ensureImParticipant(convRef, myUid);
+          if (!ok) throw new Error('Not joined. Please try again.');
+          joined = true;
+          setComposerEnabled(true);
+        }
+
+        await msgsRef.add({
+          senderId: myUid,
+          text,
+          type: 'text',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          deliveredTo: {},
+          readBy: {},
+        });
+
+        await convRef.update({
+          lastMessage: text,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+      } catch(e) {
+        console.error('send failed:', e);
+        const code = e?.code || '';
+        if (code === 'permission-denied') {
+          alert('Permission denied. Tap “Accept & Join”, then resend.');
+        } else {
+          alert(`Send failed: ${code || e.message || e}`);
+        }
+      }
+    }
+
+    async function sendAttachment(file) {
+      if (archived) {
+        alert('This conversation is closed. Unarchive to send files.');
+        return;
+      }
+      if (!joined) return alert('Join the conversation to send attachments.');
+      if (!file || !currentConvId) return;
+
+      const convRef = db.collection('conversations').doc(currentConvId);
+      const msgsRef = convRef.collection('messages');
+
+      const msgDoc = await msgsRef.add({
+        senderId: auth.currentUser.uid,
+        type: 'file',
+        attachmentName: file.name,
+        createdAt: FVS.serverTimestamp(),
+        deliveredTo: {},
+        readBy: {},
+      });
+
+      const path = `chat/${currentConvId}/${msgDoc.id}/${file.name}`;
+      const sref = store.ref(path);
+      await sref.put(file);
+      const url = await sref.getDownloadURL();
+      await msgDoc.update({ attachmentUrl: url });
+
+      await convRef.update({
+        lastMessage: file.name,
+        updatedAt: FVS.serverTimestamp(),
+      });
+    }
+
+    function renderConversationItem(id, conv) {
+      const archived = conv.isOpen === false;
+      const row = el(
+        archived ? 'div' : 'button',
+        [
+          'w-full text-left px-4 py-3 flex items-start gap-3',
+          archived ? 'cursor-not-allowed bg-slate-50' : 'hover:bg-emerald-50'
+        ].join(' ')
+      );
+      if (archived) row.setAttribute('aria-disabled','true');
+
+      const proId = conv.proId || id || '?';
+
+      const avatar = el(
+        'div',
+        [
+          'h-9 w-9 rounded-lg grid place-items-center text-xs font-bold',
+          archived ? 'bg-slate-200 text-slate-500' : 'bg-emerald-100 text-emerald-700'
+        ].join(' ')
+      );
+      avatar.textContent = proId.slice(0,2).toUpperCase();
+
+      const meta = el('div','flex-1 min-w-0');
+      const top  = el('div','flex items-center');
+      const name = el(
+        'div',
+        ['font-medium truncate', archived ? 'text-slate-500' : 'text-slate-900'].join(' '),
+        `Pro • ${proId}`
+      );
+      const time = el(
+        'div',
+        ['ml-auto text-[11px]', archived ? 'text-slate-400' : 'text-slate-500'].join(' '),
+        timeAgo(conv.updatedAt)
+      );
+
+      top.appendChild(name);
+      if (archived) {
+        const badge = el(
+          'span',
+          'ml-2 inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200',
+          '<svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor"><path d="M6 10V8a6 6 0 1112 0v2h1a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V11a1 1 0 011-1h1zm2 0h8V8a4 4 0 10-8 0v2z"/></svg> Closed'
+        );
+        top.appendChild(badge);
+      }
+      top.appendChild(time);
+
+      const sub = el(
+        'div',
+        ['text-sm truncate', archived ? 'text-slate-400' : 'text-slate-600'].join(' '),
+        conv.lastMessage || (archived ? 'Closed conversation' : 'Active conversation')
+      );
+
+      meta.appendChild(top);
+      meta.appendChild(sub);
+
+      row.appendChild(avatar);
+      row.appendChild(meta);
+
+      if (archived) {
+        const unBtn = el(
+          'button',
+          'ml-3 shrink-0 text-[11px] px-2 py-1 rounded-md border border-slate-300 text-slate-600 hover:bg-slate-50',
+          'Unarchive'
+        );
+        unBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          try {
+            await db.collection('conversations').doc(id).update({
+              isOpen: true,
+              updatedAt: FVS.serverTimestamp()
+            });
+          } catch(err) {
+            console.error('Unarchive failed:', err);
+            alert(err?.message || err?.code || String(err));
+          }
+        });
+        row.appendChild(unBtn);
+      } else {
+        row.addEventListener('click', () => openConversation(id, proId));
+      }
+
+      return row;
+    }
+
+    // UI events
+    sendBtn.addEventListener('click', sendText);
+    composerEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendText();
+      }
+    });
+    attachBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) sendAttachment(f);
+    });
+
+    searchInput.addEventListener('input', () => {
+      clearSearch.classList.toggle('hidden', !searchInput.value);
+      subscribeConversationList(searchInput.value);
+    });
+    clearSearch.addEventListener('click', () => {
+      searchInput.value = '';
+      clearSearch.classList.add('hidden');
+      subscribeConversationList('');
+    });
+
+    startChatBtn.addEventListener('click', async () => {
+      const proUid = prompt('Enter Pro UID to start chat with:');
+      if (!proUid) return;
+      const id = await ensureConversationForPro(proUid);
+      await openConversation(id, proUid);
+    });
+
+    document.getElementById('emptyStartBtn')
+      ?.addEventListener('click', () => startChatBtn.click());
+
+    archiveBtn.addEventListener('click', async () => {
+      if (!currentConvId) return;
+      const convRef = db.collection('conversations').doc(currentConvId);
+      try {
+        await convRef.update({
+          isOpen: archived ? true : false,
+          updatedAt: FVS.serverTimestamp()
+        });
+        archived = !archived;
+        archiveBtn.textContent = archived ? 'Unarchive' : 'Archive';
+        setComposerEnabled(joined && !archived);
+        if (archived && joined) {
+          composerEl.placeholder = 'Closed — unarchive to reply';
+        } else if (joined) {
+          composerEl.placeholder = 'Type a message…';
+        }
+        playArchiveSound();
+        alert(archived ? 'Conversation archived.' : 'Conversation unarchived.');
+      } catch(e) {
+        console.error('Archive toggle failed:', e);
+        alert(e?.message || e?.code || String(e));
+      }
+    });
+
+    btnAccept.addEventListener('click', claimConversation);
+    btnDecline.addEventListener('click', () => {
+      claimModal.classList.add('hidden');
+      claimModal.classList.remove('flex');
+    });
+
+    // Off-canvas sidebar controls
+    const sidebar         = document.getElementById('sidebar');
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    const openSidebarBtn  = document.getElementById('openSidebarBtn');
+    const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+
+    function isDesktop() {
+      return window.matchMedia('(min-width: 768px)').matches;
+    }
+
+    function openSidebar() {
+      sidebar.classList.remove('-translate-x-full');
+      sidebarBackdrop?.classList.remove('hidden');
+      openSidebarBtn?.setAttribute('aria-expanded','true');
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeSidebar() {
+      if (isDesktop()) {
+        sidebar.classList.remove('-translate-x-full');
+        sidebarBackdrop?.classList.add('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        sidebarBackdrop?.classList.add('hidden');
+      }
+      openSidebarBtn?.setAttribute('aria-expanded','false');
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    }
+
+    openSidebarBtn?.addEventListener('click', openSidebar);
+    closeSidebarBtn?.addEventListener('click', closeSidebar);
+    sidebarBackdrop?.addEventListener('click', closeSidebar);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeSidebar();
+    });
+
+    window.addEventListener('resize', () => {
+      if (isDesktop()) {
+        sidebar.classList.remove('-translate-x-full');
+        sidebarBackdrop?.classList.add('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        sidebarBackdrop?.classList.add('hidden');
+      }
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    });
+
+    // Wrap openConversation to auto-close sidebar on mobile
+    const _openConversation = openConversation;
+    window.openConversation = async function(...args) {
+      const result = await _openConversation.apply(this, args);
+      if (!isDesktop()) closeSidebar();
+      return result;
+    };
+
+    // Auth guard + initial wiring
+    auth.onAuthStateChanged(async (user) => {
+      if (!user) {
+        window.location.href = 'adminLogin.html';
+        return;
+      }
+      try {
+        const adminDoc = await db.collection('admins').doc(user.uid).get();
+        if (!adminDoc.exists) {
+          window.location.href = 'adminLogin.html';
+          return;
+        }
+      } catch (e) {
+        console.error('Admin check failed:', e);
+        window.location.href = 'adminLogin.html';
+        return;
+      }
+
+      // Initialize shared header once auth confirmed
+      if (window.AdminHeader) {
+        window.AdminHeader.init({
+          title: 'Support Chat',
+          showBack: false,               // ✅ remove back row on non-home pages
+          breadcrumb: "",                // ✅ remove breadcrumb
+          activeHref: 'adminChat.html'
+        });
+      }
+
+      subscribeConversationList('');
+      subscribeStorePresence();
+      drawFloorBase();
+      showEmptyState();
+    });
+  </script>
+</body>
+</html>

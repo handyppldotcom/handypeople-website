@@ -1,0 +1,346 @@
+body {
+  font-family: 'Inter', sans-serif;
+  background: linear-gradient(to bottom right, #ecfdf5, #ffffff);
+  margin: 0;
+  color: #1f2937;
+  min-height: 100vh;
+  overflow-y: auto;
+}
+
+  
+    .main-content {
+      position: absolute;
+      top: 50px;
+      left: 240px;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 0 24px;
+      box-sizing: border-box;
+    }
+
+    .container {
+      padding: 2rem;
+      background: white;
+      border-radius: 1rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      box-sizing: border-box;
+      max-height: calc(100vh - 10px);
+      overflow-y: auto;
+      margin: 0 auto;
+      max-width: 640px;
+      width: 100%;
+    }
+  
+    .form-section {
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+  
+
+   
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+  
+  .container input,
+.container select {
+  padding: 6px 10px;
+  font-size: 13px;
+  border: 1px solid #cbd5e0;
+  border-radius: 6px;
+  margin-bottom: 12px;
+}
+
+#defaultAddressBox {
+  border: none !important;
+  padding-left: 0;
+  padding-right: 0;
+  border-radius: 0;
+}
+
+
+/* General button style */
+.container button {
+  background-color: #1E88E5;
+  color: white;
+  border: none;
+  padding: 8px;
+  margin-top: 10px;
+  width: 100%;
+  border-radius: 6px;
+  font-size: 13px;
+  height: 36px;
+  cursor: pointer;
+}
+
+/* Delete Account – White background, red text */
+.container button.danger {
+  background-color: white !important;
+  color: red !important;
+  border: 1px solid red;
+}
+
+/* Save Address – Blue background, white text */
+#saveAddressBtn {
+  background-color: #1E88E5 !important;
+  color: white !important;
+  border: none;
+}
+
+/* Save Profile – Green background, white text */
+#saveProfileBtn {
+  background-color: #10B981 !important; /* Tailwind's emerald green */
+  color: white !important;
+  border: none;
+}
+
+.edit-address-btn {
+  background-color: #1E88E5;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 60px;
+  font-size: 15px;
+  flex: 1;
+  cursor: pointer;
+}
+
+.edit-address-btn:hover {
+  background-color: #1565C0;
+}
+
+
+.delete-address-btn {
+  background-color: red !important;
+  color: white !important;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 20px;
+  font-size: 15px;
+  flex: 1;
+  cursor: pointer;
+}
+
+.delete-address-btn:hover {
+  background-color: darkred !important;
+}
+
+
+  
+    #addressButtons button {
+      height: 36px;
+      font-size: 13px;
+    }
+  
+    .address-box {
+      padding: 8px;
+      font-size: 13px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+
+  
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+  
+    .field {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+.container.loaded {
+    opacity: 1;
+}
+
+#saveProfileBtn:disabled {
+  background-color: #cccccc !important;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.toast-message {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #10B981;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  opacity: 0;
+  transition: opacity 0.3s ease, bottom 0.3s ease;
+  z-index: 9999;
+}
+.toast-message.show {
+  opacity: 1;
+  bottom: 40px;
+}
+.toast-message.error {
+  background-color: #e11d48;
+}
+
+.error-asterisk {
+  color: red;
+  font-weight: bold;
+}
+
+#phone.plain-phone {
+  border: none !important;
+  padding-left: 0;
+  padding-right: 0;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: inherit;
+  font-weight: 500;
+  pointer-events: none; /* Optional: completely disables interaction */
+}
+
+
+.plain-info {
+  border: none !important;
+  padding-left: 0;
+  padding-right: 0;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: inherit;
+  font-weight: 500;
+  pointer-events: none; /* Prevent clicking/editing */
+}
+
+/* --- Map previews (Leaflet) --- */
+.map-preview{
+  height: 220px;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 12px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+}
+
+/* Make Leaflet controls fit your UI */
+.map-preview .leaflet-control-zoom a{
+  border-radius: 10px !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08) !important;
+}
+.map-preview .leaflet-bar{
+  border: none !important;
+}
+
+/* Responsive heights */
+@media (max-width: 480px){
+  .map-preview{ height: 200px; }
+}
+
+
+@media (max-width: 1024px) {
+  .main-content {
+    left: 0;
+    padding: 0 20px;
+    top: 60px;
+  }
+
+  .container {
+    padding: 1.75rem;
+    max-width: 90%;
+    border-radius: 0.85rem;
+  }
+
+  .grid {
+    gap: 10px;
+  }
+
+  .edit-address-btn,
+  .delete-address-btn {
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+
+  .container button {
+    font-size: 13px;
+    height: 34px;
+  }
+
+  .toast-message {
+    font-size: 13.5px;
+    padding: 8px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .main-content {
+    position: relative;
+    top: 0;
+    left: 0;
+    padding: 0 12px;
+    margin-top: 60px;
+    align-items: flex-start;
+  }
+
+  .container {
+    padding: 1.25rem;
+    max-width: 100%;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+  }
+
+  label {
+    font-size: 12.5px;
+  }
+
+  .container input,
+  .container select {
+    padding: 6px 10px;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+
+  .address-box {
+    font-size: 12.5px;
+    padding: 6px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .container button {
+    font-size: 13px;
+    height: 34px;
+  }
+
+  .edit-address-btn,
+  .delete-address-btn {
+    font-size: 13px;
+    padding: 10px 12px;
+    border-radius: 50px;
+  }
+
+  .toast-message {
+    font-size: 13px;
+    padding: 8px 14px;
+    bottom: 16px;
+  }
+
+  .toast-message.show {
+    bottom: 30px;
+  }
+}

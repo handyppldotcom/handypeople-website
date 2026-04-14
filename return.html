@@ -1,0 +1,39 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Redirecting to Handy People Pro App...</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/return.css" />
+  
+  <script type="module" src="./widgets/firebase/firebaseInit.js"></script>
+</head>
+<body>
+
+  <div class="card">
+    <!-- Checkmark icon -->
+    <svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10" stroke="#10b981" stroke-width="2"/>
+      <path d="M9 12l2 2l4 -4" />
+    </svg>
+
+    <h1>You're all set!</h1>
+    <p>You're being redirected back to the Handy People Pro App.</p>
+
+    <button class="button" onclick="window.location.href='hp24proapp://return'">
+      Return to App
+    </button>
+
+    <div class="note">If you are not redirected automatically,<br />tap the button above to continue.</div>
+  </div>
+
+  <script>
+    // Try to open the app automatically after .75 seconds
+    setTimeout(() => {
+      window.location.href = 'hp24proapp://return';
+    }, 750);
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,140 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Categories</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/sidebar.css"/>
+  <link rel="stylesheet" href="styles/accountHeader.css">
+  <link rel="stylesheet" href="styles/spinner.css" />
+
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+
+  <style>
+    body { display:flex; font-family:'Montserrat',sans-serif; margin:0; background:#f8f9fa; overflow-x:hidden; }
+    #sidebar-container { width:220px; background:#10b981; min-height:100vh; position:fixed; top:0; left:0; }
+    #main-content { flex:1; margin-left:220px; padding-top:80px; box-sizing:border-box; position:relative; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:20px; width:100%; box-sizing:border-box; padding:16px 24px; }
+    .card { border-radius:15px; padding:20px; text-align:center; cursor:pointer; box-shadow:0 2px 4px rgba(0,0,0,0.1); display:flex; flex-direction:column; justify-content:center; align-items:center; }
+    .has-jobs { background:#b2dfdb; color:#004d40; }
+    .no-jobs { background:#bdbdbd; color:#fff; }
+    .subtitle { font-size:12px; color:#fff; margin-top:8px; }
+    #categoryGrid { opacity:0; transition:opacity .5s ease; }
+    #categoryGrid.loaded { opacity:1; }
+    @media (max-width:1024px) {
+      #main-content { margin-left:0 !important; padding:80px 16px 24px !important; }
+      .grid { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:16px; padding:16px; }
+      .card { padding:16px; border-radius:12px; }
+    }
+    @media (max-width:480px) {
+      #main-content { padding:70px 12px 20px !important; }
+      .grid { grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; padding:12px; }
+      .card { padding:12px; border-radius:10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="sidebar-container"></div>
+
+
+  <div id="main-content">
+    <div id="categoryGrid" class="grid"></div>
+  </div>
+
+  <!-- Scripts -->
+  <script type="module">
+    import { app } from './widgets/firebase/firebaseInit.js';
+
+    import { getFirestore, collection, getDocs }
+      from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+    import { getAuth, onAuthStateChanged }
+      from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js';
+
+    import { loadAccountSidebar } from './widgets/accountSidebar.js';
+    import { loadAccountServices } from './widgets/accountHeader.js';
+    import { showSpinner, hideSpinner } from './widgets/spinner.js';
+
+    const db   = getFirestore(app);   // ✅ bind to same app
+    const auth = getAuth(app);
+
+    // Sidebar/header
+    onAuthStateChanged(auth, (user) => {
+      loadAccountSidebar(user?.uid ?? null, user?.email ?? null, app);
+      loadAccountServices?.();
+    });
+
+    let allCategories = [];
+
+    async function fetchCategories() {
+      const grid = document.getElementById('categoryGrid');
+      showSpinner();
+      grid.classList.remove('loaded');
+
+      try {
+        const catSnap = await getDocs(collection(db, 'services'));
+        const categories = [];
+        for (const docSnap of catSnap.docs) {
+          // ⚠️ Ensure this matches your DB: 'Jobs' vs 'jobs'
+          const jobsSnap = await getDocs(collection(db, 'services', docSnap.id, 'Jobs'));
+          categories.push({ name: docSnap.id, hasJobs: !jobsSnap.empty });
+        }
+
+        allCategories = categories;
+        displayCategories(categories);
+      } catch (e) {
+        console.error('Error loading categories:', e);
+        document.getElementById('categoryGrid').innerHTML =
+          '<p style="color:red; text-align:center;">Failed to load categories.</p>';
+      } finally {
+        hideSpinner();
+        grid.classList.add('loaded');
+      }
+    }
+
+    function displayCategories(categories) {
+      const grid = document.getElementById('categoryGrid');
+      grid.innerHTML = '';
+      categories
+        .sort((a, b) => (Number(b.hasJobs) - Number(a.hasJobs)) || a.name.localeCompare(b.name))
+        .forEach(cat => {
+          const div = document.createElement('div');
+          div.className = `card ${cat.hasJobs ? 'has-jobs' : 'no-jobs'}`;
+          div.innerHTML = `
+            <div>${cat.hasJobs ? cat.name : 'Coming Soon'}</div>
+            ${!cat.hasJobs ? `<div class="subtitle">${cat.name}</div>` : ''}
+          `;
+          if (cat.hasJobs) {
+            div.addEventListener('click', () => {
+              window.location.href = `jobCategory.html?category=${encodeURIComponent(cat.name)}`;
+            });
+          }
+          grid.appendChild(div);
+        });
+    }
+
+    // If you actually have a search input, wire it here (ensure #search exists)
+    const searchEl = document.getElementById('search');
+    if (searchEl) {
+      searchEl.addEventListener('input', () => {
+        const q = searchEl.value.toLowerCase();
+        displayCategories(allCategories.filter(c => c.name.toLowerCase().includes(q)));
+      });
+    }
+
+    fetchCategories();
+
+  
+  </script>
+</body>
+</html>

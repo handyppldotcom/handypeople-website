@@ -1,0 +1,404 @@
+/* ===== Global reset (prevents overflow/overlap) ===== */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+img, video, canvas, iframe { max-width: 100%; height: auto; display: block; }
+
+/* Prevent long strings from blowing layouts */
+body, input, textarea, select, button {
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* ===== Base ===== */
+body {
+  font-family: 'Inter', sans-serif;
+  background: linear-gradient(to bottom right, #ecfdf5, #ffffff);
+  margin: 0;
+  color: #1f2937;
+}
+
+/* === Adjust for header height === */
+.main-content {
+  margin-left: 220px; /* to clear sidebar */
+  margin-top: 60px;   /* to clear header */
+}
+
+/* === Container spacing fix === */
+.container {
+  display: flex;
+  flex-direction: row;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem 1.5rem;
+  gap: 2rem;
+  flex-wrap: wrap;
+  align-items: stretch;
+  box-sizing: border-box;
+}
+
+/* ---- fix .left-panel (keep desktop guard) ---- */
+.left-panel {
+  flex: 2 1 0;
+  min-width: 620px;
+  background: white;
+  padding: 2rem;
+  border-radius: 1rem;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+  /* remove: min-width: 0; */
+}
+
+
+.right-panel,
+.summary {
+  flex: 1 1 0;
+  min-width: 280px;
+  background: linear-gradient(to bottom, #ffffff, #d1fae5);
+  border-radius: 1rem;
+  padding: 2rem;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+  min-width: 0; /* allow shrink inside flex */
+}
+
+/* Kill Tailwind width locks inside panels on small screens */
+.left-panel [class*="max-w-"],
+.right-panel [class*="max-w-"] { max-width: 100% !important; }
+
+/* === Form Fields === */
+input, textarea, select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d1fae5;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+  margin-bottom: 1rem;
+  font-size: 16px;
+}
+
+/* Ensure inputs inside flex/grid can shrink */
+.form-group, .grid > *, .left-panel > * { min-width: 0; }
+
+/* === Grid Layouts === */
+.grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+/* === Buttons === */
+.submit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px;
+  font-size: 20px;
+  font-weight: bold;
+  color: white;
+  background: linear-gradient(to right, #10b981, #047857);
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+}
+
+.submit-btn:hover {
+  background: linear-gradient(to right, #059669, #065f46);
+  transform: scale(1.02);
+}
+
+.submit-btn svg { width: 22px; height: 22px; stroke: white; }
+
+/* === Cart styling === */
+.cart-item {
+  border: 1px solid #d1fae5;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  margin-bottom: 1rem;
+}
+
+/* === Summary info === */
+.summary p { margin: 0.5rem 0; }
+.summary strong { color: #047857; }
+
+/* Fade-in */
+.container { opacity: 0; transition: opacity 0.5s ease; }
+.container.loaded { opacity: 1; }
+
+/* Cart area + empty state center */
+#cartItems { display: block; min-height: 200px; padding: 1rem; position: relative; }
+#cartItems > .flex {
+  min-height: 200px;
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 0 !important;
+}
+
+/* ===== Responses modal ===== */
+#responsesContent {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+#responsesModal .modal-content {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 20px;
+  border-radius: 12px;
+}
+
+#responsesModal .response-block {
+  padding: 1rem;
+  background-color: #fff;
+  border-radius: 0.75rem;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  margin-bottom: 1rem;
+}
+
+
+/* Make each option tile look like a card and align the circle nicely */
+.payment-option{
+  display:flex; align-items:center; gap:12px;
+  border:1px solid #d1fae5; border-radius:12px; padding:14px 16px;
+  cursor:pointer; background:#fff; transition:background .15s, box-shadow .15s, border-color .15s;
+}
+.payment-option:hover{ background:#f0fdf4; }
+.payment-option.selected{
+  border-color:#059669; background:#ecfdf5;
+  box-shadow:0 0 0 3px rgba(5,150,105,.15);
+}
+
+/* Radio visual + alignment */
+.payment-option input[type="radio"]{
+  width:18px; height:18px; flex:0 0 18px; margin:0;
+  accent-color:#059669; /* modern browsers */
+}
+
+/* Subtext */
+.payment-option .price{ font-size:.9rem; color:#4b5563; }
+
+/* Keyboard focus */
+.payment-option:focus-within{
+  border-color:#059669; box-shadow:0 0 0 3px rgba(5,150,105,.22);
+}
+
+
+/* Make selection even clearer */
+.payment-option.selected .font-semibold { color:#065f46; }
+
+/* Stronger keyboard focus ring on the radio itself */
+.payment-option input[type="radio"]:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+}
+
+/* Nice tap/press feedback */
+.payment-option:active { transform: translateY(1px); }
+
+/* Payment modal — keep it off the edges and scroll inside */
+#paymentPlanModal .modal-panel{
+  /* 40rem = 640px; 2rem = 32px side gutters */
+  width: min(100vw - 2rem, 40rem);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* --- Payment plan tiles --- */
+.payment-option {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;        /* keeps radio + text aligned */
+  padding: 12px 14px;
+  border: 1.5px solid #d1fae5;    /* emerald-100-ish */
+  border-radius: 12px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+.payment-option:hover {
+  border-color: #6ee7b7;          /* emerald-300-ish on hover */
+}
+
+.payment-option.selected {
+  border-color: #10b981;          /* emerald-500 */
+  background: #ecfdf5;            /* emerald-50 */
+  box-shadow: 0 0 0 3px rgba(16,185,129,.15);
+}
+
+.payment-option input[type="radio"] {
+  margin-top: 2px;                /* aligns dot with headline */
+}
+
+/* --- Payment plan modal panel --- */
+.modal-panel {
+  width: 100%;
+  max-width: 640px;               /* nice readable width */
+}
+
+/* --- Schedule table --- */
+#scheduleStep table {
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 10px;
+  overflow: hidden;               /* rounds header background */
+}
+
+#scheduleStep thead th {
+  font-weight: 600;
+  border-bottom: 1px solid #d1fae5;
+}
+
+#scheduleStep tbody tr:nth-child(odd) {
+  background: #f9fafb;           /* light zebra */
+}
+
+#scheduleStep td,
+#scheduleStep th {
+  border-right: 1px solid #f3f4f6;
+}
+
+#scheduleStep td:last-child,
+#scheduleStep th:last-child {
+  border-right: none;
+}
+
+/* --- Tiny utility to ensure hidden works even if overridden --- */
+.hidden { display: none !important; }
+
+
+/* Slightly tighter padding on very small screens (optional) */
+@media (max-width: 480px){
+  #paymentPlanModal .modal-panel{ padding: 1rem; border-radius: 0.75rem; }
+}
+
+
+/* =================== Breakpoints =================== */
+@media (max-width: 1024px) {
+  body { margin: 0 !important; padding: 0 !important; overflow-x: hidden; }
+
+  .main-content {
+    margin-left: 0 !important;  /* Remove sidebar offset */
+    margin-top: 80px !important;
+    padding: 0 16px !important;
+  }
+
+  .container {
+    flex-direction: column !important;
+    padding: 1rem 1rem 3rem 1rem !important;
+    gap: 1.5rem !important;
+  }
+
+  .left-panel,
+  .right-panel,
+  .summary {
+    min-width: 100% !important;
+    padding: 1.5rem !important;
+    border-radius: 1rem;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+  }
+
+  .grid-2, .grid-4 { grid-template-columns: 1fr !important; }
+
+  input, textarea, select { font-size: 1rem; padding: 10px; }
+  .submit-btn { font-size: 18px; padding: 14px; }
+
+  #responsesModal .modal-content {
+    margin: 0 24px;
+    padding: 1.25rem;
+    max-width: calc(100vw - 48px);
+  }
+}
+
+/* ====== ≤480px ====== */
+@media (max-width: 480px) {
+  /* general small utilities (scoped to main-content so we don't nuke header/sidebar) */
+  .main-content .text-base { font-size: 0.9375rem !important; } /* 15px */
+  .main-content .text-sm   { font-size: 0.8125rem !important; } /* 13px */
+
+  /* cart item controls */
+  #cartItems button { 
+    font-size: 0.8125rem !important; 
+    line-height: 1.2 !important; 
+    padding: 6px 8px !important;
+    white-space: nowrap;           /* no wrap on small buttons */
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;       /* truncate if needed */
+  }
+  /* “Remove” specifically */
+  button.remove { 
+    font-size: 0.8125rem !important; 
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+
+  /* tighten tiny labels beneath icons */
+  #cartItems .text-xs { font-size: 0.75rem !important; } /* 12px */
+
+  /* hero heading — fluid and single-line */
+  h1.text-3xl {
+    font-size: clamp(1rem, 5vw, 1.5rem) !important;
+    line-height: 1.2 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;       /* safety if container gets ultra-narrow */
+  }
+}
+
+/* ====== ≤360px ====== */
+@media (max-width: 360px) {
+  .main-content .text-base { font-size: 0.875rem !important; }  /* 14px */
+  .main-content .text-sm   { font-size: 0.75rem !important; }   /* 12px */
+
+  #cartItems button,
+  button.remove {
+    font-size: 0.75rem !important;
+    padding: 5px 7px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #cartItems .text-xs { font-size: 0.6875rem !important; } /* 11px */
+
+  h1.text-3xl {
+    font-size: clamp(0.9rem, 5vw, 1.25rem) !important;
+    line-height: 1.2 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+   #cartItems button.remove {
+    font-size: 0 !important;          /* hide "Remove" text */
+    letter-spacing: 0 !important;
+    text-decoration: none !important;
+    padding: 4px 8px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    color: #ef4444 !important;
+  }
+  #cartItems button.remove::before {
+    content: "×";
+    font-size: 1.125rem;               /* ~18px */
+    line-height: 1;
+    color: #ef4444;
+  }
+  
+}

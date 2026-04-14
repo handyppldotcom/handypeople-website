@@ -1,0 +1,541 @@
+.accountHeader {
+    position: fixed;
+    top: 0;
+    left: 220px;
+    right: 0;
+    height: 60px;
+    background-color: #d1fae5;
+    color: white;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    box-sizing: border-box;
+    z-index: 2000; /* 🔼 now it’s definitely above everything else */
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  }
+  
+  .accountHeader-inner {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: clamp(95%, 100vw, 1400px); /* 👈 makes it shrink below 1400px */
+  padding: 0 2vw; /* 👈 responsive horizontal spacing */
+  box-sizing: border-box;
+}
+
+  
+  .left-spacer,
+  .right-spacer {
+    flex: 1;
+  }
+
+
+ .search-bar {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  max-width: 720px; /* 👈 limit for wide desktop */
+  margin: 0 auto;
+}
+
+.search-bar input#search {
+  width: 100%;
+  padding: 12px 40px 10px 40px; /* 👈 left padding = space for icon */
+  font-size: 0.75rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.search-bar span {
+  position: absolute;
+  top: 50%;
+  left: 14px; /* 👈 matches padding-left of input */
+  transform: translateY(-50%);
+  font-size: 16px;
+  color: #6b7280;
+  pointer-events: none;
+  z-index: 2;
+}
+
+
+  .search-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  z-index: 900; /* ✅ lower than header (2000) and modals (9999) */
+  background: white;
+  border: 1px solid #ccc;
+  border-top: none;
+  max-height: 240px;
+  overflow-y: auto;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+  
+  
+  /* DROPDOWN ITEM */
+  .search-dropdown div {
+    color: #000; /* ensures text is black */
+    padding: 10px 14px;
+    font-size: 15px;
+    border-bottom: 1px solid #eee;
+    cursor: pointer;
+}
+
+.search-dropdown div:hover {
+    background-color: #f5f5f5;
+}
+
+/* Modal Overlay */
+.category-modal {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.6);
+  }
+  
+  /* Modal Box */
+  .category-modal-content {
+    position: absolute;
+    top: 45%;
+    left: 57%;
+    transform: translate(-50%, -50%);
+    background-color: #fff;
+    margin: auto;
+    padding: 20px 30px;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 450px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    text-align: center;
+    font-family: 'Inter', sans-serif;
+  }
+  
+  /* X Button */
+  .category-modal-close {
+    position: absolute;
+    top: 12px;
+    left: 17px;
+    font-size: 24px;
+    color: #d7d7d7;
+    cursor: pointer;
+    font-weight: bold;
+    line-height: 1;
+  }
+  
+  /* Title */
+  .category-modal-title {
+    color: #10b981;
+    margin-bottom: 15px;
+  }
+  
+  /* Message */
+  .category-modal-message {
+    color: #444;
+    margin-bottom: 25px;
+    font-size: 15px;
+  }
+  
+  /* Button Row */
+  .category-modal-buttons {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  
+  /* Buttons */
+  .category-modal-btn {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 15px;
+  }
+  
+  /* Green button */
+  .category-modal-btn.green {
+    background-color: #10b981;
+    color: white;
+  }
+  
+  /* Gray button */
+  .category-modal-btn.gray {
+    background-color: #eee;
+    color: #333;
+  }
+  
+/* === Fix invisible search bar text === */
+.account-header input[type="text"],
+.account-header input[type="search"],
+.search-bar input[type="text"],
+.search-bar input[type="search"] {
+    color: #1f2937; /* safe dark color, matches your theme */
+    background-color: white; /* or match your desired background */
+    border: 1px solid #ccc; /* optional: nice subtle border */
+    padding: 0.5rem 1rem; /* optional: spacing */
+    border-radius: 6px; /* optional: rounded look */
+}
+
+
+.currency-cart-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 20px; /* <-- This creates space from screen edge */
+}
+
+
+.currency-dropdown {
+  position: relative;
+  font-size: 14px;
+}
+
+.currency-toggle {
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 6px 10px;
+  color: #1f2937;
+}
+
+.currency-toggle i {
+  font-size: 10px;
+}
+
+.currency-menu {
+  display: none;
+  position: absolute;
+  top: 120%;
+  right: 0;
+  background: white;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  border-radius: 8px;
+  z-index: 1000;
+  padding: 6px 0;
+  min-width: 100px;
+}
+
+.currency-menu div {
+  padding: 8px 12px;
+  cursor: pointer;
+  color: #000; /* <-- black text */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+
+.currency-menu div:hover {
+  background-color: #f3f4f6;
+}
+
+.currency-menu.show {
+  display: block;
+}
+
+.cart-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  margin-left: 20px;
+  color: #1f2937;
+  text-decoration: none;
+  position: relative;
+}
+
+.cart-label {
+  font-size: 14px;
+  color: #000; /* <-- make it black */
+}
+
+
+.cart-icon-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.cart-icon-wrapper i {
+  font-size: 22px;
+  color: #1f2937;
+}
+
+.cart-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: #10b981;
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  border-radius: 999px;
+  padding: 2px 6px;
+  line-height: 1;
+  border: 2px solid white;
+}
+
+.accountHeader input,
+.accountHeader select,
+.accountHeader textarea {
+  all: unset;
+  font-size: inherit;
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.currency-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+.currency-menu div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+
+
+@media screen and (max-width: 1024px) {
+  /* === Header === */
+  .accountHeader {
+    left: 0;
+    right: 0;
+    top: 0;
+    padding: 10px 16px;
+    height: auto;
+    background-color: #d1fae5;
+    z-index: 2000; /* ✅ stays above tabs and dropdowns */
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  }
+
+  .accountHeader-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap; /* ✅ force same row */
+    gap: 12px;
+    width: 100%;
+  }
+
+  /* === Hamburger === */
+  #hamburger-btn {
+    display: block;
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+    border: none;
+    border-radius: 6px;
+    background-color: #10b981;
+    color: white;
+    padding: 6px 10px;
+    flex-shrink: 0;
+  }
+
+  /* === Search Bar === */
+  .search-bar {
+    flex-grow: 1;        /* ✅ fills remaining space */
+    min-width: 0;        /* ✅ allow shrinking */
+    max-width: 100%;
+    display: flex;
+    align-items: center;
+    position: relative;
+    padding-left: 50px;
+  }
+
+  .search-bar input#search {
+    width: 100%;
+    padding: 10px 10px 10px 36px;
+    font-size: 13px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+  }
+
+  .search-bar span {
+    position: absolute;
+    top: 50%;
+    left: 60px;
+    transform: translateY(-50%);
+    font-size: 16px;
+    color: #6b7280;
+    pointer-events: none;
+  }
+
+  /* === Currency + Cart === */
+  .currency-cart-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    white-space: nowrap; /* ✅ prevent wrapping text like "USD" */
+  }
+
+  .currency-toggle {
+    font-size: 14px;
+    padding: 6px 10px;
+    background: transparent;
+    border: none;
+    color: #1f2937;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .cart-btn {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    padding: 0 8px;
+    color: #1f2937;
+    text-decoration: none;
+    gap: 6px;
+    position: relative;
+  }
+
+  .cart-icon-wrapper i {
+    font-size: 20px;
+    color: #1f2937;
+  }
+
+  .cart-badge {
+    font-size: 11px;
+    padding: 2px 5px;
+    background: #10b981;
+    color: white;
+    border-radius: 999px;
+    font-weight: bold;
+    position: absolute;
+    top: -6px;
+    right: -6px;
+  }
+
+  /* === Dropdown (Search Suggestions) === */
+  .search-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    z-index: 900; /* ✅ below .accountHeader */
+    background-color: white;
+    border: 1px solid #ccc;
+    border-top: none;
+    max-height: 220px;
+    overflow-y: auto;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    border-radius: 0 0 8px 8px;
+  }
+}
+
+
+@media screen and (max-width: 480px) {
+  /* 🔥 Hide currency toggle only */
+  .currency-toggle {
+    display: none !important;
+  }
+
+  .accountHeader {
+    left: 0;
+    padding: 8px 10px;
+    height: auto;
+    background-color: #d1fae5;
+    z-index: 1000;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  }
+
+  .accountHeader-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 10px;
+    width: 100%;
+  }
+
+  #hamburger-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+    border-radius: 5px;
+    padding: 4px 8px;
+  }
+
+  .search-bar {
+    flex-grow: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 2px 1px 2px 60px;
+  }
+
+  .search-bar input#search {
+    font-size: 10px;
+    padding: 12px 10px 10px 35px;
+    border-radius: 6px;
+  }
+
+  .search-bar span {
+    position: absolute;
+    left: 70px;
+    font-size: 14px;
+    color: #6b7280;
+  }
+
+  .currency-cart-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0px;
+    flex-shrink: 0;
+  }
+
+  .cart-btn {
+    font-size: 13px;
+    padding: 0 6px;
+    gap: 1px;
+    display: flex;
+    align-items: center;
+    color: #1f2937;
+    text-decoration: none;
+  }
+
+  .cart-icon-wrapper i {
+    font-size: 18px;
+  }
+
+  .cart-badge {
+    font-size: 10px;
+    padding: 1px 4px;
+  }
+
+  .search-dropdown {
+    margin-top: 4px;
+    width: 100%;
+    left: 0;
+    right: 0;
+    transform: none;
+    border-radius: 0 0 6px 6px;
+    max-height: 180px;
+    z-index: 1000;
+  }
+}
+

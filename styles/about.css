@@ -1,0 +1,134 @@
+/* === GLOBAL RESET === */
+
+
+body {
+  font-family: 'Poppins', sans-serif;
+  background-color: #f9fafb;
+  color: #1f2937;
+  line-height: 1.6;
+  padding: 40px 20px;
+}
+
+h1, h2, h3 {
+  color: #10b981;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+}
+
+/* === CONTAINER === */
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* === ABOUT SECTION === */
+.about-section {
+  background: linear-gradient(to bottom right, #ecfdf5, #f0fdf4);
+  border-radius: 16px;
+  padding: 60px 20px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+}
+
+.about-section h1 {
+  font-size: 36px;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.about-section .intro-text {
+  font-size: 18px;
+  color: #4b5563;
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.about-columns {
+  display: flex;
+  gap: 40px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.about-image {
+  flex: 1 1 300px;
+  min-width: 280px;
+  max-width: 450px;
+}
+
+.about-details {
+  flex: 1 1 400px;
+  min-width: 300px;
+}
+
+.about-details h2 {
+  font-size: 24px;
+  margin: 20px 0 10px;
+  color: #065f46;
+}
+
+.about-details p, .about-details ul li {
+  font-size: 16px;
+  color: #374151;
+  margin-bottom: 14px;
+}
+
+.about-details ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+
+/* === PLATFORM VALUES === */
+.platform-values {
+  margin-top: 60px;
+  text-align: center;
+}
+
+.platform-values h2 {
+  font-size: 28px;
+  margin-bottom: 30px;
+}
+
+.value-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  justify-content: center;
+}
+
+.value-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+  max-width: 300px;
+  text-align: left;
+}
+
+.value-card h3 {
+  font-size: 20px;
+  margin-bottom: 10px;
+  color: #10b981;
+}
+
+.value-card p {
+  font-size: 15px;
+  color: #4b5563;
+}
+
+/* === CLOSING PARAGRAPH === */
+.closing p {
+  margin-top: 40px;
+  font-size: 17px;
+  text-align: center;
+  color: #374151;
+  max-width: 700px;
+  margin-left: auto;
+  margin-right: auto;
+}

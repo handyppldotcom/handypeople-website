@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>John Hager | Handyman Services</title>
+  <meta
+    name="description"
+    content="Hey, I’m John Hager. Check out real install and assembly projects, learn about my experience, and call or text me to book your next handyman job."
+  />
+
+  <link rel="icon" type="image/png" href="/images/HPICON.png" />
+  <link rel="preload" as="image" href="/images/company_face_img.jpg" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-LK3WNDDVZG');
+  </script>
+
+  <meta property="og:title" content="John Hager | Handyman Services" />
+  <meta property="og:description" content="See real work, learn about my experience, and call or text me to book your next handyman job." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://handyppl.com/johnhager" />
+  <meta property="og:image" content="https://handyppl.com/images/company_face_img.jpg" />
+
+  <style>
+    :root{
+      --hp:#10b981;
+      --hp-dark:#065f46;
+      --ink:#0f172a;
+      --muted:#475569;
+      --bg:#ecfdf5;
+      --card:#ffffff;
+      --line:#d1fae5;
+      --accent:#1e88e5;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+
+    body{
+      margin:0;
+      font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(1200px 600px at 20% -10%, #34d39933, transparent 60%),
+        radial-gradient(1000px 500px at 120% 10%, #60a5fa29, transparent 60%),
+        var(--bg);
+    }
+
+    a{color:var(--accent);text-decoration:none}
+    a:hover{text-decoration:underline}
+
+    .wrap{
+      max-width:1100px;
+      margin:0 auto;
+      padding:20px;
+    }
+
+    header{
+      position:sticky;
+      top:0;
+      z-index:10;
+      backdrop-filter:saturate(140%) blur(6px);
+      background:linear-gradient(#ffffffcc,#ffffffcc);
+      border-bottom:1px solid #f1f5f9;
+    }
+
+    .nav{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:12px 4px;
+    }
+
+    .nav-left{
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+
+    .logo{height:34px}
+
+    .brand{
+      font-weight:800;
+      font-size:18px;
+      letter-spacing:.2px;
+      color:var(--hp-dark);
+    }
+
+    .stack{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .badge{
+      background:#f8fafc;
+      border:1px solid #e2e8f0;
+      border-radius:999px;
+      padding:8px 12px;
+      font-size:12px;
+      color:var(--ink);
+    }
+
+    .cta{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      background:var(--hp);
+      color:#fff;
+      border:none;
+      border-radius:999px;
+      padding:12px 18px;
+      font-weight:700;
+      cursor:pointer;
+      transition:transform .05s ease, box-shadow .2s ease;
+      box-shadow:0 6px 20px #10b98155;
+      text-decoration:none;
+    }
+
+    .cta:hover{
+      transform:translateY(-1px);
+      text-decoration:none;
+    }
+
+    .cta.alt{
+      background:#111827;
+      color:#fff;
+      box-shadow:0 6px 20px #11182733;
+    }
+
+    .cta.light{
+      background:#fff;
+      color:var(--hp-dark);
+      border:1px solid #e2e8f0;
+      box-shadow:none;
+    }
+
+    .hero{
+      display:grid;
+      grid-template-columns:1.1fr .9fr;
+      gap:28px;
+      align-items:center;
+      padding:26px 0 14px;
+    }
+
+    .tag{
+      display:inline-block;
+      background:#d1fae5;
+      color:#064e3b;
+      border:1px solid var(--line);
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:800;
+      letter-spacing:.3px;
+    }
+
+    h1{
+      font-size:42px;
+      line-height:1.05;
+      margin:12px 0 10px;
+    }
+
+    .lead{
+      font-size:18px;
+      color:#0b192e;
+      opacity:.95;
+      line-height:1.65;
+    }
+
+    .actions{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin-top:18px;
+    }
+
+    .card{
+      background:var(--card);
+      border:1px solid #e2e8f0;
+      border-radius:18px;
+      box-shadow:0 20px 50px rgba(16,185,129,.08);
+    }
+
+    .photo{
+  aspect-ratio:4/5;
+  min-height:320px;
+  background:transparent;
+  border:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:visible;
+}
+
+.photo img{
+  width:100%;
+  max-height:420px;
+  object-fit:contain;
+  filter: drop-shadow(0 25px 50px rgba(0,0,0,0.2));
+}
+
+    .section{margin:36px 0}
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:18px;
+    }
+
+    .tile{padding:20px}
+
+    .tile h3{
+      margin:0 0 8px;
+      font-size:18px;
+    }
+
+    .tile p{
+      margin:0;
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.6;
+    }
+
+    .gift{
+      display:grid;
+      grid-template-columns:1.2fr .8fr;
+      gap:18px;
+      align-items:center;
+    }
+
+    .gift .big{
+      font-size:22px;
+      font-weight:800;
+      margin:0 0 4px;
+    }
+
+    .gift small{color:var(--muted)}
+    .gift-box{padding:20px}
+
+    .gift-code{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-top:10px;
+      flex-wrap:wrap;
+    }
+
+    .code{
+      font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background:#0f172a;
+      color:#fff;
+      border-radius:10px;
+      padding:10px 14px;
+      font-weight:800;
+      letter-spacing:1px;
+    }
+
+    .about{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+    }
+
+    .faith{
+      padding:18px;
+      background:linear-gradient(180deg,#fff,#f8fafc);
+    }
+
+    blockquote{
+      margin:0;
+      padding:16px 18px;
+      border-left:4px solid var(--hp);
+      background:#f0fdf4;
+      border-radius:8px;
+    }
+
+    .faq dt{
+      font-weight:700;
+      margin:10px 0 4px;
+    }
+
+    .faq dd{
+      margin:0 0 12px;
+      color:var(--muted);
+    }
+
+    .divider{
+      height:1px;
+      background:#e2e8f0;
+      margin:24px 0;
+    }
+
+    .muted{color:var(--muted)}
+
+    .work-wrap{
+      padding:22px;
+    }
+
+    .work-head{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:16px;
+      flex-wrap:wrap;
+      margin-bottom:18px;
+    }
+
+    .work-head h2{
+      margin:0 0 8px;
+      font-size:26px;
+    }
+
+    .work-head p{
+      margin:0;
+      color:var(--muted);
+      max-width:700px;
+      line-height:1.6;
+    }
+
+    .work-tags{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:12px;
+    }
+
+    .work-grid{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:16px;
+      margin-top:18px;
+    }
+
+    .work-item{
+      overflow:hidden;
+      border-radius:16px;
+      border:1px solid #e2e8f0;
+      background:#fff;
+      box-shadow:0 10px 30px rgba(15,23,42,.04);
+    }
+
+    .work-media{
+      width:100%;
+      height:240px;
+      display:block;
+      background:#e5e7eb;
+      object-fit:cover;
+    }
+
+    video.work-media{
+      background:#000;
+    }
+
+    .work-copy{
+      padding:14px;
+    }
+
+    .work-copy h3{
+      margin:0 0 6px;
+      font-size:16px;
+    }
+
+    .work-copy p{
+      margin:0;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.5;
+    }
+
+    footer{
+      margin:40px 0 20px;
+      text-align:center;
+      color:#64748b;
+      font-size:12px;
+    }
+
+    .request-form{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin-top:16px;
+}
+
+.request-form input,
+.request-form textarea,
+.request-form select{
+  padding:12px;
+  border-radius:10px;
+  border:1px solid #e2e8f0;
+  font-size:14px;
+  font-family:inherit;
+}
+
+.request-form textarea{
+  min-height:80px;
+  resize:vertical;
+}
+
+    @media (max-width: 900px){
+      .hero{grid-template-columns:1fr;gap:18px}
+      .grid{grid-template-columns:1fr}
+      .gift{grid-template-columns:1fr}
+      .about{grid-template-columns:1fr}
+      .work-grid{grid-template-columns:1fr}
+      h1{font-size:34px}
+      .work-media{height:220px}
+    }
+  </style>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "John Hager",
+    "jobTitle": "Handyman",
+    "worksFor": {"@type":"Organization","name":"Handy People LLC"},
+    "url": "https://handyppl.com/johnhager",
+    "image": "https://handyppl.com/images/company_face_img.jpg",
+    "telephone": "+1-951-419-2323",
+    "sameAs": []
+  }
+  </script>
+</head>
+<body>
+
+  <header>
+    <div class="wrap nav">
+      <div class="nav-left">
+        <img class="logo" src="/images/HPICON.png" alt="Handy People logo" />
+        <div class="brand">Handy People</div>
+      </div>
+
+      <div class="stack">
+        <a class="badge" href="tel:9514192323">Call: (951) 419-2323</a>
+        <a class="badge" href="sms:+19514192323">Text Me</a>
+        <a class="cta light" href="/index.html">Home</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <section class="hero">
+      <div>
+        <span class="tag">Stoked we met! 👋</span>
+        <h1>Need a smart, reliable handyman you can actually trust?</h1>
+        <p class="lead">
+          I’m John Hager. I help homeowners with installs, assembly, repairs, and problem-solving around the home. I take pride in doing clean work, thinking things through, communicating clearly, and getting jobs done the right way. If we just met in person, take a look at some of my real work below, then call or text me when you’re ready to book.
+        </p>
+
+        <div class="actions">
+          <a class="cta" href="tel:9514192323">Call John</a>
+          <a class="cta alt" href="sms:+19514192323">Text John</a>
+          <a class="cta light" href="#previous-work">See my work</a>
+        </div>
+      </div>
+
+      <div class="photo" aria-label="Portrait of John Hager">
+  <img
+    src="https://firebasestorage.googleapis.com/v0/b/hp24app1.firebasestorage.app/o/johnhagerjobs%2Fjohnhager.png?alt=media&token=1a093a24-8d9c-4d52-9d96-ebd5d6efede9"
+    alt="John Hager handyman portrait"
+    loading="eager"
+    decoding="async"
+  />
+</div>
+    </section>
+
+    <section class="section">
+      <div class="grid">
+        <div class="card tile">
+          <h3>Experience that shows</h3>
+          <p>
+            I’m not guessing my way through jobs. I pay attention to details, think ahead, and take the time to understand what will actually solve the problem instead of just rushing through it.
+          </p>
+        </div>
+
+        <div class="card tile">
+          <h3>Why clients call me</h3>
+          <p>
+            People want someone who is respectful, communicative, clean, and dependable. I show up with a problem-solving mindset and treat each home like it matters.
+          </p>
+        </div>
+
+        <div class="card tile">
+          <h3>What I help with</h3>
+          <p>
+            Installs, assembly, home projects, troubleshooting, and general handyman work. If you’re not sure whether I can help, text me the details and I’ll tell you straight.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="previous-work" class="section card">
+      <div class="work-wrap">
+        <div class="work-head">
+          <div>
+            <h2>Real Work I’ve Done</h2>
+            <p>
+              Real install and assembly projects. More jobs are added regularly as work gets completed.
+            </p>
+
+            <div class="work-tags">
+              <span class="badge">Installs</span>
+              <span class="badge">Assembly</span>
+              <span class="badge">More coming</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="work-grid">
+          <article class="work-item">
+            <video class="work-media" controls preload="metadata" playsinline>
+              <source src="https://firebasestorage.googleapis.com/v0/b/hp24app1.firebasestorage.app/o/johnhagerjobs%2Finstall1.mp4?alt=media&token=6b9a03ba-4af9-407e-96d3-5233d90cf573" type="video/mp4" />
+            </video>
+            <div class="work-copy">
+              <h3>Install Project 1</h3>
+            </div>
+          </article>
+
+          <article class="work-item">
+            <video class="work-media" controls preload="metadata" playsinline>
+              <source src="https://firebasestorage.googleapis.com/v0/b/hp24app1.firebasestorage.app/o/johnhagerjobs%2Finstall2.mp4?alt=media&token=e4aa6a22-12b6-4074-bd15-1f93f2f3fbf7" type="video/mp4" />
+            </video>
+            <div class="work-copy">
+              <h3>Install Project 2</h3>
+            </div>
+          </article>
+
+          <article class="work-item">
+            <video class="work-media" controls preload="metadata" playsinline>
+              <source src="https://firebasestorage.googleapis.com/v0/b/hp24app1.firebasestorage.app/o/johnhagerjobs%2Finstall3.mp4?alt=media&token=0d2b552a-583b-477e-ab63-f433233bfcf7" type="video/mp4" />
+            </video>
+            <div class="work-copy">
+              <h3>Install Project 3</h3>
+            </div>
+          </article>
+
+          <article class="work-item">
+            <video class="work-media" controls preload="metadata" playsinline>
+              <source src="https://firebasestorage.googleapis.com/v0/b/hp24app1.firebasestorage.app/o/johnhagerjobs%2Finstall4.mp4?alt=media&token=2e4d0fd2-7c70-45a5-aff0-d11ca1562517" type="video/mp4" />
+            </video>
+            <div class="work-copy">
+              <h3>Install Project 4</h3>
+            </div>
+          </article>
+
+          <article class="work-item">
+            <video class="work-media" controls preload="metadata" playsinline>
+              <source src="https://firebasestorage.googleapis.com/v0/b/hp24app1.firebasestorage.app/o/johnhagerjobs%2Fassembly1.mp4?alt=media&token=09850122-f678-48d2-84ea-1746fa8a50f0" type="video/mp4" />
+            </video>
+            <div class="work-copy">
+              <h3>Assembly Project</h3>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="gift" class="section card gift">
+      <div class="gift-box">
+        <p class="big">Your Free Gift 🎁</p>
+        <p>
+          Grab my <strong>Home Maintenance Checklist (Printable)</strong>—monthly, seasonal,
+          and annual tasks to protect your home value and avoid expensive surprises.
+        </p>
+
+        <div class="actions">
+          <a class="cta" href="/files/home-maintenance-checklist.pdf" download>Download Checklist (PDF)</a>
+          <button class="cta light" id="copyGift" type="button">Copy welcome code</button>
+        </div>
+
+        <div class="gift-code">
+          <span class="code" id="giftCode" aria-live="polite">WELCOME10</span>
+          <small>Use during booking or on your first estimate. Single-use per household.</small>
+        </div>
+      </div>
+
+      <div class="tile">
+        <h3>How to use it</h3>
+        <p class="muted">
+          Book a job, request a service, and use your code on your first order.
+          Questions? <a href="sms:+19514192323">Text me</a>.
+        </p>
+
+        <div class="divider"></div>
+
+        <h3>Fast links</h3>
+        <div class="actions" style="margin-top:8px">
+          <a class="cta alt" href="/request.html?utm_source=card&utm_medium=qr&utm_campaign=johnhager">Start a Request</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section about">
+      <div class="card tile">
+        <h3>About me</h3>
+        <p>
+          I’m a husband, dad, builder, and problem solver. I care about doing honest work, communicating well, and leaving people feeling glad they called me.
+        </p>
+
+        <ul style="padding-left:18px;color:var(--muted);line-height:1.7">
+          <li>Founder of Handy People LLC</li>
+          <li>Focused on clean work and smart solutions</li>
+          <li>Local, hands-on, and service-minded</li>
+        </ul>
+
+        <blockquote>
+          “Do small things well, consistently—and they turn into big things.”
+        </blockquote>
+      </div>
+
+      <div class="card faith">
+        <h3>My faith</h3>
+        <p>
+          I follow Jesus. That shapes how I treat people, speak to clients, and handle business—with honesty, fairness, and compassion.
+        </p>
+
+        <div class="actions" style="margin-top:10px">
+          <a class="cta light" href="/jesus.html?utm_source=card&utm_medium=qr&utm_campaign=johnhager">What I believe</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section card tile">
+      <h3>What to expect</h3>
+
+      <div class="stack" style="margin-top:6px">
+        <span class="badge">Clear communication</span>
+        <span class="badge">Thoughtful problem solving</span>
+        <span class="badge">Clean workmanship</span>
+        <span class="badge">Respect for your home</span>
+      </div>
+
+      <div class="divider"></div>
+
+      <dl class="faq">
+        <dt>What kind of jobs do you take on?</dt>
+        <dd>I help with installs, assembly, handyman projects, and a wide range of home tasks. The best way to check is to call or text me with the details.</dd>
+
+        <dt>What makes you different?</dt>
+        <dd>I take time to think through the job, communicate clearly, and do clean work. I’m not just trying to get through the day—I want the job done right.</dd>
+
+        <dt>How do I book with you?</dt>
+        <dd>You can call me directly, text me, or use the request form if you want to send over the job details first.</dd>
+      </dl>
+
+      <div class="actions">
+        <a class="cta" href="tel:9514192323">Call John</a>
+        <a class="cta light" href="sms:+19514192323">Text John</a>
+        <a class="cta alt" href="/request.html?utm_source=card&utm_medium=qr&utm_campaign=johnhager">Start a Request</a>
+      </div>
+    </section>
+
+    <section class="section card tile">
+  <h3>Start a Request</h3>
+  <p class="muted">
+    Tell me what you need and I’ll get it right on my end. Takes less than 30 seconds.
+  </p>
+
+  <form id="requestForm" class="request-form">
+    
+    <input type="text" name="name" placeholder="Your name" required />
+    
+    <input type="tel" name="phone" placeholder="Your phone number" required />
+    
+    <input type="text" name="location" placeholder="City or address" required />
+    
+    <textarea name="details" placeholder="What do you need help with?" required></textarea>
+
+    <select name="contact_method">
+      <option value="text">Text me</option>
+      <option value="call">Call me</option>
+    </select>
+
+    <button type="submit" class="cta">Send Request</button>
+  </form>
+
+  <div id="successMessage" style="display:none; margin-top:10px; color:green;">
+    Request sent 👍 I’ll reach out shortly.
+  </div>
+</section>
+
+    <footer>
+      <div>
+        &copy; <span id="year"></span> Handy People LLC •
+        <a href="/privacy-policy.html">Privacy</a> •
+        <a href="/tos.html">Terms</a>
+      </div>
+      <div style="margin-top:6px">
+        Scanned my card? You’re in the right place:
+        <strong>handyppl.com/johnhager</strong>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    const copyBtn = document.getElementById('copyGift');
+    const codeEl = document.getElementById('giftCode');
+
+    copyBtn?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(codeEl.textContent.trim());
+        copyBtn.textContent = 'Code copied!';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy welcome code';
+        }, 1500);
+      } catch (e) {
+        alert('Copy failed. Code: ' + codeEl.textContent.trim());
+      }
+    });
+  </script>
+
+  <script>
+document.getElementById("requestForm").addEventListener("submit", async function (e) {
+  e.preventDefault();
+
+  const data = {
+    name: document.querySelector('[name="name"]').value,
+    phone: document.querySelector('[name="phone"]').value,
+    location: document.querySelector('[name="location"]').value,
+    details: document.querySelector('[name="details"]').value,
+    contact_method: document.querySelector('[name="contact_method"]').value
+  };
+
+  const successMessage = document.getElementById("successMessage");
+
+  try {
+    const response = await fetch("http://localhost:3000/lead", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || "Request failed");
+    }
+
+    successMessage.style.display = "block";
+    successMessage.textContent = "Request sent 👍 I’ll reach out shortly.";
+    this.reset();
+  } catch (error) {
+    console.error("Lead form error:", error);
+    alert("Something went wrong. Please try again.");
+  }
+});
+</script>
+</body>
+</html>

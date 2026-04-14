@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>HPX Rewards Store | Handy People</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.10.0/dist/ethers.min.js"></script>
+  <style>
+    :root {
+      --bg: #020617;
+      --card: #020617;
+      --panel: #020617;
+      --accent: #22c55e;
+      --accent-soft: #14532d;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #1f2937;
+      --danger: #f97373;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #0f172a 0, #020617 55%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 12px 40px;
+    }
+    .shell {
+      width: 100%;
+      max-width: 1100px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: radial-gradient(circle at 20% 0, #a7f3d0 0, #059669 40%, #022c22 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: #022c22;
+      box-shadow: 0 0 0 1px rgba(16,185,129,0.4);
+    }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .brand-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+    .brand-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .wallet-area {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-end;
+      font-size: 0.8rem;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.5);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.7rem;
+    }
+    .wallet-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .hpx-balance {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(16,185,129,0.1);
+      border: 1px solid rgba(16,185,129,0.4);
+      font-size: 0.78rem;
+    }
+    .btn {
+      border-radius: 999px;
+      border: none;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #022c22;
+      box-shadow: 0 10px 30px rgba(34,197,94,0.5);
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 36px rgba(34,197,94,0.7);
+      background: #16a34a;
+    }
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: default;
+      transform: none;
+      box-shadow: none;
+    }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid rgba(148,163,184,0.5);
+      color: var(--muted);
+    }
+    .btn-ghost:hover {
+      background: rgba(15,23,42,0.9);
+      border-color: rgba(148,163,184,0.8);
+    }
+    .hero {
+      margin-bottom: 20px;
+      padding: 18px 16px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(34,197,94,0.12), rgba(15,23,42,0.98));
+      border: 1px solid rgba(34,197,94,0.3);
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    .hero-main {
+      flex: 1 1 260px;
+    }
+    .hero-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .hero-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .hero-highlights {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+    .chip {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.95);
+      border: 1px solid rgba(148,163,184,0.5);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(34,197,94,1);
+    }
+    .hero-side {
+      flex: 0 0 220px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-radius: 14px;
+      background: rgba(15,23,42,0.9);
+      border: 1px dashed rgba(148,163,184,0.5);
+      padding: 10px 12px;
+    }
+    .hero-side-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .hero-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .hero-steps li {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 6px;
+      align-items: flex-start;
+    }
+    .hero-step-num {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: rgba(34,197,94,0.1);
+      border: 1px solid rgba(34,197,94,0.6);
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #bbf7d0;
+      flex-shrink: 0;
+    }
+    .products {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 960px) {
+      .products {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 720px) {
+      .products {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .wallet-area {
+        align-items: flex-start;
+      }
+    }
+    @media (max-width: 520px) {
+      .products {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .product {
+      border-radius: 18px;
+      background: rgba(15,23,42,0.95);
+      border: 1px solid rgba(31,41,55,0.9);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .product-image {
+      border-radius: 14px;
+      height: 130px;
+      background: radial-gradient(circle at 15% 0, #e5e7eb 0, #6b7280 30%, #020617 90%);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-start;
+      padding: 8px;
+      font-size: 0.75rem;
+      color: #020617;
+      font-weight: 600;
+    }
+    .product-tag {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.92);
+      color: var(--muted);
+      font-size: 0.7rem;
+      border: 1px solid rgba(148,163,184,0.5);
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
+    .product-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .product-desc {
+      font-size: 0.76rem;
+      color: var(--muted);
+      min-height: 32px;
+    }
+    .product-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.8rem;
+    }
+    .product-price {
+      font-weight: 600;
+    }
+    .product-price span {
+      color: var(--accent);
+    }
+    .product-info {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .product-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+      gap: 8px;
+    }
+    .status-bar {
+      margin-top: 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-height: 20px;
+    }
+    .status-bar.success { color: #4ade80; }
+    .status-bar.error { color: var(--danger); }
+    .status-bar.info { color: var(--muted); }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-logo">
+          <!-- Swap this to a background image of your Handy People logo later if you want -->
+          HP
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">HPX Rewards Store</div>
+          <div class="brand-sub">Redeem your Handy People HPX tokens for real-world gear & perks.</div>
+        </div>
+      </div>
+      <div class="wallet-area">
+        <div class="pill" id="network-pill">Disconnected • Polygon only</div>
+        <div class="wallet-row">
+          <div class="hpx-balance" id="hpx-balance">Balance: – HPX</div>
+          <button class="btn btn-primary" id="connect-btn">Connect Wallet</button>
+        </div>
+        <div class="wallet-row">
+          <button class="btn btn-ghost" id="address-btn" style="display:none;"></button>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-main">
+        <div class="hero-title">Earn on jobs. Spend on fun.</div>
+        <div class="hero-sub">
+          Use HPX you earn from Handy People bookings, reviews, referrals & airdrops to unlock
+          gift cards, targets, tools, consoles and more.
+        </div>
+        <div class="hero-highlights">
+          <span class="chip"><span class="chip-dot"></span>HPX only – no cash</span>
+          <span class="chip">Earn HPX on jobs & promos</span>
+          <span class="chip">Redeem for real gear</span>
+        </div>
+      </div>
+      <aside class="hero-side">
+        <div class="hero-side-title">How to get HPX</div>
+        <ul class="hero-steps">
+          <li>
+            <span class="hero-step-num">1</span>
+            <span>Book jobs on Handy People & complete projects.</span>
+          </li>
+          <li>
+            <span class="hero-step-num">2</span>
+            <span>Leave reviews, refer friends & catch airdrops.</span>
+          </li>
+          <li>
+            <span class="hero-step-num">3</span>
+            <span>Come back here and grab something dope with HPX.</span>
+          </li>
+        </ul>
+      </aside>
+    </section>
+
+    <section class="products" id="products-grid">
+      <!-- Products populated by JS -->
+    </section>
+
+    <div id="status" class="status-bar info">Connect your wallet on Polygon to see HPX balance and redeem.</div>
+  </div>
+
+  <script>
+    // ====== CONFIG ======
+    const HPX_CONTRACT_ADDRESS = "YOUR_HPX_CONTRACT_ADDRESS_HERE"; // <-- change this
+    const STORE_TREASURY_ADDRESS = "YOUR_STORE_TREASURY_ADDRESS_HERE"; // <-- change this
+
+    // Minimal ERC-20 ABI
+    const HPX_ABI = [
+      "function balanceOf(address account) external view returns (uint256)",
+      "function decimals() external view returns (uint8)",
+      "function symbol() external view returns (string)",
+      "function transfer(address to, uint256 amount) external returns (bool)"
+    ];
+
+    // Example products (you can change these as you want)
+    const PRODUCTS = [
+      {
+        id: "giftcard-25",
+        name: "$25 Gift Card",
+        desc: "Perfect for Amazon, Home Depot or your next upgrade.",
+        tag: "Gift Card",
+        priceHpx: "2500",
+        info: "Ships as digital code via email."
+      },
+      {
+        id: "targets-pack",
+        name: "Steel Target Pack",
+        desc: "Durable steel targets for the range.",
+        tag: "Targets",
+        priceHpx: "8000",
+        info: "Ships to your address within 7–10 days."
+      },
+      {
+        id: "console-credit",
+        name: "Console Credit",
+        desc: "Put this towards a PS5, Xbox or Switch.",
+        tag: "Gaming",
+        priceHpx: "25000",
+        info: "Redeemable towards game consoles or accessories."
+      },
+      {
+        id: "tool-bundle",
+        name: "Pro Tool Bundle",
+        desc: "Starter bundle for pros grinding on Handy People.",
+        tag: "Tools",
+        priceHpx: "30000",
+        info: "Includes select tools and accessories."
+      },
+      {
+        id: "hp-hoodie",
+        name: "Handy People Hoodie",
+        desc: "HP branded hoodie for the real ones.",
+        tag: "Merch",
+        priceHpx: "6000",
+        info: "Ships with tracking. Limited drops."
+      },
+      {
+        id: "free-job-credit",
+        name: "Free Job Credit",
+        desc: "Apply this HPX package towards a future booking.",
+        tag: "Service Credit",
+        priceHpx: "12000",
+        info: "Credit applied to your Handy People account."
+      },
+      {
+        id: "range-day-pack",
+        name: "Range Day Pack",
+        desc: "Targets + ear pro + essentials in one bundle.",
+        tag: "Targets",
+        priceHpx: "18000",
+        info: "Must meet local laws. ID verification may apply."
+      },
+      {
+        id: "hp-black-card",
+        name: "HPX Black Card",
+        desc: "VIP perks, faster support & surprise drops.",
+        tag: "Membership",
+        priceHpx: "50000",
+        info: "Account perks for active clients & pros."
+      }
+    ];
+
+    // ====== UI ELEMENTS ======
+    const connectBtn = document.getElementById("connect-btn");
+    const addressBtn = document.getElementById("address-btn");
+    const hpxBalanceEl = document.getElementById("hpx-balance");
+    const networkPill = document.getElementById("network-pill");
+    const statusBar = document.getElementById("status");
+    const productsGrid = document.getElementById("products-grid");
+
+    let provider, signer, hpx, currentAccount, tokenDecimals = 18, tokenSymbol = "HPX";
+
+    function setStatus(message, type = "info") {
+      statusBar.textContent = message;
+      statusBar.className = "status-bar " + type;
+    }
+
+    function shorten(addr) {
+      if (!addr) return "–";
+      return addr.slice(0, 6) + "…" + addr.slice(-4);
+    }
+
+    function renderProducts() {
+      productsGrid.innerHTML = "";
+      PRODUCTS.forEach(prod => {
+        const card = document.createElement("article");
+        card.className = "product";
+        card.innerHTML = `
+          <div class="product-image">
+            <div>Redeem with HPX</div>
+            <div class="product-tag">${prod.tag}</div>
+          </div>
+          <div class="product-title">${prod.name}</div>
+          <div class="product-desc">${prod.desc}</div>
+          <div class="product-meta">
+            <div class="product-price"><span>${prod.priceHpx}</span> HPX</div>
+          </div>
+          <div class="product-info">${prod.info}</div>
+          <div class="product-footer">
+            <button class="btn btn-primary btn-sm" data-product-id="${prod.id}">
+              Buy with HPX
+            </button>
+            <span class="product-info">ID: ${prod.id}</span>
+          </div>
+        `;
+        productsGrid.appendChild(card);
+      });
+
+      productsGrid.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-product-id]");
+        if (!btn) return;
+        const prodId = btn.getAttribute("data-product-id");
+        const product = PRODUCTS.find(p => p.id === prodId);
+        if (!product) return;
+        await handleBuy(product, btn);
+      });
+    }
+
+    async function ensurePolygonNetwork() {
+      if (!window.ethereum) return false;
+      const net = await provider.getNetwork();
+      if (net.chainId !== 137n) {
+        setStatus("Wrong network – switch MetaMask to Polygon Mainnet (137).", "error");
+        networkPill.textContent = "Wrong network";
+        networkPill.style.borderColor = "#f97373";
+        return false;
+      }
+      networkPill.textContent = "Connected • Polygon Mainnet";
+      networkPill.style.borderColor = "rgba(34,197,94,0.7)";
+      return true;
+    }
+
+    async function initContract() {
+      if (!window.ethereum) {
+        setStatus("MetaMask not found. Install it to use the HPX store.", "error");
+        return;
+      }
+      provider = new ethers.BrowserProvider(window.ethereum);
+      signer = await provider.getSigner();
+      currentAccount = await signer.getAddress();
+
+      hpx = new ethers.Contract(HPX_CONTRACT_ADDRESS, HPX_ABI, signer);
+
+      const [dec, sym, rawBal] = await Promise.all([
+        hpx.decimals(),
+        hpx.symbol(),
+        hpx.balanceOf(currentAccount)
+      ]);
+      tokenDecimals = Number(dec);
+      tokenSymbol = sym || "HPX";
+
+      const humanBal = ethers.formatUnits(rawBal, tokenDecimals);
+      hpxBalanceEl.textContent = `Balance: ${humanBal} ${tokenSymbol}`;
+      addressBtn.textContent = shorten(currentAccount);
+      addressBtn.style.display = "inline-flex";
+
+      const okNetwork = await ensurePolygonNetwork();
+      if (!okNetwork) return;
+
+      setStatus("Connected. You can redeem items with HPX.", "success");
+    }
+
+    connectBtn.addEventListener("click", async () => {
+      try {
+        if (!window.ethereum) {
+          setStatus("MetaMask not found. Install it to use the HPX store.", "error");
+          return;
+        }
+        setStatus("Requesting wallet connection…", "info");
+        await window.ethereum.request({ method: "eth_requestAccounts" });
+        await initContract();
+      } catch (err) {
+        console.error(err);
+        setStatus("Wallet connection cancelled or failed.", "error");
+      }
+    });
+
+    async function handleBuy(product, buttonEl) {
+      if (!hpx || !currentAccount) {
+        setStatus("Connect your wallet first.", "error");
+        return;
+      }
+
+      const okNetwork = await ensurePolygonNetwork();
+      if (!okNetwork) return;
+
+      try {
+        const amount = ethers.parseUnits(product.priceHpx, tokenDecimals);
+
+        // Check user balance
+        const bal = await hpx.balanceOf(currentAccount);
+        if (bal < amount) {
+          setStatus(`Not enough HPX. You need ${product.priceHpx} HPX to redeem ${product.name}.`, "error");
+          return;
+        }
+
+        const confirmMsg = `Redeem ${product.name} for ${product.priceHpx} HPX?\n\n` +
+          `HPX will be sent to the Handy People rewards treasury.\n` +
+          `You will receive this item according to the Handy People rewards terms.`;
+        if (!window.confirm(confirmMsg)) {
+          return;
+        }
+
+        buttonEl.disabled = true;
+        buttonEl.textContent = "Sending…";
+        setStatus(`Sending ${product.priceHpx} HPX for ${product.name}…`, "info");
+
+        const tx = await hpx.transfer(STORE_TREASURY_ADDRESS, amount);
+        const receipt = await tx.wait();
+
+        setStatus(`Redeemed ${product.name}! Tx: ${receipt.hash.slice(0,10)}…`, "success");
+
+        // Refresh balance
+        const newBal = await hpx.balanceOf(currentAccount);
+        const humanBal = ethers.formatUnits(newBal, tokenDecimals);
+        hpxBalanceEl.textContent = `Balance: ${humanBal} ${tokenSymbol}`;
+
+        // TODO: Hook this into your backend (Firestore / Sheet / email)
+        console.log("HPX store order:", {
+          productId: product.id,
+          productName: product.name,
+          priceHpx: product.priceHpx,
+          buyer: currentAccount,
+          txHash: receipt.hash
+        });
+
+      } catch (err) {
+        console.error(err);
+        let msg = err?.reason || err?.info?.error?.message || err.message || "Redemption failed.";
+        setStatus(msg, "error");
+      } finally {
+        buttonEl.disabled = false;
+        buttonEl.textContent = "Buy with HPX";
+      }
+    }
+
+    window.addEventListener("load", () => {
+      renderProducts();
+      if (window.ethereum) {
+        window.ethereum.request({ method: "eth_accounts" })
+          .then(async (accounts) => {
+            if (accounts && accounts.length > 0) {
+              await initContract();
+            }
+          })
+          .catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>

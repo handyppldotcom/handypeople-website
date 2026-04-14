@@ -1,0 +1,417 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Payments</title>
+
+  <!-- Fonts / Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="styles/sidebar.css" />
+  <link rel="stylesheet" href="styles/accountHeader.css">
+  <link rel="stylesheet" href="styles/spinner.css" />
+  <link rel="stylesheet" href="styles/myPayments.css" />
+
+  <!-- Firebase init (for side widgets that import it) -->
+  <script type="module" src="./widgets/firebase/firebaseInit.js"></script>
+</head>
+<body>
+  <div id="sidebar-container"></div>
+
+  <div class="main-content">
+    <div class="container">
+      <div id="paymentsList"></div>
+    </div>
+  </div>
+
+  <!-- MAIN LOGIC -->
+  <script type="module">
+    import { app } from './widgets/firebase/firebaseInit.js';
+
+    import {
+      getFirestore, collection, getDocs,
+      query, orderBy
+    } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+
+    import {
+      getAuth, onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js';
+
+    import { loadAccountSidebar } from './widgets/accountSidebar.js';
+    import { showSpinner, hideSpinner } from './widgets/spinner.js';
+
+    const db   = getFirestore(app);
+    const auth = getAuth(app);
+
+    // Load sidebar header/user info
+    onAuthStateChanged(auth, (user) => {
+      loadAccountSidebar(user?.uid ?? null, user?.email ?? null, app);
+    });
+
+    const listEl = document.getElementById('paymentsList');
+
+    function formatDate(raw) {
+      try {
+        if (!raw) return 'N/A';
+        // Firestore Timestamp
+        if (typeof raw?.toDate === 'function') raw = raw.toDate();
+        // number (ms) or string
+        if (typeof raw === 'number' || typeof raw === 'string') raw = new Date(raw);
+        if (raw instanceof Date && !isNaN(+raw)) {
+          return raw.toLocaleDateString('en-US', {
+            year: 'numeric', month: 'long', day: 'numeric'
+          });
+        }
+        return 'Invalid Date';
+      } catch {
+        return 'Invalid Date';
+      }
+    }
+
+    // Helper to format dollars
+    function fmt(amount) {
+      const n = Number(amount || 0);
+      return `$${n.toFixed(2)}`;
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        listEl.innerHTML = '<p>Please log in to view your payments.</p>';
+        return;
+      }
+
+      showSpinner();
+      listEl.classList.remove('loaded');
+
+      try {
+        const q = query(
+          collection(db, 'clients', user.uid, 'payments'),
+          orderBy('paymentDate', 'desc')
+        );
+        const snapshot = await getDocs(q);
+        const payments = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        if (payments.length === 0) {
+          listEl.innerHTML = `
+            <div class="empty-payment-msg">
+              <i class="fas fa-file-invoice-dollar icon"></i>
+              <h3 class="title">Nothing to see here</h3>
+              <p class="desc">Once you complete a purchase, your receipts will be posted here for download.</p>
+            </div>`;
+          listEl.classList.add('loaded');
+          hideSpinner();
+          return;
+        }
+
+        listEl.innerHTML = '';
+
+        payments.forEach(payment => {
+          const jobCode     = payment.jobCode || 'N/A';
+          const paymentDate = formatDate(payment.paymentDate);
+          const method      = payment.method || payment.processor || 'Online';
+
+          const metadata    = payment.metadata || {};
+          const totals      = metadata.totalPrice || metadata.totals || {};
+          const plan        = payment.plan || payment.jobDetails?.plan || 'single';
+
+          // Base pricing
+          const subtotal = Number(totals.subtotal ?? 0);
+          const taxes    = Number(totals.taxes ?? 0);
+          let jobGrand   = Number(payment.totalForJob || 0);
+
+          if (!jobGrand && (totals.grandTotal ?? totals.grandtotal)) {
+            jobGrand = Number(totals.grandTotal ?? totals.grandtotal ?? (subtotal + taxes)) || 0;
+          } else if (!jobGrand && (subtotal || taxes)) {
+            jobGrand = subtotal + taxes;
+          }
+
+          const discountVal = Number(totals.savings ?? 0); // true discount from pricing
+
+          // What the customer actually paid for this payment record
+          const amountPaid = (() => {
+            if (typeof payment.amount === 'number') return payment.amount;
+            const n = parseFloat(payment.amount);
+            if (!isNaN(n)) return n;
+            // Fallback to job total
+            return jobGrand || 0;
+          })();
+
+          // Remaining balance is only for deposit-style plans
+          const remaining = (plan === 'deposit' && jobGrand > 0)
+            ? Math.max(0, jobGrand - amountPaid)
+            : 0;
+
+          const responses   = payment.responses || {};
+          const serviceList = Object.values(responses).map(s => {
+            const qty   = s.quantity ?? 1;
+            const title = s.jobTitle || 'Unknown Service';
+            const price = parseFloat(s.calculatedPrice ?? 0) || 0;
+            return `
+              <div class="row">
+                <span>${qty} × ${title}</span>
+                <span>${fmt(price)}</span>
+              </div>`;
+          }).join('');
+
+          const card = document.createElement('div');
+          card.className = 'payment-card';
+          card.innerHTML = `
+            <div class="payment-header">Handy People LLC</div>
+            <div class="row"><strong>Job Code:</strong><span>${jobCode}</span></div>
+            <div class="row"><strong>Payment Date:</strong><span>${paymentDate}</span></div>
+            <div class="row"><strong>Method:</strong><span>${method}</span></div>
+            <hr/>
+            <div><strong>Services:</strong></div>
+            <div class="services">${serviceList}</div>
+            <hr/>
+            <div class="row"><span>Job Total:</span><span>${fmt(jobGrand)}</span></div>
+            <div class="row"><span>Taxes:</span><span>${fmt(taxes)}</span></div>
+            ${discountVal > 0 ? `
+              <div class="row"><span>Discount:</span><span>- ${fmt(discountVal)}</span></div>
+            ` : ''}
+            ${remaining > 0 ? `
+              <div class="row"><span>Remaining Balance:</span><span>${fmt(remaining)}</span></div>
+            ` : ''}
+            <div class="row total-row"><strong>Amount Paid:</strong><span>${fmt(amountPaid)}</span></div>
+            <div style="text-align:right; margin-top:10px;">
+              <button class="download-btn">Download Receipt</button>
+            </div>
+            <div style="text-align:center; font-style:italic; color:gray; margin-top:10px;">
+              Thank you for your business!
+            </div>
+          `;
+          listEl.appendChild(card);
+        });
+
+        // Attach download handlers
+        listEl.querySelectorAll('.download-btn').forEach((btn, i) => {
+          btn.addEventListener('click', () => downloadReceipt(payments[i]));
+        });
+
+        listEl.classList.add('loaded');
+      } catch (err) {
+        console.error(err);
+        listEl.innerHTML = `<p style="color:red;">Error fetching payments: ${err.message}</p>`;
+      } finally {
+        hideSpinner();
+      }
+    });
+
+    // PDF Receipt Generator
+    async function downloadReceipt(payment) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+
+      const jobCode     = payment.jobCode || 'N/A';
+      const paymentDate = formatDate(payment.paymentDate);
+      const method      = payment.method || payment.processor || 'Online';
+
+      const metadata    = payment.metadata || {};
+      const totals      = metadata.totalPrice || metadata.totals || {};
+      const plan        = payment.plan || payment.jobDetails?.plan || 'single';
+
+      const subtotal = Number(totals.subtotal ?? 0);
+      const taxes    = Number(totals.taxes ?? 0);
+      let jobGrand   = Number(payment.totalForJob || 0);
+
+      if (!jobGrand && (totals.grandTotal ?? totals.grandtotal)) {
+        jobGrand = Number(totals.grandTotal ?? totals.grandtotal ?? (subtotal + taxes)) || 0;
+      } else if (!jobGrand && (subtotal || taxes)) {
+        jobGrand = subtotal + taxes;
+      }
+
+      const discountVal = Number(totals.savings ?? 0);
+
+      const amountPaid = (() => {
+        if (typeof payment.amount === 'number') return payment.amount;
+        const n = parseFloat(payment.amount);
+        if (!isNaN(n)) return n;
+        return jobGrand || 0;
+      })();
+
+      const remaining = (plan === 'deposit' && jobGrand > 0)
+        ? Math.max(0, jobGrand - amountPaid)
+        : 0;
+
+      const responses   = payment.responses || {};
+
+      const companyName = "Handy People LLC";
+      const contactInfo = "1281 N State St Ste A 1005\nSan Jacinto, CA 92583\ninfo@handyppl.com\n(951) 381-0080";
+      const tagline     = "Connecting You to the Right Pros.";
+
+      const logo = new Image();
+      logo.src = "./images/HPICON.png";
+
+      logo.onload = () => {
+        // Logo + header
+        doc.addImage(logo, 'PNG', 40, 30, 60, 60);
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(20);
+        doc.setTextColor(34,197,94);
+        doc.text(companyName, 110, 50);
+
+        const lines = contactInfo.split("\n");
+        doc.setFont("helvetica","normal");
+        doc.setFontSize(10);
+        doc.setTextColor(80);
+        let y = 65;
+        lines.forEach(line => {
+          doc.text(line, 110, y);
+          y += 13;
+        });
+
+        doc.setFont("helvetica","italic");
+        doc.setTextColor(120);
+        doc.text(tagline, 110, y + 10);
+
+        doc.setFont("helvetica","bold");
+        doc.setFontSize(11);
+        doc.setTextColor(0);
+        doc.text("PAID", 460, 40);
+
+        doc.setFontSize(10);
+        doc.setTextColor(90);
+        doc.text("Receipt #:", 430, 60);
+        doc.setFont("helvetica","normal");
+        doc.text(`R-${jobCode}`, 500, 60);
+        doc.setFont("helvetica","bold");
+        doc.text("Issued:", 430, 75);
+        doc.setFont("helvetica","normal");
+        doc.text(`${paymentDate}`, 500, 75);
+
+        // Title
+        doc.setFont("helvetica","bold");
+        doc.setFontSize(14);
+        doc.setTextColor(33,33,33);
+        doc.text("Service Receipt", 40, y + 40);
+
+        doc.setDrawColor(220);
+        doc.line(40, y + 45, 575, y + 45);
+
+        // Details
+        let sY = y + 70;
+        doc.setFont("helvetica","normal");
+        doc.setFontSize(11);
+        doc.setTextColor(0);
+        doc.text(`Job Code: ${jobCode}`, 40, sY);
+        doc.text(`Payment Date: ${paymentDate}`, 40, sY + 20);
+        doc.text(`Payment Method: ${method}`, 40, sY + 40);
+
+        // Services
+        doc.setFont("helvetica","bold");
+        doc.setFontSize(12);
+        doc.text("Services", 40, sY + 70);
+        doc.line(40, sY + 75, 575, sY + 75);
+
+        let cur = sY + 95;
+        doc.setFont("helvetica","normal");
+        Object.values(responses).forEach(svc => {
+          const qty   = svc.quantity ?? 1;
+          const title = svc.jobTitle || 'Unknown Service';
+          const price = parseFloat(svc.calculatedPrice ?? 0) || 0;
+          doc.text(`${qty} × ${title}`, 45, cur);
+          doc.text(fmt(price), 540, cur, { align: "right" });
+          cur += 20;
+        });
+
+        // Totals box
+        cur += 10;
+
+        let boxLines = 3; // Job Total, Taxes, Amount Paid
+        if (discountVal > 0) boxLines++;
+        if (remaining > 0) boxLines++;
+
+        const boxHeight = 18 * boxLines + 16;
+        doc.setFillColor(240);
+        doc.roundedRect(40, cur, 500, boxHeight, 4, 4, 'F');
+
+        let tY = cur + 18;
+        doc.setFont("helvetica","normal");
+        doc.setTextColor(40);
+
+        // Job Total
+        doc.text("Job Total:", 50, tY);
+        doc.text(fmt(jobGrand), 540, tY, { align: "right" });
+        tY += 16;
+
+        // Taxes
+        doc.text("Taxes:", 50, tY);
+        doc.text(fmt(taxes), 540, tY, { align: "right" });
+        tY += 16;
+
+        // Discount (if any)
+        if (discountVal > 0) {
+          doc.text("Discount:", 50, tY);
+          doc.text(`- ${fmt(discountVal)}`, 540, tY, { align: "right" });
+          tY += 16;
+        }
+
+        // Remaining balance (for deposit plan)
+        if (remaining > 0) {
+          doc.text("Remaining Balance:", 50, tY);
+          doc.text(fmt(remaining), 540, tY, { align: "right" });
+          tY += 16;
+        }
+
+        // Amount paid
+        doc.setFont("helvetica","bold");
+        doc.text("Amount Paid:", 50, tY);
+        doc.text(fmt(amountPaid), 540, tY, { align: "right" });
+
+        // Footer
+        cur = tY + 50;
+        doc.setFont("helvetica","italic");
+        doc.setFontSize(11);
+        doc.setTextColor(120);
+        doc.text("Thank you for your business!", 50, cur);
+        doc.setFontSize(9);
+        doc.text("Receipt generated by Handy People LLC – handyppl.com", 50, cur + 15);
+
+        doc.save(`Receipt-${jobCode}.pdf`);
+      };
+    }
+  </script>
+
+  <!-- jsPDF (for downloadReceipt) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Header / nav widget -->
+  <script type="module" src="./widgets/accountHeader.js"></script>
+
+  <!-- Modal (unused here but kept if other pages expect it) -->
+  <div id="jobModal" class="modal-overlay" style="display: none;">
+    <div class="modal-box">
+      <h2 id="modalTitle"></h2>
+      <p id="modalPrice" class="modal-price"></p>
+      <p id="modalDescription"></p>
+      <div class="modal-buttons">
+        <button id="addToCartBtn">Add to Cart</button>
+        <button id="closeModalBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar hamburger (if present in header) -->
+  <script>
+    const hamburgerBtn = document.getElementById('hamburger-btn');
+    const sidebar      = document.getElementById('sidebar-container');
+    const overlay      = document.getElementById('overlay');
+
+    if (hamburgerBtn && overlay && sidebar) {
+      hamburgerBtn.addEventListener('click', () => {
+        sidebar.classList.add('show');
+        overlay.classList.add('show');
+      });
+
+      overlay.addEventListener('click', () => {
+        sidebar.classList.remove('show');
+        overlay.classList.remove('show');
+      });
+    }
+  </script>
+</body>
+</html>

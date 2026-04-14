@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Delete My Account | Handy People LLC</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- 🔐 Firebase (compat) + App Check + your init -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.4/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.4/firebase-app-check-compat.js"></script>
+  <!-- Make sure this file calls firebase.initializeApp(...) and firebase.appCheck().activate(...) -->
+  <script defer src="/widgets/firebase/firebaseinit-compat.js"></script>
+
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+
+  <style>
+    :root{--brand:#10b981;--ink:#0f172a;--muted:#6b7280;--bg:#f3f4f6;--card:#ffffff;--ring:rgba(16,185,129,.35)}
+    *{box-sizing:border-box} html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:linear-gradient(180deg,#e8f7f1 0%,#f8fafc 100%)}
+    .wrap{min-height:100%;display:flex;align-items:flex-start;justify-content:center;padding:48px 16px}
+    .card{width:100%;max-width:720px;background:var(--card);border-radius:16px;box-shadow:0 10px 30px rgba(2,8,23,.08);border:1px solid #e5e7eb;overflow:hidden}
+    .bar{height:6px;background:var(--brand)}
+    header{padding:24px 24px 0} h1{margin:0 0 8px;font-size:28px}
+    p.lead{margin:0 0 20px;color:var(--muted)}
+    form{padding:0 24px 24px}
+    .field{margin:16px 0}
+    label{display:block;font-weight:600;margin:0 0 6px}
+    .req{color:#ef4444}
+    input[type="email"],input[type="tel"],textarea,select{
+      width:100%;padding:14px 12px;font-size:16px;border-radius:10px;border:1px solid #d1d5db;background:#fff;outline:none;
+      transition:.15s border-color,.15s box-shadow}
+    input:focus,textarea:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 4px var(--ring)}
+    textarea{min-height:100px;resize:vertical}
+    .helper{font-size:12px;color:#6b7280;margin-top:6px}
+    .role-buttons{display:flex;gap:12px;margin:10px 0}
+    .role-btn{
+      flex:1;padding:14px;font-size:16px;font-weight:600;text-align:center;border-radius:10px;cursor:pointer;
+      border:2px solid #d1d5db;background:#fff;transition:.15s all
+    }
+    .role-btn:focus{outline:none;box-shadow:0 0 0 4px var(--ring)}
+    .role-btn.active{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:0 0 0 3px var(--ring)}
+    .actions{margin-top:20px;display:flex;gap:12px;align-items:center}
+    button[type="submit"]{appearance:none;border:0;border-radius:10px;padding:14px 18px;font-weight:700;font-size:16px;cursor:pointer;background:var(--brand);color:#fff;box-shadow:0 8px 20px rgba(16,185,129,.25)}
+    button:disabled{opacity:.7;cursor:not-allowed}
+    .note{font-size:14px;color:#6b7280}
+    .success,.error{display:none;margin-top:12px;padding:12px 14px;border-radius:10px;font-size:14px}
+    .success{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+    .error{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3}
+    .brand{display:flex;align-items:center;gap:10px;color:#6b7280;font-size:14px;padding:0 24px 24px}
+    .logo{width:40px;height:40px;border-radius:10px;background:var(--brand);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
+    .footer{padding:16px 24px;background:#fafafa;border-top:1px solid #eee;font-size:13px;color:#64748b}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="bar"></div>
+      <header>
+        <h1>Delete My Account</h1>
+        <p class="lead">Please enter your email used in Handy People LLC app. We will delete your account and all associated data (name, address, phone, bookings) from our Firebase database within 90 days.</p>
+      </header>
+
+      <form id="deleteForm" novalidate>
+        <!-- Role selection -->
+        <div class="field">
+          <label id="roleLabel">Are you a client or a pro? <span class="req">*</span></label>
+          <div class="role-buttons" role="group" aria-labelledby="roleLabel">
+            <button type="button" class="role-btn" data-value="client" aria-pressed="false">Client</button>
+            <button type="button" class="role-btn" data-value="professional" aria-pressed="false">Pro</button>
+          </div>
+          <input type="hidden" id="role" name="role" required />
+        </div>
+
+        <div class="field">
+          <label for="email">Email Address <span class="req">*</span></label>
+          <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" />
+        </div>
+
+        <div class="field">
+          <label for="phone">Phone Number <span class="req">*</span></label>
+          <input id="phone" name="phone" type="tel" required inputmode="tel"
+                 placeholder="+1 (555) 555-5555" />
+          <div class="helper">Any format is fine — e.g. <code>9514192323</code>, <code>951-419-2323</code>, <code>+1 (951) 419-2323</code>.</div>
+          <div class="error" id="phoneError" style="display:none">Please enter a valid phone number.</div>
+        </div>
+
+        <!-- Reason dropdown -->
+        <div class="field">
+          <label for="reason">Reason for Deletion <span class="req">*</span></label>
+          <select id="reason" name="reason" required>
+            <option value="" disabled selected>Select a reason…</option>
+            <option value="No longer need the service">No longer need the service</option>
+            <option value="Privacy concerns">Privacy concerns</option>
+            <option value="Too expensive">Too expensive</option>
+            <option value="Found an alternative">Found an alternative</option>
+            <option value="Technical issues">Technical issues</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <!-- Other reason (hidden unless selected) -->
+        <div class="field" id="otherReasonField" style="display:none">
+          <label for="otherReason">Please specify:</label>
+          <textarea id="otherReason" name="otherReason"></textarea>
+        </div>
+
+        <div class="field" style="display:flex;gap:10px;align-items:flex-start">
+          <input id="confirm" name="confirm" type="checkbox" required style="width:20px;height:20px;margin-top:3px"/>
+          <label for="confirm">I confirm this is my account and I want to permanently delete it.</label>
+        </div>
+
+        <div class="actions">
+          <button id="submitBtn" type="submit">Submit Deletion Request</button>
+          <span class="note">Or email <a href="mailto:info@handyppl.com?subject=Delete%20My%20Account">info@handyppl.com</a></span>
+        </div>
+
+        <div class="success" id="success" role="status" aria-live="polite">Thanks! Your request was received.</div>
+        <div class="error" id="error" role="alert" aria-live="assertive">Something went wrong. Please try again.</div>
+      </form>
+
+      <div class="brand">
+        <span class="logo">HP</span>
+        <div>
+          <strong>Handy People LLC</strong><br />
+          Need help? <a href="mailto:info@handyppl.com">info@handyppl.com</a>
+        </div>
+      </div>
+
+      <div class="footer">
+        Submitting this request begins the deletion process. We may ask for additional verification.
+      </div>
+    </div>
+  </div>
+
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+    const SCRIPT_URL = "https://submitdeletionrequest-z4qyl76lqq-uc.a.run.app";
+
+    const form = document.getElementById('deleteForm');
+    const btn = document.getElementById('submitBtn');
+    const ok = document.getElementById('success');
+    const err = document.getElementById('error');
+    const roleInput = document.getElementById('role');
+    const roleBtns = document.querySelectorAll('.role-btn');
+    const reasonSelect = document.getElementById('reason');
+    const otherReasonField = document.getElementById('otherReasonField');
+    const otherReasonInput = document.getElementById('otherReason');
+    const phoneInput = document.getElementById('phone');
+    const phoneError = document.getElementById('phoneError');
+
+    function chooseRole(el){
+      roleBtns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed','false'); });
+      el.classList.add('active');
+      el.setAttribute('aria-pressed','true');
+      roleInput.value = el.dataset.value;
+    }
+    roleBtns.forEach(b => b.addEventListener('click', () => chooseRole(b)));
+    chooseRole(document.querySelector('.role-btn[data-value="client"]'));
+
+    reasonSelect.addEventListener('change', () => {
+      if (reasonSelect.value === 'Other') {
+        otherReasonField.style.display = 'block';
+        otherReasonInput.required = true;
+      } else {
+        otherReasonField.style.display = 'none';
+        otherReasonInput.required = false;
+        otherReasonInput.value = '';
+      }
+    });
+
+    function normalizePhone(raw) {
+      if (!raw) return null;
+      raw = String(raw).trim();
+      const startsWithPlus = raw.startsWith('+');
+      const digits = raw.replace(/\D/g, '');
+      if (startsWithPlus) return (digits.length >= 8 && digits.length <= 15) ? `+${digits}` : null;
+      if (digits.length === 11 && digits[0] === '1') return `+1${digits.slice(1)}`;
+      if (digits.length === 10) return `+1${digits}`;
+      if (digits.length >= 8 && digits.length <= 15) return `+${digits}`;
+      return null;
+    }
+
+    phoneInput.addEventListener('input', () => { phoneError.style.display = 'none'; });
+
+    // 🔐 App Check header helper (retry once if activate() is still racing)
+    async function getAppCheckHeader() {
+      for (let i = 0; i < 2; i++) {
+        try {
+          const { token } = await firebase.appCheck().getToken(false);
+          return { 'X-Firebase-AppCheck': token };
+        } catch (e) {
+          const msg = String(e?.message || e);
+          if (msg.includes('use-before-activation')) {
+            await new Promise(r => setTimeout(r, 200));
+            continue;
+          }
+          console.warn('App Check token fetch failed:', e);
+          break;
+        }
+      }
+      return {};
+    }
+
+    async function postJSON(url, payload){
+      const appCheckHdr = await getAppCheckHeader();
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...appCheckHdr },
+        body: JSON.stringify(payload)
+      });
+      let json; try { json = await resp.json(); } catch { json = null; }
+      if (!resp.ok || !json?.ok) {
+        throw new Error((json && json.error) ? json.error : `${resp.status} ${resp.statusText}`);
+      }
+      return json;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      ok.style.display = 'none';
+      err.style.display = 'none';
+
+      if (!form.checkValidity() || !roleInput.value) { form.reportValidity(); return; }
+
+      const normalized = normalizePhone(phoneInput.value);
+      if (!normalized) {
+        phoneError.textContent = "Please enter a valid phone number (e.g., 9514192323, 951-419-2323, +1 (951) 419-2323).";
+        phoneError.style.display = 'block';
+        phoneInput.focus();
+        return;
+      }
+
+      btn.disabled = true; const original = btn.textContent; btn.textContent = 'Sending…';
+
+      const data = Object.fromEntries(new FormData(form).entries());
+      const payload = {
+        role: data.role,
+        email: data.email,
+        phone: normalized,
+        reason: data.reason,
+        otherReason: data.otherReason || ""
+      };
+
+      try {
+        await postJSON(SCRIPT_URL, payload);
+        ok.style.display = 'block';
+        form.reset();
+        chooseRole(document.querySelector('.role-btn[data-value="client"]'));
+        otherReasonField.style.display = 'none';
+      } catch (e2) {
+        console.error(e2);
+        err.textContent = `Error: ${e2.message}`;
+        err.style.display = 'block';
+      } finally {
+        btn.disabled = false; btn.textContent = original;
+      }
+    });
+  });
+</script>
+</body>
+</html>

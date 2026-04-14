@@ -1,0 +1,125 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Connect with Us - Handy People</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles/sidebar.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"/>
+  <link rel="stylesheet" href="styles/accountHeader.css">
+  <link rel="stylesheet" href="styles/spinner.css" />
+  <link rel="stylesheet" href="styles/connect.css" />
+
+  <!-- Make sure the app is initialized exactly once -->
+  <script type="module" src="./widgets/firebase/firebaseInit.js"></script>
+
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+</head>
+<body>
+  <!-- Global spinner -->
+  <div id="spinner-overlay"><div class="spinner"></div></div>
+
+  <!-- Sidebar & hamburger -->
+  <div id="sidebar-container"></div>
+
+
+  <div class="main-content">
+    <div class="text-center mb-10">
+      <h1 class="text-3xl font-bold text-emerald-800 animate__animated animate__fadeIn">
+        Stay Connected Like Never Before!
+      </h1>
+      <p class="text-gray-600 mt-2 animate__animated animate__fadeIn animate__delay-1s">
+        Follow us on your favorite platforms and explore exciting updates!
+      </p>
+    </div>
+
+    <div class="grid">
+      <div class="tile" onclick="openExternal('https://www.instagram.com/handyppldotcom/')">
+        <div class="icon"><i class="fab fa-instagram" aria-hidden="true"></i></div>
+        <div class="title">Instagram</div>
+        <div class="subtitle">Share your moments with us</div>
+      </div>
+
+      <div class="tile" onclick="openExternal('https://www.facebook.com/profile.php?id=61567742005383')">
+        <div class="icon"><i class="fab fa-facebook" aria-hidden="true"></i></div>
+        <div class="title">Facebook</div>
+        <div class="subtitle">Stay connected on Facebook</div>
+      </div>
+
+      <div class="tile" onclick="openExternal('https://x.com/handyppldotcom')">
+        <div class="icon"><i class="fab fa-x-twitter" aria-hidden="true"></i></div>
+        <div class="title">X (Twitter)</div>
+        <div class="subtitle">Join the conversation</div>
+      </div>
+
+      <div class="tile" onclick="openExternal('https://www.linkedin.com/in/handy-people-llc-a67b43341/')">
+        <div class="icon"><i class="fab fa-linkedin" aria-hidden="true"></i></div>
+        <div class="title">LinkedIn</div>
+        <div class="subtitle">Connect professionally with us</div>
+      </div>
+    </div>
+
+    <div class="callout-box animate__animated animate__fadeIn animate__delay-1s">
+      <h3>Want Exclusive Updates?</h3>
+      <p>Follow us on all platforms and never miss out on the latest trends and offers!</p>
+    </div>
+  </div>
+
+  <!-- Page logic -->
+  <script type="module">
+    import { app } from './widgets/firebase/firebaseInit.js';
+    import { getAuth, onAuthStateChanged }
+      from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js';
+    import { loadAccountSidebar } from './widgets/accountSidebar.js';
+    import { loadAccountServices } from './widgets/accountHeader.js';
+    import { showSpinner, hideSpinner } from './widgets/spinner.js';
+
+    // Bind to same Firebase app
+    const auth = getAuth(app);
+
+    // Sidebar/header (keeps your original behavior)
+    onAuthStateChanged(auth, (user) => {
+      loadAccountSidebar(user?.uid ?? null, user?.email ?? null, app);
+      loadAccountServices?.();
+    });
+
+    // Spinner demo (kept)
+    document.addEventListener('DOMContentLoaded', () => {
+      showSpinner();
+      setTimeout(() => hideSpinner(), 1200);
+    });
+
+    // Safer external opener (keeps your onclick flow)
+    window.openExternal = (url) => window.open(url, '_blank', 'noopener');
+
+    // Hamburger behavior (kept, with scroll lock + Escape)
+    const hamburgerBtn = document.getElementById('hamburger-btn');
+    const sidebar = document.getElementById('sidebar-container');
+    const overlay = document.getElementById('overlay');
+
+    const toggleSidebar = () => {
+      const open = !sidebar.classList.contains('show');
+      sidebar.classList.toggle('show', open);
+      overlay.classList.toggle('show', open);
+      document.body.style.overflow = open ? 'hidden' : '';
+    };
+
+    hamburgerBtn.addEventListener('click', toggleSidebar);
+    overlay.addEventListener('click', toggleSidebar);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && overlay.classList.contains('show')) toggleSidebar();
+    });
+  </script>
+</body>
+</html>

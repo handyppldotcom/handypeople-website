@@ -1,0 +1,628 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edit Account</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/sidebar.css" />
+  <link rel="stylesheet" href="styles/accountHeader.css">
+  <link rel="stylesheet" href="styles/spinner.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="styles/editAccount.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+
+  
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK3WNDDVZG"></script>
+
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LK3WNDDVZG');
+</script>
+
+</head>
+<body>
+  <div id="sidebar-container"></div>
+
+  <div class="main-content">
+    <div class="container">
+      <h2>Account Details</h2>
+    
+      <!-- Profile Info -->
+      <div class="form-section">
+        <label for="firstName">First Name</label>
+        <input type="text" id="firstName" placeholder="Enter first name">
+    
+        <label for="lastName">Last Name</label>
+        <input type="text" id="lastName" placeholder="Enter last name">
+    
+        <label for="phone">Phone Number</label>
+        <input type="tel" id="phone" placeholder="Enter phone number" readonly class="plain-phone">
+
+        <label for="email">Email</label>
+<input type="email" id="email" readonly class="plain-info">
+
+</div> <!-- ✅ CLOSE Profile Info form-section -->
+
+      
+    
+      <!-- Default Address -->
+      <div class="form-section">
+        <h3>Default Address</h3>
+        <div class="address-box" id="defaultAddressBox">Loading...</div>
+        <div id="defaultAddressMap" class="map-preview"></div>
+      </div>
+    
+    
+      <!-- Select Address -->
+      <div class="form-section">
+        <label for="addressDropdown">Select Address</label>
+        <select id="addressDropdown">
+          <option value="">Select an address or add new</option>
+          <option value="new">+ Add New</option>
+        </select>
+      </div>
+    
+      <!-- Editable Address Form -->
+      <div id="addressControls" style="display:none;">
+        <div id="addressEditor" style="display:none;">
+          <div class="grid">
+            <div class="field">
+              <label for="street">Street</label>
+              <input type="text" id="street" placeholder="Street">
+            </div>
+            <div class="field">
+              <label for="city">City</label>
+              <input type="text" id="city" placeholder="City">
+            </div>
+            <div class="field">
+              <label for="state">State</label>
+              <input type="text" id="state" placeholder="State">
+            </div>
+            <div class="field">
+              <label for="zip">Zip Code</label>
+              <input type="text" id="zip" placeholder="Zip">
+            </div>
+          </div>
+
+            <!-- ✅ PUT IT RIGHT HERE -->
+  <div id="selectedAddressMap" class="map-preview"></div>
+    
+          <button id="saveAddressBtn" style="display:none;">Save Address</button>
+<button id="deleteAddressBtn" class="delete-address-btn" style="display:none;">Delete Address</button>
+        </div>
+    
+        <div id="addressButtons" style="display:flex; gap:10px; margin-top:16px;"></div>
+      </div>
+    
+      <!-- Main Buttons -->
+      <button id="saveProfileBtn">Save Profile</button>
+      <button id="deleteAccountBtn" class="danger">Delete Account</button>
+    </div>
+    </div>
+    
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteModal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:9999; justify-content:center; align-items:center;">
+  <div style="background:white; padding:30px; border-radius:12px; max-width:90%; width:400px; text-align:center;">
+    <h3>Delete Account</h3>
+    <p>Are you sure you want to delete your account?</p>
+    <div style="margin-top:20px; display:flex; gap:12px; justify-content:center;">
+      <button id="cancelDelete" style="background-color:#e5e7eb; color:black;">Go Back</button>
+      <button id="confirmDelete" style="background-color:red; color:white;">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script type="module">
+  // Initialized app singletons (10.8.1) — no duplicate initializeApp calls
+  import { app, db, auth } from './widgets/firebase/firebaseInit.js';
+
+  // Match versions to 10.8.1
+  import { getDoc, doc, setDoc, updateDoc }
+    from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+  import { onAuthStateChanged }
+    from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js';
+
+  // Local widgets
+  import { loadAccountSidebar } from './widgets/accountSidebar.js';
+  import { showSpinner, hideSpinner } from './widgets/spinner.js';
+  import { loadAccountServices } from './widgets/accountHeader.js';
+
+  function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast-message ${type}`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.classList.add('show'), 10);
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => document.body.removeChild(toast), 300);
+    }, 2500);
+  }
+
+  // ---- DOM refs
+  const firstName = document.getElementById('firstName');
+  const lastName  = document.getElementById('lastName');
+  const phone     = document.getElementById('phone');
+  const email     = document.getElementById('email');
+
+  const defaultBox      = document.getElementById('defaultAddressBox');
+  const dropdown        = document.getElementById('addressDropdown');
+  const addressEditor   = document.getElementById('addressEditor');
+  const street          = document.getElementById('street');
+  const city            = document.getElementById('city');
+  const stateEl         = document.getElementById('state');
+  const zip             = document.getElementById('zip');
+  const saveAddressBtn  = document.getElementById('saveAddressBtn');
+  const deleteAddressBtn= document.getElementById('deleteAddressBtn');
+  const addressButtons  = document.getElementById('addressButtons');
+  const controls        = document.getElementById('addressControls');
+
+  const defaultAddressMapEl  = document.getElementById('defaultAddressMap');
+  const selectedAddressMapEl = document.getElementById('selectedAddressMap');
+
+  let addressBook = {};
+  let documentId = null;
+  let originalFirstName = '';
+  let originalLastName  = '';
+
+  // ---- Leaflet maps (lazy init)
+  let defaultMap = null, defaultMarker = null;
+  let selectedMap = null, selectedMarker = null;
+
+  function ensureMap(mapEl, existing) {
+    if (!mapEl) return null;
+    if (existing) return existing;
+    // Default view = SoCal-ish
+    const m = L.map(mapEl, { zoomControl: true, attributionControl: false }).setView([33.8, -117.2], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19
+    }).addTo(m);
+    // Fix sizing if container is hidden then shown
+    setTimeout(() => m.invalidateSize(true), 50);
+    return m;
+  }
+
+  function setMapPoint(which, lat, lng, label = '') {
+    if (typeof lat !== 'number' || typeof lng !== 'number') return;
+
+    if (which === 'default') {
+      defaultMap = ensureMap(defaultAddressMapEl, defaultMap);
+      if (!defaultMap) return;
+      defaultMap.setView([lat, lng], 16);
+      if (defaultMarker) defaultMarker.remove();
+      defaultMarker = L.marker([lat, lng]).addTo(defaultMap);
+      if (label) defaultMarker.bindPopup(label);
+    } else {
+      selectedMap = ensureMap(selectedAddressMapEl, selectedMap);
+      if (!selectedMap) return;
+      selectedMap.setView([lat, lng], 16);
+      if (selectedMarker) selectedMarker.remove();
+      selectedMarker = L.marker([lat, lng]).addTo(selectedMap);
+      if (label) selectedMarker.bindPopup(label);
+    }
+  }
+
+  function formatPhoneNumber(number) {
+    const cleaned = (number || '').replace(/\D/g, '');
+    if (cleaned.length !== 10) return number || '';
+    const area = cleaned.slice(0, 3);
+    const mid  = cleaned.slice(3, 6);
+    const last = cleaned.slice(6, 10);
+    return `+1 (${area}) ${mid} - ${last}`;
+  }
+
+  function toOneLineAddress(a) {
+    if (!a) return '';
+    const s = (a.street || '').trim();
+    const c = (a.city || '').trim();
+    const st = (a.state || '').trim();
+    const z = (a.zip || '').trim();
+    return `${s} ${c}, ${st} ${z}`.trim();
+  }
+
+  // -----------------------------
+  // GEOCODING
+  // -----------------------------
+  // Option A (recommended): Google Geocoding (if you have a key)
+  // window.GEOCODE_GOOGLE_KEY = "YOUR_KEY"
+  async function geocodeWithGoogle(query) {
+    const key = window.GEOCODE_GOOGLE_KEY;
+    if (!key) return null;
+
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(query)}&key=${encodeURIComponent(key)}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (!data || data.status !== 'OK' || !data.results?.length) return null;
+
+    const r = data.results[0];
+    const loc = r.geometry?.location;
+    if (!loc) return null;
+
+    return {
+      lat: Number(loc.lat),
+      lng: Number(loc.lng),
+      provider: 'google',
+      placeId: r.place_id || null,
+      formatted: r.formatted_address || null,
+      updatedAt: Date.now(),
+    };
+  }
+
+  // Option B (fallback): OpenStreetMap Nominatim (no key)
+  async function geocodeWithNominatim(query) {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
+    const res = await fetch(url, {
+      headers: {
+        // Nominatim likes an identifiable UA; browser limits this, but Referer will exist.
+        'Accept': 'application/json'
+      }
+    });
+    const data = await res.json();
+    if (!Array.isArray(data) || !data.length) return null;
+
+    const r = data[0];
+    return {
+      lat: Number(r.lat),
+      lng: Number(r.lon),
+      provider: 'nominatim',
+      placeId: r.osm_id ? String(r.osm_id) : null,
+      formatted: r.display_name || null,
+      updatedAt: Date.now(),
+    };
+  }
+
+  async function geocodeAddress(addressObj) {
+    const query = toOneLineAddress(addressObj);
+    if (!query) return null;
+
+    // Try Google first (if key is present), else fallback
+    try {
+      const g = await geocodeWithGoogle(query);
+      if (g) return g;
+    } catch (e) {
+      console.warn('Google geocode failed:', e);
+    }
+
+    try {
+      return await geocodeWithNominatim(query);
+    } catch (e) {
+      console.warn('Nominatim geocode failed:', e);
+      return null;
+    }
+  }
+
+  // Backfill geo for older saved addresses (runs once after load)
+  async function backfillMissingGeo(addressRef, book) {
+    const updates = [];
+    for (const [key, val] of Object.entries(book || {})) {
+      if (key === 'defaultAddress' || key.startsWith('address')) {
+        if (val && (!val.geo || typeof val.geo.lat !== 'number' || typeof val.geo.lng !== 'number')) {
+          updates.push({ key, val });
+        }
+      }
+    }
+    if (!updates.length) return;
+
+    // Keep it light: only do up to 3 per page load
+    const slice = updates.slice(0, 3);
+    let changed = false;
+
+    for (const item of slice) {
+      const geo = await geocodeAddress(item.val);
+      if (geo) {
+        item.val.geo = geo;
+        book[item.key] = item.val;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      await setDoc(addressRef, book);
+      console.log('Backfilled missing geocodes for some addresses.');
+    }
+  }
+
+  onAuthStateChanged(auth, async (user) => {
+    loadAccountSidebar(user?.uid ?? null, user?.email ?? null, app);
+    if (!user) return;
+
+    showSpinner();
+
+    const userRef = doc(db, 'clients', user.uid);
+    const userSnap = await getDoc(userRef);
+
+    if (userSnap.exists()) {
+      documentId = user.uid;
+      const data = userSnap.data();
+
+      firstName.value = data.firstName ?? '';
+      originalFirstName = data.firstName ?? '';
+      lastName.value  = data.lastName ?? '';
+      originalLastName = data.lastName ?? '';
+      phone.value     = formatPhoneNumber(data.phoneNumber || '');
+      email.value     = data.email || '';
+
+      const saveProfileBtn = document.getElementById('saveProfileBtn');
+      saveProfileBtn.disabled = true;
+
+      [firstName, lastName].forEach(input => {
+        input.addEventListener('input', () => {
+          const changed =
+            firstName.value.trim() !== originalFirstName ||
+            lastName.value.trim()  !== originalLastName;
+          saveProfileBtn.disabled = !changed;
+        });
+      });
+
+      hideSpinner();
+      document.querySelector('.container')?.classList.add('loaded');
+
+      // ---- address book
+      const addressRef = doc(db, 'clients', documentId, 'otherAddresses', 'addressBook');
+      const addressSnap = await getDoc(addressRef);
+
+      if (addressSnap.exists()) {
+        addressBook = addressSnap.data() || {};
+
+        if (addressBook.defaultAddress) {
+          const d = addressBook.defaultAddress;
+          const label = `${d.street} ${d.city}, ${d.state} ${d.zip}`;
+          dropdown.appendChild(new Option(label, 'defaultAddress'));
+          defaultBox.innerText = label;
+
+          // Map: show default geo if present
+          if (d.geo && typeof d.geo.lat === 'number' && typeof d.geo.lng === 'number') {
+            setMapPoint('default', d.geo.lat, d.geo.lng, label);
+          } else {
+            // If missing, try to geocode once and save it
+            const geo = await geocodeAddress(d);
+            if (geo) {
+              addressBook.defaultAddress.geo = geo;
+              await setDoc(addressRef, addressBook);
+              setMapPoint('default', geo.lat, geo.lng, label);
+            }
+          }
+        }
+
+        dropdown.value = '';
+
+        Object.entries(addressBook).forEach(([key, val]) => {
+          if (key.startsWith('address')) {
+            const label = `${val.street} ${val.city}, ${val.state} ${val.zip}`;
+            dropdown.appendChild(new Option(label, key));
+          }
+        });
+
+        // Optional: backfill a few missing geos
+        await backfillMissingGeo(addressRef, addressBook);
+      }
+    }
+
+    loadAccountServices();
+  });
+
+  dropdown.addEventListener('change', () => {
+    const value = dropdown.value;
+
+    // Reset
+    controls.style.display = 'none';
+    addressEditor.style.display = 'none';
+    saveAddressBtn.style.display = 'none';
+    deleteAddressBtn.style.display = 'none';
+    street.value = '';
+    city.value = '';
+    stateEl.value = '';
+    zip.value = '';
+    addressButtons.innerHTML = '';
+
+    if (!value) return;
+
+    controls.style.display = 'block';
+
+    // Add new
+    if (value === 'new') {
+      addressEditor.style.display = 'block';
+      saveAddressBtn.style.display = 'inline-block';
+      // Ensure map is ready (shows default view until saved)
+      selectedMap = ensureMap(selectedAddressMapEl, selectedMap);
+      return;
+    }
+
+    // Edit button
+    const editBtn = document.createElement('button');
+    editBtn.textContent = 'Edit Address';
+    editBtn.className = 'edit-address-btn';
+    editBtn.onclick = () => {
+      if (addressBook[value]) {
+        const addr = addressBook[value];
+        street.value  = addr.street || '';
+        city.value    = addr.city || '';
+        stateEl.value = addr.state || '';
+        zip.value     = addr.zip || '';
+
+        // Map: show this address geo if present
+        const label = toOneLineAddress(addr);
+        if (addr.geo && typeof addr.geo.lat === 'number' && typeof addr.geo.lng === 'number') {
+          setMapPoint('selected', addr.geo.lat, addr.geo.lng, label);
+        } else {
+          selectedMap = ensureMap(selectedAddressMapEl, selectedMap);
+        }
+      }
+
+      addressEditor.style.display = 'block';
+      addressButtons.style.display = 'none';
+      saveAddressBtn.style.display = 'inline-block';
+      deleteAddressBtn.style.display = value !== 'defaultAddress' ? 'inline-block' : 'none';
+      selectedMap = ensureMap(selectedAddressMapEl, selectedMap);
+    };
+    addressButtons.appendChild(editBtn);
+
+    // Make default
+    if (value !== 'defaultAddress') {
+      const makeBtn = document.createElement('button');
+      makeBtn.textContent = 'Make Default';
+      makeBtn.style = 'background-color:#1E88E5;color:white;border:none;padding:10px 16px;border-radius:6px;font-size:15px;flex:1';
+      makeBtn.onclick = async () => {
+        const selected = addressBook[value];
+        const oldDefault = addressBook.defaultAddress ?? {};
+        addressBook.defaultAddress = selected;
+        addressBook[value] = oldDefault;
+
+        await setDoc(doc(db, 'clients', documentId, 'otherAddresses', 'addressBook'), addressBook);
+
+        // Update root doc with new default + geo (so other parts of app can use it)
+        await updateDoc(doc(db, 'clients', documentId), {
+          street: selected.street,
+          city: selected.city,
+          state: selected.state,
+          zip: selected.zip,
+          geo: selected.geo || null
+        });
+
+        alert('Default address updated.');
+        location.reload();
+      };
+      addressButtons.appendChild(makeBtn);
+    }
+
+    addressButtons.style.display = 'flex';
+  });
+
+  saveAddressBtn.onclick = async () => {
+    const value = dropdown.value;
+    if (!value) {
+      alert('No address selected.');
+      return;
+    }
+
+    const newAddress = {
+      street: street.value.trim(),
+      city:   city.value.trim(),
+      state:  stateEl.value.trim(),
+      zip:    zip.value.trim()
+    };
+
+    // Basic required validation (keep simple)
+    if (!newAddress.street || !newAddress.city || !newAddress.state || !newAddress.zip) {
+      alert('Please fill out Street, City, State, and Zip.');
+      return;
+    }
+
+    // ✅ Geocode and attach to address object
+    showSpinner();
+    const geo = await geocodeAddress(newAddress);
+    hideSpinner();
+
+    if (geo) {
+      newAddress.geo = geo;
+      // Update map preview immediately
+      const label = toOneLineAddress(newAddress);
+      setMapPoint('selected', geo.lat, geo.lng, label);
+    } else {
+      // Still save address even if geocode fails — but your map pages should handle missing geo
+      newAddress.geo = null;
+      console.warn('Geocode not found. Saved address without geo.');
+    }
+
+    const addressRef = doc(db, 'clients', documentId, 'otherAddresses', 'addressBook');
+    const existingData = { ...addressBook };
+
+    if (value === 'new') {
+      let index = 1;
+      let newKey = `address${index}`;
+      while (existingData[newKey]) { index++; newKey = `address${index}`; }
+      existingData[newKey] = newAddress;
+    } else {
+      existingData[value] = newAddress;
+
+      if (value === 'defaultAddress') {
+        await updateDoc(doc(db, 'clients', documentId), {
+          street: newAddress.street,
+          city:   newAddress.city,
+          state:  newAddress.state,
+          zip:    newAddress.zip,
+          geo:    newAddress.geo || null
+        });
+
+        // Map: also update default map preview if editing default
+        if (newAddress.geo?.lat && newAddress.geo?.lng) {
+          const label = toOneLineAddress(newAddress);
+          setMapPoint('default', newAddress.geo.lat, newAddress.geo.lng, label);
+        }
+      }
+    }
+
+    await setDoc(addressRef, existingData);
+    alert('Address saved.');
+    location.reload();
+  };
+
+  document.getElementById('saveProfileBtn').onclick = async () => {
+    if (!documentId) { alert('User not found.'); return; }
+
+    const updatedProfile = {
+      firstName: firstName.value.trim(),
+      lastName:  lastName.value.trim(),
+    };
+
+    let hasError = false;
+    [firstName, lastName, phone].forEach(field => {
+      if (!field.value.trim()) hasError = true;
+    });
+    if (hasError) return;
+
+    try {
+      await updateDoc(doc(db, 'clients', documentId), updatedProfile);
+      originalFirstName = updatedProfile.firstName;
+      originalLastName  = updatedProfile.lastName;
+      document.getElementById('saveProfileBtn').disabled = true;
+      showToast('Success! Profile saved.', 'success');
+    } catch (error) {
+      console.error('Failed to update profile:', error);
+      alert('An error occurred while saving the profile.');
+    }
+  };
+
+  // Modal handlers (kept)
+  const deleteAccountBtn = document.getElementById('deleteAccountBtn');
+  const deleteModal = document.getElementById('deleteModal');
+  const cancelDelete = document.getElementById('cancelDelete');
+  const confirmDelete = document.getElementById('confirmDelete');
+
+  deleteAccountBtn.onclick = () => { deleteModal.style.display = 'flex'; };
+  cancelDelete.onclick = () => { deleteModal.style.display = 'none'; };
+
+  confirmDelete.onclick = async () => {
+    deleteModal.style.display = 'none';
+    try {
+      if (!documentId) { alert('User not found.'); return; }
+      await setDoc(doc(db, 'clients', documentId), {}, { merge: false });
+      const user = auth.currentUser;
+      if (user) {
+        await user.delete();
+        alert('Your account has been deleted.');
+        window.location.href = '/signin';
+      } else {
+        alert('Please re-authenticate to delete your account.');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Failed to delete account. ' + (err.message || ''));
+    }
+  };
+</script>
+
+
+
+<script type="module" src="./widgets/accountHeader.js"></script>
+
+</body>
+</html>

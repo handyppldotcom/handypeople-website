@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Handy People • JS Visual Preview (Paste-only)</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --panel:#0f172a;
+      --ink:#e5e7eb;
+      --muted:#94a3b8;
+      --line: rgba(148,163,184,.18);
+      --hp:#10b981;
+      --shadow: 0 16px 40px rgba(0,0,0,.35);
+      --r:16px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: var(--sans);
+      background:
+        radial-gradient(1200px 800px at 20% 0%, rgba(16,185,129,.18), transparent 50%),
+        radial-gradient(1200px 800px at 80% 20%, rgba(59,130,246,.14), transparent 55%),
+        var(--bg);
+      color:var(--ink);
+    }
+
+    .topbar{
+      position: sticky;
+      top:0;
+      z-index: 10;
+      background: rgba(11,18,32,.82);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbarInner{
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 14px 18px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:14px;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-weight:900;
+      letter-spacing:.2px;
+    }
+    .dot{
+      width:10px;height:10px;border-radius:999px;background:var(--hp);
+      box-shadow: 0 0 0 6px rgba(16,185,129,.18);
+    }
+    .sub{
+      color:var(--muted);
+      font-weight:600;
+      font-size: 13px;
+      margin-top:2px;
+    }
+    .pill{
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      background: rgba(2,6,23,.35);
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      white-space:nowrap;
+    }
+    .pill strong{ color:#dbeafe; font-weight:900; }
+
+    .shell{
+      max-width: 1400px;
+      margin: 18px auto;
+      padding: 0 18px 18px;
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 16px;
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(15,23,42,.92), rgba(15,23,42,.82));
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .cardHead{
+      padding: 14px 14px;
+      border-bottom: 1px solid var(--line);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .cardTitle{
+      font-weight:900;
+      font-size: 14px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      white-space:nowrap;
+    }
+    .cardBody{ padding: 12px; }
+
+    textarea{
+      width:100%;
+      min-height: 560px;
+      border-radius: 14px;
+      border: 1px solid rgba(148,163,184,.18);
+      background: rgba(2,6,23,.45);
+      color: var(--ink);
+      padding: 12px 12px;
+      font-family: var(--mono);
+      font-size: 12.6px;
+      line-height: 1.5;
+      outline: none;
+      resize: vertical;
+      tab-size: 2;
+    }
+    textarea:focus{
+      border-color: rgba(16,185,129,.55);
+      box-shadow: 0 0 0 6px rgba(16,185,129,.12);
+    }
+
+    .row{
+      display:flex;
+      gap:10px;
+      flex-wrap: wrap;
+      align-items:center;
+    }
+    button{
+      border:0;
+      cursor:pointer;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-weight: 950;
+      color: #052e20;
+      background: linear-gradient(180deg, #34d399, #10b981);
+      box-shadow: 0 12px 24px rgba(16,185,129,.18);
+    }
+    button.secondary{
+      background: rgba(148,163,184,.12);
+      color: var(--ink);
+      border: 1px solid rgba(148,163,184,.2);
+      box-shadow: none;
+      font-weight: 850;
+    }
+    button:active{ transform: translateY(1px); }
+
+    input[type="text"], select{
+      flex:1;
+      min-width: 220px;
+      border-radius: 12px;
+      border: 1px solid rgba(148,163,184,.18);
+      background: rgba(2,6,23,.45);
+      color: var(--ink);
+      padding: 10px 10px;
+      outline:none;
+    }
+    input[type="text"]:focus, select:focus{
+      border-color: rgba(16,185,129,.55);
+      box-shadow: 0 0 0 6px rgba(16,185,129,.12);
+    }
+
+    .help{
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .help code{
+      font-family: var(--mono);
+      font-size: 12px;
+      color:#e2e8f0;
+      background: rgba(2,6,23,.55);
+      border: 1px solid rgba(148,163,184,.16);
+      padding: 2px 6px;
+      border-radius: 8px;
+    }
+
+    .previewFrame{
+      width: 100%;
+      height: 720px;
+      border: 0;
+      display:block;
+      background: #fff;
+    }
+
+    .log{
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #cbd5e1;
+      background: rgba(2,6,23,.55);
+      border: 1px solid rgba(148,163,184,.16);
+      border-radius: 14px;
+      padding: 10px;
+      white-space: pre-wrap;
+      min-height: 120px;
+      max-height: 240px;
+      overflow:auto;
+      margin-top: 10px;
+    }
+
+    .badge{
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid rgba(148,163,184,.18);
+      background: rgba(2,6,23,.35);
+      color:#cbd5e1;
+      white-space:nowrap;
+    }
+    .dot2{width:8px;height:8px;border-radius:999px;background:#60a5fa;opacity:.9}
+    .ok{ background:#34d399 !important; color:#052e20 !important; border-color: rgba(16,185,129,.35) !important; }
+    .warn{ background:#fbbf24 !important; color:#3b2500 !important; border-color: rgba(251,191,36,.45) !important; }
+    .bad{ background:#fb7185 !important; color:#3f0010 !important; border-color: rgba(251,113,133,.45) !important; }
+
+    @media (max-width: 980px){
+      .shell{ grid-template-columns: 1fr; }
+      textarea{ min-height: 440px; }
+      .previewFrame{ height: 640px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="topbarInner">
+      <div>
+        <div class="brand"><span class="dot"></span> JS Visual Preview</div>
+        <div class="sub">Paste-only. Imports are stripped. Fake UI helpers render your HTML visually.</div>
+      </div>
+      <div class="pill">Dependencies: <strong>FAKED</strong> • Imports: <strong>STRIPPED</strong></div>
+    </div>
+  </div>
+
+  <div class="shell">
+    <!-- LEFT: Editor -->
+    <section class="card">
+      <div class="cardHead">
+        <div class="cardTitle">Editor <span class="pill">Paste JS file</span></div>
+        <div class="row">
+          <button class="secondary" id="btnFill">Load Sample</button>
+          <button class="secondary" id="btnClear">Clear</button>
+          <button id="btnRun">Run →</button>
+        </div>
+      </div>
+
+      <div class="cardBody">
+        <div class="row" style="margin-bottom:10px;">
+          <select id="entryFn" title="Entry function">
+            <option value="main">main</option>
+          </select>
+          <input id="entryArgs" type="text" value='{}' placeholder='Args JSON (optional)' />
+        </div>
+
+        <textarea id="code" spellcheck="false"></textarea>
+
+        <div class="help">
+          • Your pasted code can export anything like <code>export async function openNameSheet(){...}</code><br/>
+          • We strip <code>import ...</code> lines and inject fake helpers: <code>openSheet</code>, <code>showToast</code>, <code>hpSpinner</code>, etc.<br/>
+          • Best visual output: your function should call <code>openSheet({ title, html })</code> or directly set <code>ctx.root.innerHTML</code>.
+        </div>
+
+        <div class="log" id="logs"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Preview -->
+    <section class="card">
+      <div class="cardHead">
+        <div class="cardTitle">Preview <span class="pill">Render window</span></div>
+        <div class="row">
+          <span class="badge"><span class="dot2"></span><span id="statusText">Ready</span></span>
+          <button class="secondary" id="btnRefresh">Hard Refresh</button>
+        </div>
+      </div>
+      <div class="cardBody" style="padding:0;">
+        <!-- No same-origin needed because we do not import anything. -->
+        <iframe
+          id="preview"
+          class="previewFrame"
+          sandbox="allow-scripts allow-forms allow-modals"
+          title="Preview"
+        ></iframe>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const codeEl = $("code");
+    const logsEl = $("logs");
+    const frame = $("preview");
+    const entryFnEl = $("entryFn");
+    const entryArgsEl = $("entryArgs");
+    const statusText = $("statusText");
+
+    function setStatus(text, level="ok"){
+      statusText.textContent = text;
+      const badge = statusText.closest(".badge");
+      badge.classList.remove("ok","warn","bad");
+      badge.classList.add(level);
+    }
+
+    function logLine(msg){
+      logsEl.textContent += msg + "\\n";
+      logsEl.scrollTop = logsEl.scrollHeight;
+    }
+    function clearLogs(){ logsEl.textContent = ""; }
+
+    // Strip ALL ES module imports (single-line imports).
+    function stripImports(src){
+      // Handles:
+      // import x from "..."
+      // import { a,b } from "..."
+      // import "..."
+      const lines = src.split(/\\r?\\n/);
+      const kept = [];
+      let stripped = 0;
+      for (const line of lines){
+        const t = line.trim();
+        if (t.startsWith("import ") || t === 'import' || /^import\\s+["']/.test(t)){
+          stripped++;
+          continue;
+        }
+        kept.push(line);
+      }
+      return { code: kept.join("\\n"), stripped };
+    }
+
+    // Detect exported function names for dropdown
+   function detectExportedFunctions(src){
+  const names = new Set();
+
+  // export function foo(
+  for (const m of src.matchAll(/export\s+function\s+([A-Za-z_$][\w$]*)\s*\(/g)){
+    names.add(m[1]);
+  }
+
+  // export async function foo(
+  for (const m of src.matchAll(/export\s+async\s+function\s+([A-Za-z_$][\w$]*)\s*\(/g)){
+    names.add(m[1]);
+  }
+
+  // export const foo = (
+  for (const m of src.matchAll(/export\s+const\s+([A-Za-z_$][\w$]*)\s*=\s*\(/g)){
+    names.add(m[1]);
+  }
+
+  // export const foo = async (
+  for (const m of src.matchAll(/export\s+const\s+([A-Za-z_$][\w$]*)\s*=\s*async\s*\(/g)){
+    names.add(m[1]);
+  }
+
+  // fallback
+  if (!names.size) names.add("main");
+
+  return Array.from(names);
+}
+
+
+    function populateEntryDropdown(src){
+      const funcs = detectExportedFunctions(src);
+      const prev = entryFnEl.value || "main";
+      entryFnEl.innerHTML = "";
+      for (const f of funcs){
+        const opt = document.createElement("option");
+        opt.value = f;
+        opt.textContent = f;
+        entryFnEl.appendChild(opt);
+      }
+      // Prefer openNameSheet if it exists
+      entryFnEl.value = funcs.includes("openNameSheet") ? "openNameSheet"
+                        : funcs.includes(prev) ? prev
+                        : funcs[0];
+    }
+
+    function buildIframeHTML(pastedCodeNoImports, entryFn, entryArgs){
+      return `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --hp:#10b981;
+      --ink:#0b1220;
+      --muted:#64748b;
+      --line: rgba(15,23,42,.12);
+      --bg:#ffffff;
+      --soft:#f6f7fb;
+      --shadow: 0 18px 55px rgba(2,6,23,.10);
+      --r:18px;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial;
+    }
+    *{ box-sizing:border-box; }
+    body{ margin:0; font-family: var(--sans); background:#fff; color: var(--ink); }
+    #root{ min-height:100vh; padding: 18px; }
+
+    /* ===== Fake "sheet" UI (so you can see it visually) ===== */
+    .hpSheetOverlay{
+      position: fixed;
+      inset: 0;
+      background: rgba(2,6,23,.55);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+    .hpSheet{
+      width: min(780px, 100%);
+      background: #fff;
+      border-radius: 18px 18px 18px 18px;
+      box-shadow: 0 18px 60px rgba(0,0,0,.25);
+      overflow: hidden;
+      border: 1px solid rgba(15,23,42,.12);
+      max-height: calc(100vh - 32px);
+      display:flex;
+      flex-direction: column;
+    }
+    .hpSheetTop{
+      padding: 14px 14px;
+      border-bottom: 1px solid rgba(15,23,42,.10);
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(16,185,129,.10), rgba(255,255,255,.0));
+    }
+    .hpSheetTitle{
+      font-weight: 900;
+      font-size: 14px;
+    }
+    .hpSheetClose{
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: 1px solid rgba(15,23,42,.10);
+      background: #fff;
+      cursor: pointer;
+      font-weight: 900;
+    }
+    .hpSheetBody{
+      padding: 14px;
+      overflow:auto;
+    }
+
+    /* ===== Toast (fake) ===== */
+    .hpToast{
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: rgba(2,6,23,.92);
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.22);
+      max-width: calc(100% - 24px);
+      z-index: 999999;
+      opacity: 0;
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    .hpToast.show{
+      opacity: 1;
+      transform: translateX(-50%) translateY(-2px);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script>
+    const send = (type, payload) => parent.postMessage({ type, payload }, "*");
+    ["log","warn","error"].forEach((k)=>{
+      const orig = console[k].bind(console);
+      console[k] = (...args)=>{
+        orig(...args);
+        try{
+          send("log", "["+k.toUpperCase()+"] " + args.map(a=>{
+            if (typeof a === "string") return a;
+            try{ return JSON.stringify(a); }catch(e){ return String(a); }
+          }).join(" "));
+        }catch(e){}
+      };
+    });
+    window.addEventListener("error", (e)=> send("log","[ERROR] " + (e.message || "Unknown error")));
+    window.addEventListener("unhandledrejection", (e)=>{
+      const r = e.reason;
+      send("log","[PROMISE] " + (r && r.message ? r.message : String(r)));
+    });
+
+    send("status","Running...");
+  <\/script>
+
+  <script>
+    // ===== Inject fake dependencies (global) =====
+    (function(){
+      const root = document.getElementById("root");
+
+      // tiny toast
+      window.showToast = function(msg, ms=1400){
+        let t = document.querySelector(".hpToast");
+        if (!t){
+          t = document.createElement("div");
+          t.className = "hpToast";
+          document.body.appendChild(t);
+        }
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(t._to);
+        t._to = setTimeout(()=> t.classList.remove("show"), ms);
+      };
+
+      // fake spinner helpers
+      window.hpSpinner = {
+        start: ()=>{},
+        stop: ()=>{}
+      };
+
+      // fake openSheet — renders a bottom sheet overlay so user can SEE it
+      window.openSheet = function({ title="", html="", canClose=true } = {}){
+        // clear old
+        const old = document.querySelector(".hpSheetOverlay");
+        if (old) old.remove();
+
+        const overlay = document.createElement("div");
+        overlay.className = "hpSheetOverlay";
+
+        const sheet = document.createElement("div");
+        sheet.className = "hpSheet";
+        sheet.innerHTML = \`
+          <div class="hpSheetTop">
+            <div class="hpSheetTitle">\${title || "Preview Sheet"}</div>
+            \${canClose ? '<button class="hpSheetClose" aria-label="Close">✕</button>' : ''}
+          </div>
+          <div class="hpSheetBody">\${html || ""}</div>
+        \`;
+
+        overlay.appendChild(sheet);
+        document.body.appendChild(overlay);
+
+        // close behavior
+        if (canClose){
+          overlay.addEventListener("click", (e)=>{
+            if (e.target === overlay) overlay.remove();
+          });
+          const btn = sheet.querySelector(".hpSheetClose");
+          if (btn) btn.addEventListener("click", ()=> overlay.remove());
+          document.addEventListener("keydown", function esc(e){
+            if (e.key === "Escape"){
+              overlay.remove();
+              document.removeEventListener("keydown", esc);
+            }
+          });
+        }
+
+        return { destroy: ()=> overlay.remove() };
+      };
+
+      // Optional: if your widgets call closeSheet()
+      window.closeSheet = function(){
+        const o = document.querySelector(".hpSheetOverlay");
+        if (o) o.remove();
+      };
+
+      // Provide ctx for convenience
+      window.__CTX__ = { root, document, window, log:(...a)=>console.log(...a) };
+    })();
+  <\/script>
+
+  <script type="module">
+    // ===== Your pasted code (imports already stripped) =====
+    ${pastedCodeNoImports}
+
+    const entryName = ${JSON.stringify(entryFn)};
+    let args = {};
+    try { args = JSON.parse(${JSON.stringify(entryArgs)}); }
+    catch(e){ console.warn("Args JSON invalid. Using {}"); }
+
+    const ctx = window.__CTX__;
+
+    // Since this is module scope, exported functions may not land on window.
+    // We'll try:
+    // 1) If user attached window.fn = fn (works)
+    // 2) Best-effort eval lookup inside module
+    let fn = window[entryName] || null;
+
+    if (!fn){
+      try{
+        // If function exists in this module scope, eval can find it.
+        // eslint-disable-next-line no-undef
+        if (typeof eval(entryName) === "function") fn = eval(entryName);
+      }catch(e){}
+    }
+
+    if (!fn){
+      console.warn("Entry function not found: " + entryName);
+      console.log("Tip: select the exported function in the dropdown (ex: openNameSheet).");
+      parent.postMessage({ type:"status", payload:"Entry not found" }, "*");
+    } else {
+      const result = await fn(args);
+      // If function expects (opts) only, great. If it expects (ctx, args), it can access window.__CTX__.
+      if (result !== undefined) console.log("Returned:", result);
+      parent.postMessage({ type:"status", payload:"Rendered" }, "*");
+    }
+  <\/script>
+</body>
+</html>`;
+    }
+
+    function run(){
+      clearLogs();
+      setStatus("Running…","warn");
+
+      const raw = codeEl.value || "";
+      populateEntryDropdown(raw);
+
+      const entryFn = (entryFnEl.value || "main").trim() || "main";
+      const entryArgs = (entryArgsEl.value || "{}").trim() || "{}";
+
+      const { code: noImports, stripped } = stripImports(raw);
+
+      logLine("Imports stripped: " + stripped);
+      logLine("Running entry: " + entryFn + "   args: " + entryArgs);
+
+      frame.srcdoc = buildIframeHTML(noImports, entryFn, entryArgs);
+    }
+
+    window.addEventListener("message", (e)=>{
+      const data = e.data || {};
+      if (data.type === "log") logLine(data.payload);
+      if (data.type === "status"){
+        const msg = data.payload || "";
+        if (msg.toLowerCase().includes("entry")) setStatus(msg,"bad");
+        else if (msg.toLowerCase().includes("running")) setStatus(msg,"warn");
+        else setStatus(msg || "OK","ok");
+      }
+    });
+
+    $("btnRun").addEventListener("click", run);
+    $("btnRefresh").addEventListener("click", run);
+
+    $("btnClear").addEventListener("click", ()=>{
+      codeEl.value = "";
+      clearLogs();
+      frame.srcdoc = "";
+      entryFnEl.innerHTML = `<option value="main">main</option>`;
+      entryFnEl.value = "main";
+      entryArgsEl.value = "{}";
+      setStatus("Cleared","warn");
+    });
+
+    $("btnFill").addEventListener("click", ()=>{
+      codeEl.value =
+`// SAMPLE: paste-only visual preview
+// - demonstrates using openSheet() (fake dependency injected by the preview tool)
+
+export async function openNameSheet(opts = {}) {
+  const {
+    title = "what\\'s your name?",
+    subtitle = "This helps pros know who they\\'re helping.",
+    firstLabel = "First name",
+    lastLabel  = "Last name",
+    cta = "Continue",
+  } = opts;
+
+  const html = \`
+    <div style="display:grid;gap:12px">
+      <div>
+        <h2 style="margin:0;font-size:22px;letter-spacing:-.02em">\${title}</h2>
+        <p style="margin:6px 0 0;color:#64748b">\${subtitle}</p>
+      </div>
+
+      <div style="display:grid;gap:10px">
+        <label style="display:grid;gap:6px;font-weight:800;color:#0b1220">
+          <span style="font-size:12px;color:#64748b;font-weight:900">\${firstLabel}</span>
+          <input id="first" placeholder="John" style="padding:12px 12px;border-radius:12px;border:1px solid rgba(15,23,42,.12);outline:none" />
+        </label>
+
+        <label style="display:grid;gap:6px;font-weight:800;color:#0b1220">
+          <span style="font-size:12px;color:#64748b;font-weight:900">\${lastLabel}</span>
+          <input id="last" placeholder="Hager" style="padding:12px 12px;border-radius:12px;border:1px solid rgba(15,23,42,.12);outline:none" />
+        </label>
+      </div>
+
+      <button id="go" style="padding:12px 14px;border-radius:14px;border:0;background:#10b981;color:#052e20;font-weight:950;cursor:pointer">
+        \${cta}
+      </button>
+    </div>
+  \`;
+
+  openSheet({ title: "Signup Step • Name", html, canClose: true });
+
+  setTimeout(()=>{
+    const btn = document.getElementById("go");
+    if (!btn) return;
+    btn.addEventListener("click", ()=>{
+      const first = document.getElementById("first")?.value || "";
+      const last  = document.getElementById("last")?.value || "";
+      showToast("Captured: " + (first + " " + last).trim());
+    });
+  }, 0);
+}`;
+
+      entryArgsEl.value = "{}";
+      populateEntryDropdown(codeEl.value);
+      run();
+    });
+
+    // Auto-load sample
+    $("btnFill").click();
+  </script>
+</body>
+</html>

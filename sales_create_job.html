@@ -1,0 +1,2570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sales Funnel • Create Job (Quoted + Deposit)</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_green.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+  <script src="https://js.stripe.com/v3"></script>
+  <link rel="stylesheet" href="styles/sales_create_job.css" />
+
+
+</head>
+<body>
+<div id="admin-header"></div>
+
+<!-- Intro Cover -->
+<div id="hpCover" class="cover" role="dialog" aria-modal="true" aria-labelledby="coverTitle" style="display:none">
+  <div class="cover-inner">
+    <div class="cover-logo">
+      <!-- tiny lock icon for trust -->
+      <span class="ico" aria-hidden="true" style="width:18px;height:18px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" width="18" height="18">
+          <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </span>
+      Handy People LLC
+    </div>
+    <div id="coverTitle" class="cover-title">Create a Job (Quoted + Deposit)</div>
+    <div class="cover-sub">We’ll prefill the client, lock in your quoted price, then schedule and optionally collect a deposit — fast and compliant.</div>
+    <button id="coverBegin" class="cover-btn" aria-label="Begin">
+      Let’s begin
+    </button>
+  </div>
+</div>
+
+
+  <div class="wrap">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div>
+        <div style="font-weight:800;letter-spacing:.2px;font-size:20px">Sales Funnel — Create Job (Quoted + Deposit)</div>
+        <div class="hint">Prefill client → enter agreed price → create booking compatible with <code>payment.html</code>. Optional Pay Now = Full or Deposit.</div>
+      </div>
+      <div class="badge"><span>Mode:</span><strong>Sales</strong></div>
+    </div>
+
+    <div class="card">
+      <div class="stepper" aria-hidden="true">
+        <div class="pill" id="p0"><span></span></div>
+        <div class="pill" id="p1"><span></span></div>
+        <div class="pill" id="p2"><span></span></div>
+      </div>
+
+      <!-- Step 1: Client -->
+      <section id="step0">
+        <h3>Step 1 — Client</h3>
+        <p class="hint">Find existing by email/phone or prefill a new client.</p>
+
+        <div class="grid cols-2">
+          <div><label>First name</label><input class="input" id="firstName" placeholder="Jane"></div>
+          <div><label>Last name</label><input class="input" id="lastName" placeholder="Doe"></div>
+          <div><label>Email</label><input class="input" id="email" type="email" placeholder="jane@email.com"></div>
+          <div><label>Phone</label><input class="input" id="phone" placeholder="(555) 555-5555"></div>
+          <div><label>Street</label><input class="input" id="street" placeholder="1281 N State St Ste A 1005"></div>
+          <div><label>City</label><input class="input" id="city" placeholder="San Jacinto"></div>
+          <div><label>State</label><input class="input" id="state" maxlength="2" placeholder="CA"></div>
+          <div><label>Zip</label><input class="input" id="zip" maxlength="5" placeholder="92583"></div>
+        </div>
+
+        <div class="row" style="gap:8px;margin-top:10px">
+          <button class="btn btn-ghost" id="btnFind">Find existing (email/phone)</button>
+          <span class="hint">We’ll auto-fill if found.</span>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" id="toStep1">Continue</button>
+        </div>
+        <div class="error" id="err0" style="display:none"></div>
+      </section>
+
+     <!-- Step 2: Booking & Price -->
+<section id="step1" style="display:none">
+  <h3>Step 2 — Booking & Price</h3>
+  <p class="hint">Select service → answer questions → agree to price → set final price → schedule & location.</p>
+
+  <!-- GRID 1: Category + Title + Q&A + Live Price -->
+  <div class="grid cols-2">
+    <div>
+      <label>Job category</label>
+      <select id="jobCategory" class="select">
+        <option value="">Select a category</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Service / Title</label>
+      <input class="input" id="jobTitle" placeholder="e.g., Replace hose bib" list="jobTitles">
+      <datalist id="jobTitles"></datalist>
+    </div>
+
+    <div class="grid" style="grid-column:1/-1; gap:12px; margin-top:8px">
+      <!-- Job info / long description (optional) -->
+      <div id="jobInfo" class="success" style="display:none"></div>
+
+      <!-- Dynamic Questions -->
+      <div class="card" id="questionsCard" style="display:none">
+        <h4 style="margin:0 0 8px">Answer a few quick questions</h4>
+        <div id="questionsWrap" class="grid" style="gap:10px"></div>
+      </div>
+
+      <!-- Live price as we go -->
+      <div class="card" id="livePriceCard" style="display:none">
+        <h4 style="margin:0 0 8px">Live estimate (auto-calculates as you answer)</h4>
+        <div class="row" style="justify-content:space-between"><span>Base</span><b id="liveBase">$0.00</b></div>
+        <div id="liveAdjList" class="grid" style="gap:4px; margin:6px 0"></div>
+        <div class="row" style="justify-content:space-between"><span><i>Preview Subtotal</i></span><b id="liveSub">$0.00</b></div>
+        <div class="row" style="justify-content:space-between"><span>Tax (7.7%)</span><b id="liveTax">$0.00</b></div>
+        <div class="row" style="justify-content:space-between"><span>Grand (preview)</span><b id="liveGrand">$0.00</b></div>
+        <div class="hint">This is a preview to show how pricing is built. Final “sales” price still uses your quoted number.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRID 2: Final price + schedule + location + notes -->
+  <div class="grid cols-2" style="margin-top:12px">
+    <div>
+      <label>Quoted price (before tax)</label>
+      <input class="input" id="quoted" type="number" min="0" step="0.01" placeholder="e.g., 275.00">
+    </div>
+    <div>
+  <label>Savings (auto)</label>
+  <input class="input" id="savings" type="number" min="0" step="0.01" placeholder="0.00" readonly>
+</div>
+
+
+    <div><label>Date</label><input class="input" id="startDate" placeholder="Pick a date"></div>
+    <div><label>Start time</label><input class="input" id="startTime" placeholder="Pick a start time"></div>
+
+    <!-- Location selector -->
+    <div>
+      <label>Location</label>
+      <select id="locationSource" class="select">
+        <option value="client" selected>Use client address</option>
+        <option value="custom">Use a different location…</option>
+      </select>
+    </div>
+    <div></div>
+
+    <!-- Custom location (hidden until selected) -->
+    <div id="customLocationFields" class="grid cols-2" style="grid-column:1/-1; display:none">
+      <div><label>Street</label><input class="input" id="locStreet" placeholder="123 Main St"></div>
+      <div><label>City</label><input class="input" id="locCity" placeholder="City"></div>
+      <div><label>State</label><input class="input" id="locState" maxlength="2" placeholder="CA"></div>
+      <div><label>Zip</label><input class="input" id="locZip" maxlength="5" placeholder="90210"></div>
+    </div>
+
+    <div class="grid" style="grid-column:1/-1">
+      <label>Notes for the pro</label>
+      <textarea class="textarea" id="notes" rows="3" placeholder="Gate code, pet notes, where to park, etc."></textarea>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-ghost" id="back1">Back</button>
+    <button class="btn btn-primary" id="toStep2">Review</button>
+  </div>
+  <div class="error" id="err1" style="display:none"></div>
+</section>
+
+
+      <section id="step2" style="display:none">
+  <h3>Step 3 — Review & Create</h3>
+
+  <!-- optional inline message area you already used -->
+  <div id="summary" class="success" style="display:none;margin-bottom:10px"></div>
+
+  <div class="review-board">
+    <!-- Left: booking details -->
+    <div class="review-card">
+      <div class="review-title">
+        <div style="font-weight:800;font-size:18px">Review your booking</div>
+        <span class="chip">Price locked</span>
+      </div>
+
+      <div class="kv" style="margin-top:6px">
+  <div class="k">
+    <span class="ico" aria-hidden="true">
+      <!-- user -->
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M20 21a8 8 0 1 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
+    </span><span class="sr-only">Client</span>
+  </div>
+  <div class="v" id="rv-client">—</div>
+
+  <div class="k">
+    <span class="ico" aria-hidden="true">
+      <!-- wrench/tool -->
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+        <path d="M14.7 6.3a4.5 4.5 0 0 0-6.36 6.36l7.07 7.07a2 2 0 0 0 2.83-2.83L11.17 9.83"/>
+        <circle cx="6" cy="6" r="2"/>
+      </svg>
+    </span><span class="sr-only">Service</span>
+  </div>
+  <div class="v" id="rv-service">—</div>
+
+  <div class="k">
+    <span class="ico" aria-hidden="true">
+      <!-- calendar -->
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+        <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>
+      </svg>
+    </span><span class="sr-only">When</span>
+  </div>
+  <div class="v" id="rv-when">—</div>
+
+  <div class="k">
+    <span class="ico" aria-hidden="true">
+      <!-- home -->
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+        <path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/>
+      </svg>
+    </span><span class="sr-only">Location</span>
+  </div>
+  <div class="v" id="rv-location">—</div>
+</div>
+
+
+      <div class="hr"></div>
+
+      <div class="badge-row" style="margin-bottom:6px">
+        <span class="badge-soft" id="rv-cat">—</span>
+        <span class="badge-soft">Handy People LLC</span>
+        <span class="badge-soft">No hidden fees</span>
+      </div>
+
+      <div style="font-size:13px;color:#475569">
+        <strong>Notes for the pro:</strong>
+        <span id="rv-notes" style="white-space:pre-line">—</span>
+      </div>
+    </div>
+
+    <!-- Right: totals + trust -->
+    <aside class="totals">
+      <div class="total-card">
+  <div class="total-row"><span class="lbl">Preview Subtotal</span><span class="amt" id="rv-preview">$0.00</span></div>
+  <div class="total-row"><span class="lbl">Savings</span><span class="amt" id="rv-savings">-$0.00</span></div>
+  <div class="total-row"><span class="lbl">Subtotal</span><span class="amt" id="rv-subtotal">$0.00</span></div>
+  <div class="total-row"><span class="lbl">Tax (7.7%)</span><span class="amt" id="rv-tax">$0.00</span></div>
+  <div class="total-grand">
+    <div class="lbl">Grand Total</div>
+    <div class="grand-amt" id="rv-grand">$0.00</div>
+  </div>
+</div>
+
+
+      <div class="total-card">
+        <div class="secure">
+          <i aria-hidden="true"></i>
+          <div>
+            <strong>Secure Checkout</strong><br/>
+            256-bit SSL • Stripe-powered payments
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-ghost" id="back2">Back</button>
+        <button class="btn btn-primary" id="btnCreate">Create Booking</button>
+        <button class="btn btn-ghost" id="btnStaffPay">Pay Now</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="error" id="err2" style="display:none"></div>
+</section>
+
+  <!-- Payment Plan Modal -->
+  <div class="backdrop" id="planBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="planTitle">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+        <h3 id="planTitle">Choose a payment option</h3>
+        <button id="closePlan" class="btn btn-ghost">✕</button>
+      </div>
+
+      <div id="payPlanGroup" class="grid" role="radiogroup" aria-label="Payment options">
+        <label class="payment-option">
+          <input type="radio" name="payPlan" value="full" checked />
+          <div class="flex-1">
+            <div class="font-semibold">Pay in full today <span class="hint">(5% discount)</span></div>
+            <div>Due today: <b id="fullAmountText">$0.00</b></div>
+          </div>
+        </label>
+
+        <label class="payment-option">
+          <input type="radio" name="payPlan" value="deposit" />
+          <div class="flex-1">
+            <div class="font-semibold">Deposit + progress payments</div>
+<div>Deposit today: <b id="depositAmountText">$0.00</b> (<span id="depositPctText">--%</span>)</div>
+          </div>
+        </label>
+      </div>
+
+      <div id="scheduleStep" class="hidden" style="margin-top:8px">
+        <h4 style="margin:0 0 6px">Payment schedule</h4>
+        <div id="scheduleSummary" class="hint" style="margin-bottom:6px"></div>
+        <div class="row" style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Milestone</th><th>Due</th><th style="text-align:right">Amount</th></tr></thead>
+            <tbody id="scheduleRows"></tbody>
+          </table>
+        </div>
+        <label class="row" style="gap:8px;margin-top:8px"><input type="checkbox" id="agreeSchedule"> <span>I agree to the schedule above.</span></label>
+      </div>
+
+      <div class="actions" style="margin-top:12px">
+        <button id="cancelPlan" class="btn btn-ghost">Cancel</button>
+        <button id="confirmPlan" class="btn btn-primary">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Combined Checkout Modal: Legal -> Payment (stays on this page) -->
+<div class="backdrop" id="checkoutBackdrop" style="display:none" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h3 id="checkoutTitle">Review & Pay</h3>
+      <button id="closeCheckout" class="btn btn-ghost">✕</button>
+    </div>
+
+    <!-- Step A: Legal -->
+    <section id="agreementsStep">
+      <div class="row" style="gap:8px;margin:6px 0 10px">
+  <span class="badge" id="pipA"><span class="check">✓</span> Cancellation & Refund</span>
+  <span class="badge" id="pipB"><span class="check">✓</span> Booking Terms</span>
+  <span class="badge" id="pipC"><span class="check">✓</span> Service Disclaimer</span>
+</div>
+
+<div class="grid" id="legalTabs" style="grid-template-columns:1fr 1fr 1fr">
+        <button class="btn btn-ghost" data-panel="docA">Cancellation & Refund</button>
+        <button class="btn btn-ghost" data-panel="docB">Booking Terms & Disclaimer</button>
+        <button class="btn btn-ghost" data-panel="docC">Service Disclaimer</button>
+      </div>
+
+
+      <div id="docA" class="card" style="margin-top:8px; max-height:40vh; overflow:auto">
+        <div class="doc-content"><em>Loading…</em></div>
+        <div class="actions"><button class="btn btn-primary" data-agree="docA" disabled>Agree & Continue</button></div>
+      </div>
+      <div id="docB" class="card" style="margin-top:8px; max-height:40vh; overflow:auto; display:none">
+        <div class="doc-content"><em>Loading…</em></div>
+        <div class="actions"><button class="btn btn-primary" data-agree="docB" disabled>Agree & Continue</button></div>
+      </div>
+      <div id="docC" class="card" style="margin-top:8px; max-height:40vh; overflow:auto; display:none">
+        <div class="doc-content"><em>Loading…</em></div>
+        <div class="actions"><button class="btn btn-primary" data-agree="docC" disabled>Agree & Continue</button></div>
+      </div>
+    </section>
+
+    <!-- Step B: Payment -->
+    <section id="paymentStep" class="hidden" style="margin-top:12px">
+      <div class="success" id="dueTodayRow" style="margin-bottom:8px">Due today: <b id="dueTodayText">$0.00</b></div>
+      <div id="payment-element"></div>
+      <div id="card-errors" style="color:#ef4444;font-size:14px;margin-top:10px;"></div>
+      <div class="actions" style="margin-top:12px">
+        <button id="confirmPay" class="btn btn-primary" disabled>Pay Now</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+
+<!-- Platform (account) Legal Modal -->
+<div class="backdrop" id="platformLegalBackdrop" style="display:none" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="platformLegalTitle">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h3 id="platformLegalTitle">Review Platform Agreements</h3>
+      <button id="closePlatformLegal" class="btn btn-ghost">✕</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="grid" id="platLegalTabs" style="grid-template-columns:1fr 1fr 1fr; gap:8px">
+      <button class="btn btn-ghost" data-platpanel="platTOS">Terms of Service</button>
+      <button class="btn btn-ghost" data-platpanel="platPrivacy">Privacy Policy</button>
+      <button class="btn btn-ghost" data-platpanel="platSMS">SMS Consent</button>
+    </div>
+
+    <!-- Panels (one visible at a time) -->
+    <div id="platTOS" class="card" style="margin-top:8px; max-height:45vh; overflow:auto">
+      <div class="doc-content"><em>Loading…</em></div>
+      <div class="actions">
+        <button class="btn btn-primary" data-plat-accept="tos" disabled>Accept Terms of Service</button>
+      </div>
+    </div>
+
+    <div id="platPrivacy" class="card" style="margin-top:8px; max-height:45vh; overflow:auto; display:none">
+      <div class="doc-content"><em>Loading…</em></div>
+      <div class="actions">
+        <button class="btn btn-primary" data-plat-accept="privacy" disabled>Accept Privacy Policy</button>
+      </div>
+    </div>
+
+    <div id="platSMS" class="card" style="margin-top:8px; max-height:45vh; overflow:auto; display:none">
+      <div class="doc-content"><em>Loading…</em></div>
+      <div class="actions">
+        <button class="btn btn-primary" data-plat-accept="sms" disabled>Accept SMS Consent</button>
+      </div>
+    </div>
+
+    <div class="actions" style="margin-top:12px">
+      <button id="cancelPlatformLegal" class="btn btn-ghost">Cancel</button>
+      <button id="agreePlatformLegal" class="btn btn-primary" disabled>Agree & Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- Final Success Modal -->
+<div class="backdrop" id="finalBackdrop" style="display:none" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="finalTitle">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h3 id="finalTitle">Payment Successful</h3>
+      <button id="closeFinal" class="btn btn-ghost">✕</button>
+    </div>
+
+    <div class="success-wrap">
+      <span class="checkmark" aria-hidden="true"></span>
+      <div style="font-size:20px;font-weight:800">You're all set!</div>
+      <div class="final-details">
+        <div>Booking <b id="finalJobCode">—</b> is confirmed.</div>
+        <div>Paid today: <span class="final-amt" id="finalPaidAmt">$0.00</span></div>
+      </div>
+
+      <div id="qrContainer" style="margin-top:6px"></div>
+      <div class="qr-hint">Scan to manage your booking or visit <b>handyppl.com/login</b></div>
+
+      <div class="final-actions">
+        <a class="btn btn-primary" href="https://handyppl.com/login" target="_blank" rel="noopener noreferrer">
+          Go to Client Portal
+        </a>
+        <button class="btn btn-ghost" id="finalDone">Done</button>
+      </div>
+      <div class="hint" id="finalEmailHint" style="margin-top:4px;display:none"></div>
+    </div>
+  </div>
+</div>
+
+
+<div id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+<div class="backdrop" id="uiAlertBackdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="uiAlertTitle">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h3 id="uiAlertTitle">Heads up</h3>
+      <button class="btn btn-ghost" id="uiAlertX">✕</button>
+    </div>
+    <div class="t-msg" id="uiAlertMsg">—</div>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn btn-primary" id="uiAlertOk">OK</button>
+    </div>
+  </div>
+</div>
+
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script src="/widgets/adminHeader.js"></script>
+  <script type="module">
+  import { app, auth, db } from './widgets/firebase/firebaseInit.js';
+  import {
+  collection, doc, getDoc, getDocs, setDoc, addDoc, query, where, serverTimestamp, updateDoc
+} from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js';
+  import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js';
+
+// ---------- UI helpers: toast + alert (promise) ----------
+const ui = (() => {
+  const stack = document.getElementById('toastStack');
+
+  function toast(message, opts = {}) {
+    const {
+      title = null,
+      type = 'info',        // 'info' | 'success' | 'warn' | 'error'
+      timeout = 3600
+    } = opts;
+
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.innerHTML = `
+      <div>
+        ${title ? `<div class="t-title">${title}</div>` : ``}
+        <div class="t-msg">${message}</div>
+      </div>
+      <button class="t-close" aria-label="Dismiss">×</button>
+    `;
+    stack.appendChild(el);
+
+    let timer = setTimeout(() => dismiss(), timeout);
+    const dismiss = () => {
+      if (!el) return;
+      el.classList.add('fadeOut');
+      setTimeout(() => el.remove(), 140);
+    };
+
+    el.querySelector('.t-close').addEventListener('click', dismiss);
+    el.addEventListener('mouseenter', () => { clearTimeout(timer); });
+    el.addEventListener('mouseleave', () => { timer = setTimeout(dismiss, 900); });
+    return dismiss;
+  }
+
+  // modal alert → Promise that resolves when closed
+  const alertBackdrop = document.getElementById('uiAlertBackdrop');
+  const alertMsg = document.getElementById('uiAlertMsg');
+  const alertTitle = document.getElementById('uiAlertTitle');
+  const alertOk = document.getElementById('uiAlertOk');
+  const alertX = document.getElementById('uiAlertX');
+
+  function openAlert({ message, title = 'Heads up' }) {
+    alertMsg.textContent = message;
+    alertTitle.textContent = title;
+    alertBackdrop.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  }
+  function closeAlert() {
+    alertBackdrop.style.display = 'none';
+    document.body.style.overflow = '';
+  }
+
+  function alert(message, opts = {}) {
+    return new Promise(resolve => {
+      openAlert({ message, title: opts.title || 'Heads up' });
+      const done = () => { closeAlert(); resolve(true); cleanup(); };
+      const onBg = (e) => { if (e.target === alertBackdrop) done(); };
+      function cleanup() {
+        alertOk.removeEventListener('click', done);
+        alertX.removeEventListener('click', done);
+        alertBackdrop.removeEventListener('click', onBg);
+      }
+      alertOk.addEventListener('click', done);
+      alertX.addEventListener('click', done);
+      alertBackdrop.addEventListener('click', onBg);
+    });
+  }
+
+  // convenience flavors
+  const ok   = (m)=>toast(m,{type:'info'});
+  const good = (m)=>toast(m,{type:'success'});
+  const warn = (m)=>toast(m,{type:'warn'});
+  const bad  = (m)=>toast(m,{type:'error'});
+
+  return { toast, alert, ok, good, warn, bad };
+})();
+
+
+  // --- Final Success Helpers ---
+const finalBackdrop = document.getElementById('finalBackdrop');
+const closeFinal    = document.getElementById('closeFinal');
+const finalDone     = document.getElementById('finalDone');
+
+function openFinalSuccess({ jobCode, amountPaid, userEmail }){
+  // Set text
+  document.getElementById('finalJobCode').textContent = jobCode || '—';
+  document.getElementById('finalPaidAmt').textContent  = `$${(+amountPaid || 0).toFixed(2)}`;
+
+  // Optional email hint
+  const hint = document.getElementById('finalEmailHint');
+  if (userEmail) {
+    hint.style.display = 'block';
+    hint.textContent = `A receipt and details were sent to ${userEmail}.`;
+  } else {
+    hint.style.display = 'none';
+  }
+
+  // (Re)generate QR
+  const qrWrap = document.getElementById('qrContainer');
+  qrWrap.innerHTML = ''; // clear prior
+  try {
+    // eslint-disable-next-line no-undef
+    new QRCode(qrWrap, {
+      text: "https://handyppl.com/login",
+      width: 128,
+      height: 128,
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  } catch (e) {
+    // Fallback link if QR lib fails
+    const a = document.createElement('a');
+    a.href = "https://handyppl.com/login"; a.target="_blank"; a.rel="noopener noreferrer";
+    a.textContent = "Open Client Portal";
+    qrWrap.appendChild(a);
+  }
+
+  // Show modal
+  finalBackdrop.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeFinalSuccess(){
+  finalBackdrop.style.display = 'none';
+  document.body.style.overflow = '';
+}
+function finishAndReadyNext(){
+  // 1) hide the success modal
+  closeFinalSuccess();
+  // 2) reset state/UI for a fresh booking
+  resetForNextClient();
+  // 3) (optional) force the intro cover to show again
+  sessionStorage.removeItem('hpCoverSeen');
+  // 4) bring the animated cover back up
+  showCover();
+}
+
+// Remove the old handlers if they were already attached
+closeFinal.removeEventListener?.('click', closeFinalSuccess);
+finalDone.removeEventListener?.('click', closeFinalSuccess);
+
+// Re-wire to the new "reset + cover" behavior
+closeFinal.addEventListener('click', finishAndReadyNext);
+finalDone.addEventListener('click', finishAndReadyNext);
+
+// Also allow clicking outside the modal to finish
+finalBackdrop.addEventListener('click', (e)=> {
+  if (e.target === finalBackdrop) finishAndReadyNext();
+});
+
+
+// ---- Button busy helpers (spinner + disable) ----
+function lockButton(btn, label = 'Working…') {
+  if (!btn) return () => {};
+  if (btn.dataset.busy === '1') return () => {}; // already busy
+
+  btn.dataset.busy = '1';
+  btn.dataset._orig = btn.innerHTML;  // preserve exact content
+  btn.disabled = true;
+  btn.setAttribute('aria-busy', 'true');
+  btn.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>${label}</span>`;
+
+  // return an unlock function you MUST call in finally {}
+  return () => {
+    btn.disabled = false;
+    btn.removeAttribute('aria-busy');
+    btn.innerHTML = btn.dataset._orig || '';
+    delete btn.dataset._orig;
+    delete btn.dataset.busy;
+  };
+}
+
+// Wrap any async handler so it auto-locks while running
+function guardAsyncClick(btn, handler, label) {
+  return async (...args) => {
+    const unlock = lockButton(btn, label);
+    try {
+      await handler(...args);
+    } finally {
+      unlock();
+    }
+  };
+}
+
+
+
+  function $(id){ return document.getElementById(id); }
+
+  async function ensureClientAuthViaCF(payload) {
+    const res = await fetch("https://us-central1-hp24app1.cloudfunctions.net/ensureClientAuth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error((await res.text()) || "ensureClientAuth failed");
+    return res.json();
+  }
+
+  // ✅ helper: staff/admin marks the client's email verified (Option B)
+  async function adminVerifyClientEmail({ uid, email }) {
+    const staff = auth.currentUser;
+    if (!staff) throw new Error('Staff must be signed in');
+    const token = await staff.getIdToken(true);
+    const res = await fetch('https://us-central1-hp24app1.cloudfunctions.net/adminVerifyClientEmail', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify({ uid, email })
+    });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error || 'adminVerifyClientEmail failed');
+    return j;
+  }
+
+  function resetForNextClient(){
+  // Stepper + errors
+  showStep(0);
+  ['err0','err1','err2'].forEach(id => { const el=$(id); el.style.display='none'; el.textContent=''; });
+
+  // Client fields
+  ['firstName','lastName','email','phone','street','city','state','zip']
+    .forEach(id => { const el=$(id); if (el) el.value=''; });
+
+  // Job fields
+  $('jobCategory').value = '';
+  $('jobTitle').value = '';
+  $('quoted').value = '';
+  $('savings').value = '';
+  $('startDate').value = '';
+  $('startTime').value = '';
+  $('locationSource').value = 'client';
+  $('customLocationFields').style.display = 'none';
+  ['locStreet','locCity','locState','locZip'].forEach(id => { const el=$(id); if (el) el.value=''; });
+  $('notes').value = '';
+
+  // Review widgets
+  ['rv-client','rv-service','rv-when','rv-location','rv-notes','rv-cat']
+    .forEach(id => { const el=$(id); if (el) el.textContent='—'; });
+  ['rv-subtotal','rv-savings','rv-tax','rv-grand']
+    .forEach(id => { const el=$(id); if (el) el.textContent='$0.00'; });
+  $('summary').style.display = 'none';
+
+  // Live pricing & questions
+  _qCategory=''; _qTitle=''; _questions=[]; _pricing={}; _basePrice=0; _maxPrice=0; _answers={}; _longDesc='';
+  $('questionsWrap').innerHTML='';
+  $('liveAdjList').innerHTML='<div class="hint">No adjustments yet.</div>';
+  $('jobInfo').style.display='none';
+  $('questionsCard').style.display='none';
+  $('livePriceCard').style.display='none';
+  $('liveBase').textContent='$0.00';
+  $('liveSub').textContent='$0.00';
+  $('liveTax').textContent='$0.00';
+  $('liveGrand').textContent='$0.00';
+  $('jobTitles').innerHTML=''; // clear datalist
+
+  // Payment planning state
+  pendingJobRef=null; pendingJobCode=null; pendingGrandTotal=0; pendingDurationMinutes=0;
+  _currentPlan='full'; _currentSchedule=null;
+  $('agreeSchedule').checked=false;
+  $('scheduleRows').innerHTML='';
+  $('scheduleSummary').textContent='';
+  showStep1(); // reset plan modal internals
+
+  // Checkout state / Stripe element
+  try { checkout.elements?.unmount?.(); } catch {}
+  checkout = { plan:null, actor:'client', jobId:null, jobCode:null, clientSecret:null, intentAmount:0, elements:null, userEmail:'', clientUid:'', meta:{A:null,B:null,C:null}, agreed:{A:false,B:false,C:false} };
+  $('payment-element').innerHTML='';
+  $('card-errors').textContent='';
+  dueTodayText.textContent='$0.00';
+  // Reset legal badges
+  ['pipA','pipB','pipC'].forEach(id => $(id).classList.remove('done'));
+
+  // Account/platform legal acceptance (optional: require again)
+  window.accountAck = { accepted:false, tos:false, privacy:false, sms:false };
+
+  // Hide any open modals just in case
+  document.querySelectorAll('.backdrop').forEach(b => b.style.display='none');
+  document.body.style.overflow='';
+}
+
+
+  // ---- Categories + Jobs loader ----
+async function loadCategories() {
+  const sel = $('jobCategory');
+  sel.disabled = true;
+
+  try {
+    // categories are top-level documents in `services`
+    const snap = await getDocs(collection(db, 'services'));
+    // Collect, sort, and render
+    const names = [];
+    snap.forEach(d => names.push(d.id));
+    names.sort((a,b)=>a.localeCompare(b));
+
+    // Fill the select
+    const frag = document.createDocumentFragment();
+    for (const name of names) {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      frag.appendChild(opt);
+    }
+    sel.appendChild(frag);
+  } catch (e) {
+    console.error('Failed to load categories:', e);
+  } finally {
+    sel.disabled = false;
+  }
+}
+
+// ===== Platform legal modal wiring (account-level, tabs + scroll gating) =====
+window.accountAck = { accepted:false, tos:false, privacy:false, sms:false };
+
+const platformBackdrop   = document.getElementById('platformLegalBackdrop');
+const closePlatformLegal = document.getElementById('closePlatformLegal');
+const cancelPlatformLegal= document.getElementById('cancelPlatformLegal');
+const agreePlatformLegal = document.getElementById('agreePlatformLegal');
+
+const platPanels = {
+  tos:     document.getElementById('platTOS'),
+  privacy: document.getElementById('platPrivacy'),
+  sms:     document.getElementById('platSMS'),
+};
+
+function setPlatPanel(which){ // 'tos'|'privacy'|'sms'
+  Object.entries(platPanels).forEach(([k,el])=>{
+    el.style.display = (k===which) ? 'block' : 'none';
+  });
+}
+
+document.getElementById('platLegalTabs').addEventListener('click', (e)=>{
+  const id = e.target?.dataset?.platpanel;
+  if (!id) return;
+  setPlatPanel(id === 'platTOS' ? 'tos' : id === 'platPrivacy' ? 'privacy' : 'sms');
+});
+
+// Hide the button until user has interacted and scrolled to bottom of panelEl.
+// Shows immediately if content isn't scrollable.
+// Hide the button until user has interacted and scrolled to bottom of panelEl.
+// If collapse=true, the .actions bar is removed from layout when hidden.
+function gateButtonOnScroll(panelEl, btnEl, { collapse = true } = {}) {
+  const actionsEl = btnEl.closest('.actions');
+
+  // Start hidden
+  btnEl.classList.add('reveal');
+  btnEl.classList.remove('visible');
+  btnEl.disabled = true;
+  btnEl.setAttribute('aria-disabled', 'true');
+  if (collapse && actionsEl) actionsEl.style.display = 'none';
+
+  const isScrollable = () => panelEl.scrollHeight > panelEl.clientHeight + 2;
+  const atBottom = () =>
+    Math.ceil(panelEl.scrollTop + panelEl.clientHeight) >= (panelEl.scrollHeight - 2);
+
+  const show = () => {
+    if (collapse && actionsEl) actionsEl.style.display = '';
+    btnEl.disabled = false;
+    btnEl.setAttribute('aria-disabled', 'false');
+    btnEl.classList.add('visible');
+  };
+  const hide = () => {
+    if (collapse && actionsEl) actionsEl.style.display = 'none';
+    btnEl.disabled = true;
+    btnEl.setAttribute('aria-disabled', 'true');
+    btnEl.classList.remove('visible');
+  };
+
+  let interacted = false;
+  const onInteract = () => { interacted = true; if (atBottom()) show(); };
+  const onScroll = () => { if (!interacted) return; atBottom() ? show() : hide(); };
+
+  ['wheel','touchmove','keydown','pointerdown'].forEach(evt =>
+    panelEl.addEventListener(evt, onInteract, { passive: true })
+  );
+  panelEl.addEventListener('scroll', onScroll, { passive: true });
+
+  // First paint: if not scrollable, reveal immediately
+  requestAnimationFrame(() => { if (!isScrollable()) show(); });
+}
+
+
+
+function updatePlatTabsUI(){
+  const btns = document.querySelectorAll('#platLegalTabs [data-platpanel]');
+  btns.forEach(btn=>{
+    const which = btn.dataset.platpanel; // 'platTOS' | 'platPrivacy' | 'platSMS'
+    const key   = (which==='platTOS'?'tos': which==='platPrivacy'?'privacy':'sms');
+
+    // lock order: TOS -> Privacy -> SMS
+    const locked =
+      (key==='privacy' && !window.accountAck.tos) ||
+      (key==='sms'     && !window.accountAck.privacy);
+
+    btn.disabled = !!locked;
+    btn.classList.toggle('tab-done',
+      (key==='tos'     && window.accountAck.tos) ||
+      (key==='privacy' && window.accountAck.privacy) ||
+      (key==='sms'     && window.accountAck.sms)
+    );
+  });
+
+  // Also gate the master button until all 3 are true
+  updateMasterAgree();
+}
+
+
+
+function hardenLinks(container){
+  container.querySelectorAll('a[target="_blank"]').forEach(a=>{
+     const rel = a.getAttribute('rel') || '';
+      const have = new Set(rel.split(/\s+/).filter(Boolean));
+      ['noopener','noreferrer'].forEach(x => have.add(x));
+      a.setAttribute('rel', Array.from(have).join(' '));
+  });
+}
+
+
+function updateMasterAgree(){
+  agreePlatformLegal.disabled = !(window.accountAck.tos && window.accountAck.privacy && window.accountAck.sms);
+}
+
+function openPlatformLegal(){
+  // reset state on every open
+  window.accountAck = { accepted:false, tos:false, privacy:false, sms:false };
+  agreePlatformLegal.disabled = true;
+
+  // load content then wire gating
+  loadPlatformDocs().then(()=>{
+    setPlatPanel('tos');
+    updatePlatTabsUI();
+    platformBackdrop.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  });
+}
+function closePlatformLegalModal(){
+  platformBackdrop.style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+closePlatformLegal.addEventListener('click', closePlatformLegalModal);
+cancelPlatformLegal.addEventListener('click', closePlatformLegalModal);
+// click-away to close
+platformBackdrop.addEventListener('click', (e)=>{ if(e.target===platformBackdrop) closePlatformLegalModal(); });
+
+// Accept buttons (per panel)
+platPanels.tos.querySelector('[data-plat-accept="tos"]').addEventListener('click', ()=>{
+  window.accountAck.tos = true;
+  updatePlatTabsUI();           // <-- refresh locks + checks
+  setPlatPanel('privacy');      // move to next
+});
+
+platPanels.privacy.querySelector('[data-plat-accept="privacy"]').addEventListener('click', ()=>{
+  window.accountAck.privacy = true;
+  updatePlatTabsUI();           // <-- refresh locks + checks
+  setPlatPanel('sms');          // move to next
+});
+
+platPanels.sms.querySelector('[data-plat-accept="sms"]').addEventListener('click', ()=>{
+  window.accountAck.sms = true;
+  updatePlatTabsUI();           // <-- refresh locks + checks; enables master button
+  // stay on SMS; "Agree & Continue" is now enabled
+});
+
+
+// Final agree
+agreePlatformLegal.addEventListener('click', ()=>{
+  window.accountAck.accepted = true;
+  window.accountAck.reviewedAt = new Date().toISOString();
+  window.accountAck.tosDocId = 'platform_tos';
+  window.accountAck.privacyDocId = 'platform_privacy';
+
+
+  // Pull versions from the panels we just loaded
+window.accountAck.meta = {
+  tos: {
+    id: platPanels.tos.dataset.docId || 'client_terms_of_service',
+    version: platPanels.tos.dataset.docVersion || null,
+    lastUpdated: platPanels.tos.dataset.docUpdated || null,
+  },
+  privacy: {
+    id: platPanels.privacy.dataset.docId || 'client_privacy_policy',
+    version: platPanels.privacy.dataset.docVersion || null,
+    lastUpdated: platPanels.privacy.dataset.docUpdated || null,
+  },
+  sms: {
+    id: platPanels.sms.dataset.docId || 'client_sms_policy',
+    version: platPanels.sms.dataset.docVersion || null,
+    lastUpdated: platPanels.sms.dataset.docUpdated || null,
+  }
+};
+
+  // optional: include versions in loadPlatformDocs() below
+  closePlatformLegalModal();
+  // auto-continue to step 1 if that's your flow:
+  document.getElementById('toStep1').click();
+});
+
+// expose opener
+window.openAccountLegal = openPlatformLegal;
+
+// Load the three platform docs from Firestore (preferred) or fallback to /legal/*.html
+async function loadPlatformDocs(){
+  // helper: robust Firestore timestamp → string
+  const fmtTS = (ts) => {
+    try {
+      const d =
+        ts?.toDate?.() ??
+        (typeof ts?.seconds === 'number' ? new Date(ts.seconds * 1000) : null);
+      return d ? d.toLocaleString() : null;
+    } catch { return null; }
+  };
+
+  // helper: try primary id then aliases
+  async function fetchDoc(primary, aliases=[]){
+    let snap = await getDoc(doc(db, 'legalDocuments', primary));
+    if (!snap.exists()) {
+      for (const alt of aliases) {
+        const s2 = await getDoc(doc(db, 'legalDocuments', alt));
+        if (s2.exists()) { snap = s2; break; }
+      }
+    }
+    return snap.exists() ? { id: snap.id, data: snap.data() } : null;
+  }
+
+  // map each panel to its Firestore doc id(s)
+  const map = {
+    tos:     { id: 'client_terms_of_service', aliases: ['client_tos','terms_of_service'] },
+    privacy: { id: 'client_privacy_policy',   aliases: ['privacy_policy'] },
+    sms:     { id: 'client_sms_policy',       aliases: ['client_sms_consent','sms_policy','sms_consent_notice'] },
+  };
+
+  // tiny helper to inject content + header + wire scroll-gate
+  const wire = (panelEl, docMeta) => {
+    const { id, data } = docMeta || {};
+    const title = data?.title || 'Document';
+    const version = (data?.version && String(data.version).trim()) || '';
+    const updated = fmtTS(data?.lastUpdated);
+    const header =
+      `<div class="hint" style="margin-bottom:8px">
+         <strong>${title}</strong>${version?` · <span>Version: ${version}</span>`:''}
+         ${updated?` · <span>Last updated: ${updated}</span>`:''}
+       </div>`;
+
+    const html = (typeof data?.content === 'string' && data.content.trim())
+      ? data.content
+      : '<em>Document content not available.</em>';
+
+    panelEl.querySelector('.doc-content').innerHTML = header + html;
+    hardenLinks(panelEl); // <— add this
+
+    // scroll-to-enable (hide entire sticky actions bar until bottom)
+const btn = panelEl.querySelector('[data-plat-accept]');
+gateButtonOnScroll(panelEl, btn, { collapse: true });
+
+
+
+
+    // stash meta so you can persist versions later if you like
+    panelEl.dataset.docId = id || '';
+    panelEl.dataset.docVersion = version || '';
+    panelEl.dataset.docUpdated = updated || '';
+  };
+
+  // TOS
+  {
+    const got = await fetchDoc(map.tos.id, map.tos.aliases);
+    wire(platPanels.tos, got);
+  }
+  // Privacy
+  {
+    const got = await fetchDoc(map.privacy.id, map.privacy.aliases);
+    wire(platPanels.privacy, got);
+  }
+  // SMS
+  {
+    const got = await fetchDoc(map.sms.id, map.sms.aliases);
+    wire(platPanels.sms, got);
+  }
+}
+
+
+
+async function loadJobsForCategory(categoryId) {
+  const list = $('jobTitles');     // <datalist>
+  list.innerHTML = '';             // clear suggestions
+
+  if (!categoryId) return;
+
+  try {
+    // jobs are document IDs in subcollection: services/{categoryId}/Jobs
+    const snap = await getDocs(collection(db, 'services', categoryId, 'Jobs'));
+
+    const titles = [];
+    snap.forEach(d => titles.push(d.id));
+    titles.sort((a,b)=>a.localeCompare(b));
+
+    for (const t of titles) {
+      const opt = document.createElement('option');
+      opt.value = t;
+      list.appendChild(opt);
+    }
+  } catch (e) {
+    console.error('Failed to load job titles:', e);
+  }
+}
+
+
+// ---------- Pricing/Questions state ----------
+let _qCategory = '';
+let _qTitle = '';
+let _questions = [];          // [{ question, type, options? }, ...]
+let _pricing = {};            // pricingParameters minus basePrice/maxPrice
+let _basePrice = 0;           // from pricingParameters.basePrice or 0
+let _maxPrice = 0;            // optional cap
+let _answers = {};            // { [question]: answerString }
+let _longDesc = '';           // optional long description
+
+const TAX_RATE = 0.077;
+
+// Small helpers
+const currency = (n)=> `$${(Math.max(0, +n||0)).toFixed(2)}`;
+
+// Fetch detailsForm + pricingParameters for a job
+async function loadJobSchema(categoryId, jobTitle) {
+  _qCategory = categoryId;
+  _qTitle = jobTitle;
+  _questions = [];
+  _pricing = {};
+  _basePrice = 0;
+  _maxPrice = 0;
+  _answers = {};
+  _longDesc = '';
+
+  if (!categoryId || !jobTitle) return;
+
+  const detailsRef = doc(db, 'services', categoryId, 'Jobs', jobTitle, 'jobDetails', 'detailsForm');
+  const pricingRef = doc(db, 'services', categoryId, 'Jobs', jobTitle, 'jobDetails', 'pricingParameters');
+  const jobRef     = doc(db, 'services', categoryId, 'Jobs', jobTitle);
+
+  const [detailsSnap, pricingSnap, jobSnap] = await Promise.all([
+    getDoc(detailsRef), getDoc(pricingRef), getDoc(jobRef)
+  ]);
+
+  // ⬇️ PLACE THIS GUARD RIGHT HERE
+  if (!jobSnap.exists()) {
+    // clear any previous state/UI
+    _questions = [];
+    _pricing = {};
+    _basePrice = 0;
+    _maxPrice = 0;
+    _answers = {};
+    _longDesc = '';
+
+    toggleQuestionsUI(false);
+    const el = document.getElementById('jobInfo');
+    el.style.display = 'block';
+    el.innerHTML = `<strong>${categoryId} • ${jobTitle}</strong><br><span class="hint">No job found. Pick a title from the suggestions.</span>`;
+    return; // stop here
+  }
+
+  // normal path (only runs if job exists)
+  if (detailsSnap.exists()) {
+    _questions = detailsSnap.data()?.questions || [];
+  }
+  if (pricingSnap.exists()) {
+    const p = pricingSnap.data() || {};
+    _basePrice = typeof p.basePrice === 'number' ? p.basePrice : 0;
+    _maxPrice  = typeof p.maxPrice  === 'number' ? p.maxPrice : 0;
+    const { basePrice, maxPrice, ...rest } = p;
+    _pricing = rest;
+  }
+  const jd = jobSnap.data() || {};
+  _longDesc = jd.longDescription || jd.serviceDescription?.long || '';
+
+  renderJobInfo();
+  renderQuestions();
+  renderLiveTotals();
+  toggleQuestionsUI(true);
+}
+
+function renderJobInfo(){
+  const el = document.getElementById('jobInfo');
+  if (!_longDesc) { el.style.display='none'; return; }
+  el.innerHTML = `<strong>${_qCategory} • ${_qTitle}</strong><br>${_longDesc}`;
+  el.style.display = 'block';
+}
+
+function toggleQuestionsUI(show){
+  document.getElementById('questionsCard').style.display = show ? 'block' : 'none';
+  document.getElementById('livePriceCard').style.display  = show ? 'block' : 'none';
+}
+
+// Render dynamic questions
+function renderQuestions(){
+  const wrap = document.getElementById('questionsWrap');
+  wrap.innerHTML = '';
+  if (!_questions.length) {
+    wrap.innerHTML = `<div class="hint">No questions configured for this service.</div>`;
+    return;
+  }
+
+  _answers = {}; // reset when re-rendering
+
+  _questions.forEach((q, idx) => {
+    const id = `q_${idx}`;
+    let inputHTML = '';
+
+    if (q.type === 'multiple_choice' && Array.isArray(q.options)) {
+      inputHTML = `
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:8px">
+          ${q.options.map(o => `
+            <label class="row" style="gap:6px">
+              <input type="radio" name="${id}" value="${o}"> <span>${o}</span>
+            </label>`).join('')}
+        </div>`;
+    } else if (q.type === 'dropdown' && Array.isArray(q.options)) {
+      inputHTML = `
+        <select class="select" name="${id}">
+          ${q.options.map(o => `<option value="${o}">${o}</option>`).join('')}
+        </select>`;
+    } else if (q.type === 'boolean') {
+      inputHTML = `
+        <label class="row" style="gap:6px"><input type="radio" name="${id}" value="Yes"> <span>Yes</span></label>
+        <label class="row" style="gap:6px"><input type="radio" name="${id}" value="No"> <span>No</span></label>`;
+    } else {
+      inputHTML = `<input class="input" name="${id}" placeholder="Type answer">`;
+    }
+
+    const block = document.createElement('div');
+    block.innerHTML = `
+      <label style="display:block">${q.question}</label>
+      ${inputHTML}
+    `;
+    wrap.appendChild(block);
+
+    // ⬇️ NEW: seed dropdown’s initial value so it counts immediately
+    const sel = block.querySelector(`select[name="${id}"]`);
+    if (sel && q.options?.length) {
+      _answers[q.question] = sel.value;
+    }
+
+    // Listeners for live calc
+    block.addEventListener('change', (e) => {
+      const val = (e.target?.value || '').trim();
+      // radio groups: only update when the input being changed belongs to this block
+      if (e.target?.name === id) {
+        _answers[q.question] = val;
+        renderLiveTotals();
+      }
+    });
+
+    // Free text: recalc on typing
+    block.addEventListener('keyup', (e) => {
+      if (e.target?.name === id && q.type !== 'multiple_choice' && q.type !== 'dropdown' && q.type !== 'boolean') {
+        _answers[q.question] = (e.target.value || '').trim();
+        renderLiveTotals();
+      }
+    });
+  });
+
+  // If any dropdowns were seeded, reflect that in totals now
+  renderLiveTotals();
+}
+
+// Compute & paint the live estimate
+function computeLiveSubtotal(){
+  let subtotal = _basePrice;
+  const adjustments = [];
+
+  Object.entries(_answers).forEach(([question, answer]) => {
+    // Only add known priced answers
+    const table = _pricing[question];
+    if (table && Object.prototype.hasOwnProperty.call(table, answer)) {
+      const delta = Number(table[answer]) || 0;
+      if (delta !== 0) {
+        adjustments.push({ question, answer, delta });
+        subtotal += delta;
+      }
+    }
+  });
+
+  // Optional clamp to max
+  if (_maxPrice && subtotal > _maxPrice) subtotal = _maxPrice;
+  if (subtotal < 0) subtotal = 0;
+
+  return { subtotal, adjustments };
+}
+
+
+function updateAutoSavings(){
+  const q = Math.max(0, parseFloat($('quoted').value || '0'));
+  const { subtotal } = computeLiveSubtotal();
+  const sav = Math.max(0, +((subtotal || 0) - q).toFixed(2));  // ← preview - quoted
+  const box = $('savings');
+  if (box) box.value = sav.toFixed(2);
+}
+
+
+
+function renderLiveTotals(){
+  const { subtotal, adjustments } = computeLiveSubtotal();
+  const tax  = +(subtotal * TAX_RATE).toFixed(2);
+  const grand = +(subtotal + tax).toFixed(2);
+
+  document.getElementById('liveBase').textContent = currency(_basePrice);
+  const adjList = document.getElementById('liveAdjList');
+  adjList.innerHTML = adjustments.length
+    ? adjustments.map(a => `<div class="row" style="justify-content:space-between"><span>${a.question}: <i>${a.answer}</i></span><b>${a.delta>=0?'+':''}${currency(a.delta)}</b></div>`).join('')
+    : `<div class="hint">No adjustments yet.</div>`;
+
+  document.getElementById('liveSub').textContent   = currency(subtotal);
+  document.getElementById('liveTax').textContent   = currency(tax);
+  document.getElementById('liveGrand').textContent = currency(grand);
+
+  // ⬅️ keep this as the final line so Savings always reflects the latest numbers
+  updateAutoSavings();
+}
+
+// React to category/job selection
+document.getElementById('jobCategory').addEventListener('change', async (e) => {
+  const cat = e.target.value;
+  await loadCategoryDoc(cat);     // NEW — get category-level content
+  await loadJobsForCategory(cat); // existing
+  document.getElementById('jobTitle').value = '';
+  toggleQuestionsUI(false);
+});
+
+
+document.getElementById('jobTitle').addEventListener('change', async (e) => {
+  const cat = document.getElementById('jobCategory').value.trim();
+  const title = e.target.value.trim();
+  if (cat && title) {
+    await loadJobSchema(cat, title);
+  }
+});
+
+// Auto-calc Savings whenever the salesman edits Quoted
+$('quoted').addEventListener('input', updateAutoSavings);
+// Safety: also fire on 'change' (mousewheel/stepper cases)
+$('quoted').addEventListener('change', updateAutoSavings);
+
+
+
+// ---- Category-level content cache ----
+let _catDoc = null;              // raw category snapshot data
+let _catHourly = null;           // number
+let _catProTitle = '';           // string
+let _catServiceDescription = {}; // { overview, keyPoints[], additionalNotes }
+let _catWhatsExpected = [];      // []
+let _catConsultation = {};       // whole consultationDescription map (optional)
+
+const toMDY = (yyyy_mm_dd) => {
+  const [Y, M, D] = (yyyy_mm_dd || '').split('-');
+  return (M && D && Y) ? `${M}-${D}-${Y}` : (yyyy_mm_dd || '');
+};
+
+const minutesToLabel = (mins=0) => {
+  mins = Math.max(0, parseInt(mins||0,10));
+  const h = Math.floor(mins/60), m = mins%60;
+  const hTxt = h ? `${h} hr${h>1?'s':''}` : '';
+  const mTxt = m ? `${m} min` : '';
+  return [hTxt, mTxt].filter(Boolean).join(' ');
+};
+
+
+async function loadCategoryDoc(categoryId){
+  _catDoc = null;
+  _catHourly = null;
+  _catProTitle = '';
+  _catServiceDescription = {};
+  _catWhatsExpected = [];
+  _catConsultation = {};
+
+  if (!categoryId) return;
+
+  try {
+    const catSnap = await getDoc(doc(db, 'services', categoryId));
+    if (catSnap.exists()){
+      const d = catSnap.data() || {};
+      _catDoc = d;
+
+      _catHourly   = typeof d.hourly === 'number' ? d.hourly : null;
+      _catProTitle = d.proTitle || '';
+
+      if (d.serviceDescription && typeof d.serviceDescription === 'object'){
+        const sd = d.serviceDescription;
+        _catServiceDescription = {
+          overview: sd.overview || '',
+          keyPoints: Array.isArray(sd.keyPoints) ? sd.keyPoints : [],
+          // ✅ pull nested whatsExpected here
+          whatsExpected: Array.isArray(sd.whatsExpected) ? sd.whatsExpected : [],
+          additionalNotes: sd.additionalNotes || ''
+        };
+      }
+
+      // Legacy top-level fallback (keep for old docs)
+      _catWhatsExpected = Array.isArray(d.whatsExpected) ? d.whatsExpected : [];
+
+      if (d.consultationDescription && typeof d.consultationDescription === 'object'){
+        _catConsultation = d.consultationDescription;
+      }
+    }
+  } catch(e){
+    console.warn('Could not fetch category doc:', e);
+  }
+}
+
+
+
+    // ---------- UI helpers ----------
+
+    let payActor = 'client'; // 'client' | 'staff'
+
+function openPlanFor(actor){
+  payActor = actor; // remember who initiated payment
+  const { depositPct, fullAfterDiscount, depositNow } = computePlanAmounts(pendingGrandTotal);
+  $('fullAmountText').textContent    = `$${fullAfterDiscount.toFixed(2)}`;
+  $('depositAmountText').textContent = `$${depositNow.toFixed(2)}`;
+  $('depositPctText').textContent    = `${Math.round(depositPct*100)}%`;
+  showStep1();
+  openPlan();
+}
+
+
+$('btnStaffPay').onclick = ()=>{
+  if (!pendingJobRef){ ui.warn('Create the booking first.'); return; }
+  openPlanFor('staff');
+};
+
+
+// Show custom location inputs when selected
+$('locationSource').addEventListener('change', (e) => {
+  const custom = e.target.value === 'custom';
+  $('customLocationFields').style.display = custom ? 'grid' : 'none';
+});
+['locState'].forEach(id => {
+  const el = $(id);
+  el && el.addEventListener('input', e => e.target.value = e.target.value.toUpperCase());
+});
+
+
+
+// ===== SignUp parity helpers (exact same shape) =====
+const normalizePhoneE164 = (raw)=>{
+  const d = String(raw||'').replace(/\D/g,'');
+  if (d.length === 10) return '+1' + d;
+  if (d.length === 11 && d.startsWith('1')) return '+' + d;
+  return (raw && raw.startsWith('+')) ? raw : null;
+};
+
+
+const generateClientID = ()=>{
+  const year = new Date().getFullYear();
+  const rand = Math.random().toString(36).substring(2,8).toUpperCase();
+  return `CL-${year}-${rand}`;
+};
+
+
+// Build the same document shape used in Sign Up, plus sales metadata
+function buildClientDocShape({
+  firstName, lastName, email, phoneE164,
+  street, city, state, zip,
+  smsConsent=false,
+  invited=false, needsAccount=false,
+  existing=null
+}) {
+  const nowTS = serverTimestamp();
+  const upperState = (state||'').toUpperCase();
+  const hasAddr = !!(street && city && upperState && zip);
+
+  const base = {
+    // Core identity
+    firstName: firstName || '',
+    lastName: lastName || '',
+    email: (email || '').trim(),
+    phoneNumber: phoneE164 || existing?.phoneNumber || '',
+    role: existing?.role || 'client',
+    bio: existing?.bio || 'Hi add your vision here.',
+    profilePic: existing?.profilePic || 'assets/default.png',
+
+    // Address
+    street: street || '',
+    city: city || '',
+    state: upperState,
+    zip: zip || '',
+
+    // Status flags (sales path = pre-approved)
+    hasSeenWelcome: true,
+    agreedToTerms: true,
+    membership: existing?.membership || 'Basic',
+    profileCompleted: hasAddr ? true : !!existing?.profileCompleted,
+    verified: true,
+
+    // Timestamps / ids
+    created_at: existing?.created_at || nowTS,
+    verifiedAt: existing?.verifiedAt || nowTS,
+    timestamp: nowTS,
+    clientID: existing?.clientID || generateClientID(),
+    uid: existing?.uid || null,         // will be filled after ensureClientAuthViaCF
+
+    // Sales metadata
+    source: 'sales',
+    invited: !!invited,
+    needsAccount: !!needsAccount,
+    smsConsent: !!(existing?.smsConsent || smsConsent),
+
+    // Convenience mirrors used elsewhere
+    accountCreated: !!(existing?.accountCreated), // becomes true after ensureClientAuthViaCF
+  };
+
+  return base;
+}
+
+
+
+    const pills = ['p0','p1','p2'].map(id => $(id));
+    const showStep = (n)=>{
+      ['step0','step1','step2'].forEach((sid,i)=>{
+        $(sid).style.display = (i===n)?'block':'none';
+        pills[i].classList.toggle('done', i<n);
+        pills[i].classList.toggle('live', i===n);
+        pills[i].querySelector('span').style.width = i<n ? '100%' : i===n ? '50%' : '0%';
+      });
+    };
+    const err0=$('err0'), err1=$('err1'), err2=$('err2');
+
+    // Inputs
+    const fields = {
+      firstName:$('firstName'), lastName:$('lastName'),
+      email:$('email'), phone:$('phone'),
+      street:$('street'), city:$('city'), state:$('state'), zip:$('zip'),
+    };
+    $('state').addEventListener('input', e=>e.target.value=e.target.value.toUpperCase());
+
+    // Date/time pickers
+// UMD build — no import needed
+window.flatpickr(document.getElementById('startDate'), { dateFormat: 'Y-m-d', minDate: 'today' });
+window.flatpickr(document.getElementById('startTime'), { enableTime: true, noCalendar: true, dateFormat: 'h:i K' });
+
+
+    // Step toggles
+    $('back1').onclick=()=>showStep(0);
+    $('back2').onclick=()=>showStep(1);
+
+
+    // Validators
+    const required = s => !!(s && s.trim());
+    const validState = v => /^[A-Z]{2}$/.test((v||'').toUpperCase());
+    const validZip = v => /^\d{5}$/.test(v||'');
+    const phoneDigits = v => (v||'').replace(/\D/g,'');
+
+    // Auth (for pay-now guard)
+    let currentStaff = null;
+    onAuthStateChanged(auth, async (u) => {
+  if (!u) return;
+  const { claims } = await u.getIdTokenResult();
+  const isStaff = !!(claims.admin || claims.staff || claims.role === 'admin' || claims.role === 'staff');
+  document.querySelector('.badge strong').textContent = isStaff ? 'Sales (Staff)' : 'Sales (Viewer)';
+  window.__isStaff = isStaff;
+
+  // If the signed-in user is the client, pull their acceptance
+  try {
+    const snap = await getDoc(doc(db, 'clients', u.uid));
+    if (snap.exists()) {
+      const c = snap.data();
+      if (c.agreedToTerms) {
+        window.accountAck.accepted = true;
+        window.accountAck.tos = true;
+        window.accountAck.privacy = true;
+        window.accountAck.sms = !!c.smsConsent;
+        window.accountAck.reviewedAt = c.agreedAt || new Date().toISOString();
+      }
+    }
+  } catch(e){ console.warn('client doc read failed:', e); }
+});
+
+
+
+    // Lookup existing client
+$('btnFind').onclick = async () => {
+  // reset error UI
+  err0.style.display = 'none';
+  err0.textContent   = '';
+
+  const emailRaw  = (fields.email.value || '').trim();
+  const email     = emailRaw ? emailRaw.toLowerCase() : '';
+  const phoneE164 = normalizePhoneE164(fields.phone.value);
+
+  if (!email && !phoneE164) {
+    err0.textContent = 'Enter an email or phone to search.';
+    err0.style.display = 'block';
+    return;
+  }
+
+  let found = null;
+
+  try {
+    if (email) {
+      const s = await getDocs(query(collection(db, 'clients'), where('email', '==', email)));
+      s.forEach(d => { if (!found) found = { id: d.id, data: d.data() }; });
+    }
+    if (!found && phoneE164) {
+      const s2 = await getDocs(query(collection(db, 'clients'), where('phoneNumber', '==', phoneE164)));
+      s2.forEach(d => { if (!found) found = { id: d.id, data: d.data() }; });
+    }
+  } catch (e) {
+    console.error('Client search failed:', e);
+    err0.textContent = 'Search failed. Please try again.';
+    err0.style.display = 'block';
+    return;
+  }
+
+  if (found) {
+    const c = found.data || {};
+
+    currentClientId = found.id;
+    Object.assign(currentClient, c);
+
+    // fill form
+    fields.firstName.value = c.firstName    || '';
+    fields.lastName.value  = c.lastName     || '';
+    fields.email.value     = c.email        || '';
+    fields.phone.value     = c.phoneNumber  || '';
+    fields.street.value    = c.street       || '';
+    fields.city.value      = c.city         || '';
+    fields.state.value     = c.state        || '';
+    fields.zip.value       = c.zip          || '';
+
+    // ✅ Mirror prior platform acceptance and seed meta defaults (avoid undefined later)
+    if (c.agreedToTerms) {
+      window.accountAck.accepted   = true;
+      window.accountAck.tos        = true;
+      window.accountAck.privacy    = true;
+      window.accountAck.sms        = !!c.smsConsent;
+      window.accountAck.reviewedAt = c.agreedAt || new Date().toISOString();
+
+      // seed meta with stable IDs if missing
+      window.accountAck.meta = window.accountAck.meta || {};
+      window.accountAck.meta.tos     = window.accountAck.meta.tos     || { id: 'client_terms_of_service',  version: null, lastUpdated: null };
+      window.accountAck.meta.privacy = window.accountAck.meta.privacy || { id: 'client_privacy_policy',    version: null, lastUpdated: null };
+      window.accountAck.meta.sms     = window.accountAck.meta.sms     || { id: 'client_sms_policy',        version: null, lastUpdated: null };
+    }
+
+    // optional toast
+    ui?.ok && ui.ok('Client found and loaded.');
+  } else {
+    err0.textContent = 'No existing client found. Fill the form and continue.';
+    err0.style.display = 'block';
+  }
+};
+
+
+
+    let currentClientId = null;
+    const currentClient = {};
+
+// STEP 0 > STEP 1  (spinner + disable while working)
+const handleToStep1 = async () => {
+  err0.style.display = 'none';
+  err0.textContent = '';
+
+  // ✅ Require PLATFORM legal review (ToS + Privacy + SMS) before advancing
+  if (!window.accountAck?.accepted) {
+    window.openAccountLegal();
+    return;
+  }
+
+  // Gather + validate fields
+  const f     = fields.firstName.value.trim();
+  const l     = fields.lastName.value.trim();
+  const e     = (fields.email.value || '').trim().toLowerCase();
+  const pE164 = normalizePhoneE164(fields.phone.value);
+  const st    = fields.street.value.trim();
+  const c     = fields.city.value.trim();
+  const s     = (fields.state.value || '').toUpperCase().trim();
+  const z     = fields.zip.value.trim();
+
+  const showErr = (m) => { err0.textContent = m; err0.style.display = 'block'; };
+  if (!f || !l) return showErr('First and last name required.');
+  if (!e || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return showErr('A valid email is required.');
+  if (!pE164) return showErr('A valid US phone is required.');
+  if (s && !/^[A-Z]{2}$/.test(s)) return showErr('State must be 2 letters.');
+  if (z && !/^\d{5}$/.test(z)) return showErr('ZIP must be 5 digits.');
+
+  try {
+    // 1) Ensure/create auth user via Cloud Function
+    const j = await ensureClientAuthViaCF({
+      firstName: f,
+      lastName: l,
+      email: e,
+      phone: pE164,
+      street: st,
+      city: c,
+      state: s,
+      zip: z,
+      smsConsent: !!window.accountAck.sms,
+      invited: true
+    });
+
+    // 2) Mirror platform acceptance into clients/{uid}
+    const userRef = doc(db, 'clients', j.uid);
+
+    // Use setDoc(..., {merge:true}) for safety if doc might not exist yet
+    await setDoc(userRef, {
+      hasSeenWelcome: true,
+      agreedToTerms: true
+    }, { merge: true });
+
+    if (window.accountAck.sms) {
+      await setDoc(userRef, {
+        smsConsent: true,
+        smsConsentAt: serverTimestamp(),
+        smsConsentSource: 'sales'
+      }, { merge: true });
+    }
+
+    // Optional audit snapshot for platform legal (SAFE: never writes undefined)
+    const tosMeta   = window.accountAck?.meta?.tos ?? {};
+    const privMeta  = window.accountAck?.meta?.privacy ?? {};
+
+    await setDoc(doc(userRef, 'legal', 'client_ack'), {
+      acknowledged: true,
+      tosReviewed:  !!window.accountAck?.tos,
+      privacyReviewed: !!window.accountAck?.privacy,
+      smsConsent:   !!window.accountAck?.sms,
+
+      // Use meta.id first, then any older field you set, then a stable fallback
+      tosDocId:     tosMeta.id ?? window.accountAck?.tosDocId ?? 'client_terms_of_service',
+      privacyDocId: privMeta.id ?? window.accountAck?.privacyDocId ?? 'client_privacy_policy',
+
+      // Versions may not exist for legacy clients — null is OK, undefined is not
+      tosVersion:      (typeof tosMeta.version === 'string' ? tosMeta.version : null),
+      privacyVersion:  (typeof privMeta.version === 'string' ? privMeta.version : null),
+
+      reviewedAt: window.accountAck?.reviewedAt || new Date().toISOString(),
+      source: 'sales'
+    }, { merge: true });
+
+    // 3) Try to auto-verify (non-blocking)
+    try {
+      await adminVerifyClientEmail({ uid: j.uid, email: e });
+    } catch (verr) {
+      console.warn('Auto-verify failed (staff not signed in / missing claims?):', verr);
+    }
+
+    // 4) Local state + advance
+    currentClientId = j.uid;
+    Object.assign(currentClient, {
+      uid: j.uid,
+      firstName: f,
+      lastName: l,
+      email: e,
+      phoneNumber: pE164,
+      street: st,
+      city: c,
+      state: s,
+      zip: z,
+      accountCreated: true,
+      verified: true
+    });
+
+    showStep(1);
+  } catch (ex) {
+    showErr('Could not save client: ' + ex.message);
+  }
+};
+$('toStep1').onclick = guardAsyncClick($('toStep1'), handleToStep1, 'Continuing…');
+
+
+// Step 1 → Step 2 (summary)  (spinner + disable while preparing)
+const handleToStep2 = async () => {
+  err1.style.display='none'; err1.textContent='';
+
+  const cat   = $('jobCategory').value.trim();
+  const tit   = $('jobTitle').value.trim();
+  const d     = $('startDate').value.trim();
+  const t     = $('startTime').value.trim();
+  const q     = Math.max(0, parseFloat(($('quoted').value || '0')));
+  const sav   = Math.max(0, parseFloat(($('savings').value || '0')));
+  const notes = $('notes').value.trim();
+
+  if (!cat){ err1.textContent='Select a category.'; err1.style.display='block'; return; }
+  if (!tit){ err1.textContent='Enter a service title.'; err1.style.display='block'; return; }
+  if (!d || !t){ err1.textContent='Choose date and start time.'; err1.style.display='block'; return; }
+  if (q <= 0){ err1.textContent='Quoted price must be > 0.'; err1.style.display='block'; return; }
+
+  // Pull the live Preview Subtotal from the calculator
+  const { subtotal: previewSub } = computeLiveSubtotal();
+
+  // Totals for Step 3: tax on quoted subtotal; no savings subtraction in grand
+  const taxes = Math.round((q * TAX_RATE) * 100) / 100;
+  const grand = Math.max(0, Math.round((q + taxes) * 100) / 100);
+
+  // Location text
+  const locSrc = $('locationSource').value;
+  const loc = (locSrc === 'custom')
+    ? [ $('locStreet').value, $('locCity').value, ($('locState').value||'').toUpperCase(), $('locZip').value ]
+        .filter(Boolean).join(', ')
+    : [ $('street').value, $('city').value, ($('state').value||'').toUpperCase(), $('zip').value ]
+        .filter(Boolean).join(', ');
+
+  // Fill review panel
+  $('rv-client').textContent   =
+    `${$('firstName').value} ${$('lastName').value}` +
+    (`${$('email').value}` ? ` • ${$('email').value}` : '') +
+    (`${$('phone').value}` ? ` • ${$('phone').value}` : '');
+  $('rv-service').textContent  = `${cat} — ${tit}`;
+  $('rv-when').textContent     = `${toMDY(d)} at ${t}`;
+  $('rv-location').textContent = loc || '(missing)';
+  $('rv-notes').textContent    = notes || '—';
+  $('rv-cat').textContent      = cat;
+
+  const fmt = (n)=>`$${(+n).toFixed(2)}`;
+  $('rv-preview').textContent  = fmt(previewSub);  // ← new row
+  $('rv-savings').textContent  = `-${fmt(sav)}`;
+  $('rv-subtotal').textContent = fmt(q);           // quoted
+  $('rv-tax').textContent      = fmt(taxes);
+  $('rv-grand').textContent    = fmt(grand);       // quoted + tax
+
+  // Hide inline success pill on review
+  $('summary').style.display = 'none';
+
+  showStep(2);
+};
+$('toStep2').onclick = guardAsyncClick($('toStep2'), handleToStep2, 'Preparing review…');
+
+
+
+    // ---------- Payment plan helpers ----------
+const FULL_DISCOUNT_PCT = 0.05;     // 5% off for full
+const DEPOSIT_PCT_SMALL  = 0.20;    // <= $1000
+const DEPOSIT_PCT_LARGE  = 0.30;    // >  $1000
+const DEPOSIT_THRESHOLD  = 1000;
+
+const computePlanAmounts = (grandTotal)=>{
+  const depositPct = grandTotal > DEPOSIT_THRESHOLD ? DEPOSIT_PCT_LARGE : DEPOSIT_PCT_SMALL;
+  const fullAfterDiscount = Math.max(0, Math.round(grandTotal * (1 - FULL_DISCOUNT_PCT) * 100)/100);
+  const depositNow        = Math.max(0, Math.round(grandTotal * depositPct * 100)/100);
+  return { depositPct, fullAfterDiscount, depositNow };
+};
+
+
+
+    const inferJobLength = (minutes)=>{
+      if (minutes > 0){
+        if (minutes < 8*60) return 'short';
+        if (minutes < 16*60) return 'mid';
+        return 'long';
+      }
+      return 'short';
+    };
+    const chooseMilestones = (len)=>{
+      if (len==='short') return [
+        { key:'deposit', label:'Deposit (today)', due:'now' },
+        { key:'final', label:'Final payment', due:'milestone:final' }
+      ];
+      if (len==='mid') return [
+        { key:'deposit', label:'Deposit (today)', due:'now' },
+        { key:'mid', label:'Mid job', due:'milestone:mid' },
+        { key:'final', label:'Final payment', due:'milestone:final' }
+      ];
+      return [
+        { key:'deposit', label:'Deposit (today)', due:'now' },
+        { key:'start', label:'Start of work', due:'milestone:start' },
+        { key:'half', label:'Halfway', due:'milestone:half' },
+        { key:'final', label:'Final walkthrough', due:'milestone:final' }
+      ];
+    };
+    const buildPaymentSchedule = ({ grandTotal, depositPct, durationMinutes })=>{
+      const structure = chooseMilestones(inferJobLength(durationMinutes));
+      const deposit = +(grandTotal * depositPct).toFixed(2);
+      const remaining = +(grandTotal - deposit).toFixed(2);
+
+      let splits;
+      if (structure.length===2) splits=[1.00];
+      else if (structure.length===3) splits=[0.50,0.50];
+      else splits=[0.40,0.30,0.30];
+
+      const milestones=[]; let remainder = remaining; let idx=0;
+      const nonDepCount = structure.length-1;
+
+      for (const m of structure){
+        if (m.key==='deposit'){ milestones.push({ ...m, amount: deposit }); continue; }
+        const last = idx === nonDepCount-1;
+        let amt = last ? remainder : +(remaining * splits[idx]).toFixed(2);
+        remainder = +(remainder - (last? amt : amt)).toFixed(2);
+        milestones.push({ ...m, amount: amt });
+        idx++;
+      }
+      return { totals:{ grandTotal, deposit, remaining }, milestones };
+    };
+
+    const renderSchedule = (schedule)=>{
+      $('scheduleRows').innerHTML = schedule.milestones.map(m =>
+        `<tr><td>${m.label}</td><td>${m.due==='now'?'Today':m.due.replace('milestone:','').replace(/^\w/,c=>c.toUpperCase())}</td><td style="text-align:right">$${m.amount.toFixed(2)}</td></tr>`
+      ).join('');
+      $('scheduleSummary').textContent =
+        `Deposit today: $${schedule.totals.deposit.toFixed(2)} · Remaining after today: $${schedule.totals.remaining.toFixed(2)} (Total: $${schedule.totals.grandTotal.toFixed(2)})`;
+    };
+
+    // ---------- Modal wiring ----------
+    const openPlan = ()=>{ $('planBackdrop').style.display='flex'; highlightSelectedTile(); };
+    const closePlan = ()=>{ $('planBackdrop').style.display='none'; $('agreeSchedule').checked=false; showStep1(); };
+    const showStep1 = ()=>{ $('payPlanGroup').classList.remove('hidden'); $('scheduleStep').classList.add('hidden'); };
+    const showStep2 = ()=>{ $('payPlanGroup').classList.add('hidden'); $('scheduleStep').classList.remove('hidden'); };
+    $('closePlan').onclick = closePlan;
+    $('cancelPlan').onclick = ()=>{
+      // if on schedule step, go back to plan; else close
+      if (!$('scheduleStep').classList.contains('hidden')) showStep1();
+      else closePlan();
+    };
+
+    const highlightSelectedTile = ()=>{
+      document.querySelectorAll('.payment-option').forEach(t=>{
+        const checked = t.querySelector('input[type="radio"]')?.checked;
+        t.classList.toggle('selected', !!checked);
+      });
+    };
+    document.getElementById('payPlanGroup').addEventListener('change', (e)=>{
+      if (e.target?.name==='payPlan') highlightSelectedTile();
+    });
+
+    // ---------- Creation + optional payment ----------
+    const jobCode = () => {
+  const yy = new Date().getFullYear().toString().slice(-2);
+  const randChar = Math.random().toString(36).slice(2,3).toUpperCase(); // one letter/number
+  const randChunk = Math.random().toString(36).slice(2,6).toUpperCase(); // 4 chars
+  return `HP${yy}${randChar}${randChunk}`; // e.g., HP25X7KQW
+};
+
+
+    let pendingJobRef = null;
+    let pendingJobCode = null;
+    let pendingGrandTotal = 0;
+    let pendingDurationMinutes = 0;
+
+    // Step 3 — Create Booking (spinner + disable while creating)
+const handleCreateBooking = async () => {
+  err2.style.display='none'; err2.textContent='';
+  if (!currentClientId){ err2.textContent='Client not saved.'; err2.style.display='block'; return; }
+
+  const cat = $('jobCategory').value.trim();
+  const tit = $('jobTitle').value.trim();
+  const d   = $('startDate').value.trim();
+  const t   = $('startTime').value.trim();
+  const notes = $('notes').value.trim();
+  const quoted = Math.max(0, parseFloat($('quoted').value||'0'));
+  const savingsVal = Math.max(0, parseFloat($('savings').value||'0'));
+
+  // Resolve location
+  const locSrc = $('locationSource').value;
+  const addr = (locSrc === 'custom')
+    ? {
+        street: ($('locStreet').value||'').trim(),
+        city:   ($('locCity').value||'').trim(),
+        state:  ($('locState').value||'').toUpperCase().trim(),
+        zip:    ($('locZip').value||'').trim()
+      }
+    : {
+        street: ($('street').value||'').trim(),
+        city:   ($('city').value||'').trim(),
+        state:  ($('state').value||'').toUpperCase().trim(),
+        zip:    ($('zip').value||'').trim()
+      };
+
+  if (!cat || !tit){ err2.textContent='Pick a category and service title.'; err2.style.display='block'; return; }
+  if (!d || !t){ err2.textContent='Choose date and start time.'; err2.style.display='block'; return; }
+  if (quoted <= 0){ err2.textContent='Quoted price must be > 0.'; err2.style.display='block'; return; }
+  if (!addr.street || !addr.city || !/^[A-Z]{2}$/.test(addr.state) || !/^\d{5}$/.test(addr.zip)){
+    err2.textContent='Provide a valid location (street, city, 2-letter state, 5-digit ZIP).';
+    err2.style.display='block'; return;
+  }
+
+  // Live preview math (from the live calc)
+  const { subtotal: previewSub, adjustments } = computeLiveSubtotal();
+  const previewTax   = +(previewSub * TAX_RATE).toFixed(2);
+  const previewGrand = +(previewSub + previewTax).toFixed(2);
+
+  // Sales “final” numbers for this booking
+  const taxes = Math.round((quoted * TAX_RATE) * 100) / 100;
+  const grand = Math.max(0, Math.round((quoted + taxes) * 100) / 100);
+
+  const code = jobCode();
+
+  // Build priced answers
+  const responsesPriced = {};
+  Object.entries(_answers).forEach(([question, answer]) => {
+    const delta = (_pricing[question] && Object.prototype.hasOwnProperty.call(_pricing[question], answer))
+      ? Number(_pricing[question][answer] || 0)
+      : 0;
+    responsesPriced[question] = { question, answer, value: delta };
+  });
+
+  const metaTimeLimit   = (typeof _catDoc?.timeLimit === 'number') ? _catDoc.timeLimit : 90;
+  const hourly          = (typeof _catHourly === 'number' ? _catHourly : 40);
+  const durationMinutes = metaTimeLimit || 0;
+  const proPay          = +(hourly * (durationMinutes / 60)).toFixed(2);
+
+  const payload = {
+    jobCode: code,
+    // status & timestamps
+    status: 'Booking Confirmed',
+    statusLastUpdated: new Date().toISOString(),
+    createdAt: serverTimestamp(),
+
+    // client
+    clientId: currentClientId,
+    clientName: `${$('firstName').value} ${$('lastName').value}`.trim(),
+    clientPhone: normalizePhoneE164($('phone').value) || null,
+
+    // schedule/location
+    // Pro-app friendly for parsing + display
+location: `${addr.city}, ${addr.state} ${addr.zip}`,
+
+// Keep full street in separate fields for other parts of your system
+street: addr.street,
+city: addr.city,
+state: addr.state,
+zip: addr.zip,
+fullAddress: `${addr.street}, ${addr.city}, ${addr.state} ${addr.zip}`,
+    startDate: toMDY(d),
+    startTime: t,
+
+    // service
+    jobCategory: cat,                     // ✅ NEW (top-level)
+    services: [{ jobTitle: tit }],
+
+    // pro assignment (empty defaults)
+    proId: "",                            // ✅ NEW
+    proName: "",                          // ✅ NEW
+    proPay: proPay,                       // ✅ NEW (computed below)
+
+    // money/status
+    totalAmount: grand,
+    paymentStatus: false,
+    fundsTransferred: false,              // ✅ NEW
+    messagesActive: false,
+
+    // history
+    statusHistory: [
+      { status: 'Booking Confirmed', timestamp: new Date().toISOString() }
+    ]
+  };
+
+  try{
+    const jobRef = await addDoc(collection(db,'jobs'), payload);
+
+    await setDoc(jobRef, { jobId: jobRef.id }, { merge: true });
+
+    const svcDesc = {
+      overview:
+        _catServiceDescription?.overview ||
+        _longDesc ||
+        'This job involves performing hands-on assembly or installation services as requested by the client...',
+
+      keyPoints: (_catServiceDescription?.keyPoints?.length
+        ? _catServiceDescription.keyPoints
+        : [
+            'Ensure all components are assembled or installed in compliance with safety standards.',
+            'Address any pre-existing issues at the site that may affect the assembly or installation.',
+            'Test and verify the functionality or stability of the assembled or installed product.',
+            'Communicate progress and resolve any concerns the client may have.'
+          ]),
+
+      // ✅ prefer nested, then legacy top-level, then defaults
+      whatsExpected: (_catServiceDescription?.whatsExpected?.length
+        ? _catServiceDescription.whatsExpected
+        : (_catWhatsExpected?.length ? _catWhatsExpected : [
+            'Arrive on time with the necessary tools and equipment to complete the task.',
+            'Assemble or install the requested product efficiently and safely.',
+            'Ensure the product is secure, functional, and meets the client’s expectations.',
+            'Clean the workspace after the job is complete and confirm the client’s satisfaction.'
+          ])),
+
+      additionalNotes:
+        _catServiceDescription?.additionalNotes ||
+        'Maintain a clean and professional work environment throughout the project...'
+    };
+
+    await setDoc(doc(db,'jobs', jobRef.id, 'cart_info','metadata'), {
+      availableOptions: ['Standard Service','Express Service'],
+      option: 'Express Service',
+      categoryName: cat,
+      date: toMDY(d),
+      time: t,
+      frequency: 'N/A',
+      plan: 'N/A',
+      hourly,
+      proTitle: _catProTitle || '',
+      proPay,
+      notes,
+      serviceDescription: svcDesc,   // ✅ whatsExpected is nested here
+      timeLimit: metaTimeLimit,
+      totalPrice: {
+        subtotal: quoted,
+        savings: savingsVal || 0,   // display only; not part of tax/grand calc
+        taxes,
+        grandTotal: grand           // quoted + tax
+      }
+    }, { merge:true });
+
+    // AFTER creating jobRef and writing cart_info/metadata,
+    // REPLACE your existing responses-1 write with this:
+    await setDoc(doc(db, 'jobs', jobRef.id, 'cart_info', 'responses1'), {
+      // top-level fields
+      jobTitle: tit,
+      categoryName: cat,
+      quantity: 1,
+      proID: "",                     // empty for now
+      basePrice: _basePrice,         // number
+      maxPrice: _maxPrice || 0,      // number
+      calculatedPrice: quoted,
+      savings: savingsVal || 0,      // number
+      duration: minutesToLabel(metaTimeLimit), // e.g., "1 hr 30 min"
+      timestamp: serverTimestamp(),  // Firestore Timestamp
+
+      // responses map keyed by the EXACT question text
+      responses: Object.fromEntries(
+        Object.entries(_answers).map(([question, answer]) => {
+          const priced = _pricing[question] && Object.prototype.hasOwnProperty.call(_pricing[question], answer)
+            ? Number(_pricing[question][answer] || 0)
+            : 0;
+          return [question, {
+            question,            // string
+            answer: String(answer || ""), // string
+            value: priced        // number
+          }];
+        })
+      )
+    }, { merge: true });
+
+    $('summary').innerHTML = `✅ Booking created. <strong>Job Code:</strong> ${code}<br>Proceed to payment or send the link later.`;
+    $('summary').style.display='block';
+
+    // Payment modal context (no duration now → treat as 'short')
+    pendingJobRef = jobRef;
+    pendingJobCode = code;
+    pendingGrandTotal = grand;
+    pendingDurationMinutes = durationMinutes; // ✅ use metaTimeLimit-based minutes
+
+    ui.good(`Booking created. Job Code: ${pendingJobCode}`);
+
+  } catch (e){
+    err2.textContent = 'Could not create booking: ' + e.message;
+    err2.style.display='block';
+  }
+};
+
+// attach with busy guard to prevent double submits
+$('btnCreate').onclick = guardAsyncClick($('btnCreate'), handleCreateBooking, 'Creating…');
+
+
+
+    // Plan modal confirm
+    let _currentPlan = 'full';
+    let _currentSchedule = null;
+
+    
+
+    // If user is on schedule step, enforce agreement then start deposit payment
+    $('agreeSchedule').addEventListener('change', ()=>{/* noop visual */});
+
+    // Rebind Continue to finalize deposit when schedule step visible
+    // Plan modal confirm — single handler that covers both steps
+document.getElementById('confirmPlan').onclick = async () => {
+  if (!pendingJobRef) { closePlan(); return; }
+
+  const plan = (document.querySelector('input[name="payPlan"]:checked')?.value || 'full');
+  const onSchedule = !document.getElementById('scheduleStep').classList.contains('hidden');
+
+  if (plan === 'deposit') {
+    if (!onSchedule) {
+      // First click: build & show schedule
+      const { depositPct } = computePlanAmounts(pendingGrandTotal);
+      _currentPlan = 'deposit';
+      _currentSchedule = buildPaymentSchedule({
+        grandTotal: pendingGrandTotal,
+        depositPct,
+        durationMinutes: pendingDurationMinutes
+      });
+      renderSchedule(_currentSchedule);
+      await setDoc(doc(db,'jobs', pendingJobRef.id, 'payments','plan'), {
+        plan:'deposit', draft:true, schedule:_currentSchedule,
+        fullDiscountPct: FULL_DISCOUNT_PCT,
+        createdAt: new Date().toISOString()
+      }, { merge:true });
+      showStep2(); // reveal schedule
+      return;
+    }
+
+    // Second click: must agree, then proceed
+    const agreed = document.getElementById('agreeSchedule').checked;
+    if (!agreed){ ui.warn('Please agree to the payment schedule to continue.'); return; }
+
+    await setDoc(doc(db,'jobs', pendingJobRef.id, 'payments','plan'), {
+      plan: 'deposit', draft:false, schedule:_currentSchedule,
+      fullDiscountPct: FULL_DISCOUNT_PCT,
+      createdAt: new Date().toISOString()
+    }, { merge:true });
+
+    await startStripePayment({
+      jobId: pendingJobRef.id,
+      jobCode: pendingJobCode,
+      plan: 'deposit',
+      actor: payActor
+    });
+    return;
+  }
+
+  // Pay-in-full path
+  const { fullAfterDiscount } = computePlanAmounts(pendingGrandTotal);
+  await setDoc(doc(db,'jobs', pendingJobRef.id, 'payments','plan'), {
+    plan:'full', fullDiscountPct: FULL_DISCOUNT_PCT,
+    grandTotal: pendingGrandTotal,
+    amountNow: fullAfterDiscount,
+    createdAt: new Date().toISOString()
+  }, { merge:true });
+
+  await startStripePayment({
+    jobId: pendingJobRef.id,
+    jobCode: pendingJobCode,
+    plan: 'full',
+    actor: payActor
+  });
+};
+
+    // Close modal (also resets to step1 view on next open)
+    $('closePlan').onclick = closePlan;
+
+    // Start stripe intent → save to sessionStorage → redirect to payment.html
+    // REPLACE your current startStripePayment with this in-place version
+async function startStripePayment({ jobId, jobCode, plan, actor }) {
+  try {
+    const res = await fetch('https://us-central1-hp24app1.cloudfunctions.net/stripePaymentIntentRequest', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ jobId, plan, actor })
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const { client_secret, amount, currency } = await res.json();
+
+    const u = auth.currentUser;
+    checkout.plan         = plan;
+    checkout.actor        = actor || 'client';
+    checkout.jobId        = jobId;
+    checkout.jobCode      = jobCode;
+    checkout.clientSecret = client_secret;
+    checkout.intentAmount = amount;     // cents
+    checkout.userEmail    = u?.email || '';
+    checkout.clientUid    = u?.uid || '';
+
+    checkout.agreed = { A:false, B:false, C:false };
+    showAgreements();
+    closePlan();
+    openCheckout();
+    await loadLegalDocsForCheckout();
+
+  } catch (err) {
+    console.error('Stripe intent error:', err);
+    ui.bad('Could not start payment. The booking was created; you can retry from the client portal.');
+  }
+}
+
+
+/***** ── Stripe + Checkout (in-place) ─────────────────────────*****/
+const stripe = Stripe("pk_live_51QH08SGpYVCfrMa44MfbEdeO862EwFTvpLrOycKY6KHSvzCyE10r0E19tLP8EG2AEKKHA1xPNEvqbRXBMhintO2F00NDd6oYq5");
+
+let checkout = {
+  plan: null,           // 'full' | 'deposit'
+  actor: 'client',      // 'client' | 'staff'
+  jobId: null,
+  jobCode: null,
+  clientSecret: null,
+  intentAmount: 0,      // cents
+  elements: null,
+  userEmail: '',
+  clientUid: '',
+  meta: { A:null, B:null, C:null }, // legal meta per doc
+  agreed: { A:false, B:false, C:false }
+};
+
+// Modal refs
+const checkoutBackdrop = document.getElementById('checkoutBackdrop');
+const closeCheckout    = document.getElementById('closeCheckout');
+const agreementsStep   = document.getElementById('agreementsStep');
+const paymentStep      = document.getElementById('paymentStep');
+const dueTodayText     = document.getElementById('dueTodayText');
+const confirmPayBtn    = document.getElementById('confirmPay');
+
+// Doc panels + tabs
+const panels = {
+  A: document.getElementById('docA'),
+  B: document.getElementById('docB'),
+  C: document.getElementById('docC')
+};
+
+const legalTabsEl = document.getElementById('legalTabs');
+if (legalTabsEl) {
+  legalTabsEl.addEventListener('click', (e)=>{
+    const id = e.target?.dataset?.panel;
+    if (!id) return;
+    setLegalPanel(id.slice(-1));
+  });
+}
+
+
+function openCheckout(){ checkoutBackdrop.style.display='flex'; document.body.style.overflow='hidden'; }
+function closeCheckoutModal(){ checkoutBackdrop.style.display='none'; document.body.style.overflow=''; }
+closeCheckout.addEventListener('click', closeCheckoutModal);
+
+// toggle steps
+function showAgreements(){ agreementsStep.classList.remove('hidden'); paymentStep.classList.add('hidden'); }
+function showPayment(){ agreementsStep.classList.add('hidden'); paymentStep.classList.remove('hidden'); }
+
+// set visible legal panel
+function setLegalPanel(letter){
+  ['A','B','C'].forEach(L => panels[L].style.display = (L===letter?'block':'none'));
+}
+
+
+
+
+// load legal docs (3) into panels A/B/C from Firestore
+async function loadLegalDocsForCheckout() {
+  const map = {
+    A: 'client_cancellation_refund_policy',
+    B: 'client_job_booking_terms_disclaimer',
+    C: 'client_service_disclaimer'
+  };
+  const aliases = {
+    client_cancellation_refund_policy: ['client_cancellation_policy'],
+    client_job_booking_terms_disclaimer: ['client_job_booking_terms_disclaimer_v1','client_job_booking_terms'],
+    client_service_disclaimer: ['service_disclaimer']
+  };
+
+  for (const [key, primary] of Object.entries(map)) {
+    const wrap = panels[key];
+    const content = wrap.querySelector('.doc-content');
+    const agreeBtn = wrap.querySelector('[data-agree]');
+
+    content.innerHTML = '<em>Loading…</em>';
+    agreeBtn.disabled = true;
+
+    // server-side read to avoid stale cache
+    let snap = await getDoc(doc(db, 'legalDocuments', primary));
+    if (!snap.exists() && aliases[primary]) {
+      for (const alt of aliases[primary]) {
+        const s2 = await getDoc(doc(db, 'legalDocuments', alt));
+        if (s2.exists()) { snap = s2; break; }
+      }
+    }
+    if (!snap.exists()) {
+      content.innerHTML = `<div style="color:#b91c1c">Could not load ${primary}</div>`;
+      checkout.meta[key] = { id: primary, version: null, lastUpdated: null, sourcePath:`legalDocuments/${primary}` };
+      continue;
+    }
+
+    const data = snap.data() || {};
+    const html = (typeof data.content === 'string') ? data.content : '<em>No content.</em>';
+    const version = (typeof data.version === 'string' && data.version.trim()) ? data.version.trim() : null;
+    const lastUpdated = data.lastUpdated ?? null;
+
+    checkout.meta[key] = {
+      id: snap.id,
+      version,
+      lastUpdated,
+      sourcePath: `legalDocuments/${snap.id}`,
+      contentBytes: (html||'').length
+    };
+
+    content.innerHTML = html;
+    hardenLinks(wrap); // <— add this
+
+// wire scroll-to-enable (hide entire sticky actions bar until bottom)
+gateButtonOnScroll(wrap, agreeBtn, { collapse: true });
+
+
+
+
+    // Agree handler
+    agreeBtn.onclick = async ()=>{
+  checkout.agreed[key] = true;
+  updateAgreementBadgesAndTabs();
+
+  // Walk in sequence A -> B -> C
+  if (!checkout.agreed.A) { setLegalPanel('A'); return; }
+  if (!checkout.agreed.B) { setLegalPanel('B'); return; }
+  if (!checkout.agreed.C) { setLegalPanel('C'); return; }
+
+  // All done -> record + show payment
+  try {
+    await saveAgreementsToFirestore(checkout.clientUid, checkout.jobId, checkout.meta, checkout.actor);
+    await mountStripeElement(); // shows payment step
+  } catch (e) {
+    console.error('Agreement save error:', e);
+    ui.bad('We couldn’t record your agreement. Please try again.');
+  }
+};
+
+  }
+
+  // start on first tab
+  setLegalPanel('A');
+  updateAgreementBadgesAndTabs();
+}
+
+// write agreements under jobs/{jobId}/clientAgreements/{clientUid}
+async function saveAgreementsToFirestore(uid, jobId, meta, actor='client'){
+  if (!uid) throw new Error('No uid');
+  if (!jobId) throw new Error('No jobId');
+  const jobRef = doc(db, 'jobs', jobId);
+  const jobSnap = await getDoc(jobRef);
+  if (!jobSnap.exists()) throw new Error('Job not found');
+  const job = jobSnap.data();
+  // still ensure we’re writing for the job’s actual client
+  const owner = job.clientId;
+
+  const safe = (m,fallback)=>({
+    id: m?.id || fallback,
+    version: (typeof m?.version==='string'? m.version : null),
+    lastUpdated: m?.lastUpdated ?? null,
+    contentBytes: (typeof m?.contentBytes==='number'? m.contentBytes : null),
+    sourcePath: m?.sourcePath || null,
+    agreedAt: serverTimestamp()
+  });
+
+  const docData = {
+    agreements: {
+      doc1: safe(meta.A,'client_cancellation_refund_policy'),
+      doc2: safe(meta.B,'client_job_booking_terms_disclaimer'),
+      doc3: safe(meta.C,'client_service_disclaimer')
+    },
+    agreedAllAt: serverTimestamp(),
+    userAgent: navigator.userAgent || null,
+    clientId: owner,
+    jobId,
+    jobCode: checkout.jobCode || jobId,
+    acceptedBy: actor            // 'client' or 'staff'
+  };
+
+  await setDoc(doc(jobRef, 'clientAgreements', owner), docData, { merge:true });
+}
+
+// mount Stripe Payment Element
+async function mountStripeElement(){
+  // appearance + elements
+  checkout.elements?.unmount?.(); // no-op if first time
+  checkout.elements = stripe.elements({
+    clientSecret: checkout.clientSecret,
+    appearance: {
+      theme: 'flat',
+      variables: {
+        colorPrimary: '#10b981',
+        fontFamily: 'Inter, system-ui, sans-serif',
+        borderRadius: '8px',
+        fontSizeBase: '16px'
+      }
+    }
+  });
+  const paymentEl = checkout.elements.create('payment');
+  paymentEl.mount('#payment-element');
+
+  // enable Pay when complete
+  paymentEl.on('change', (evt)=>{
+    const ready = !!evt.complete;
+    confirmPayBtn.disabled = !ready;
+  });
+
+  // show amount due today
+  const due = (Number(checkout.intentAmount||0) / 100);
+  dueTodayText.textContent = `$${due.toFixed(2)} (${checkout.plan==='deposit'?'Deposit':'Pay in Full'})`;
+
+  // switch UI
+  showPayment();
+  confirmPayBtn.onclick = guardAsyncClick(confirmPayBtn, confirmStripePayment, 'Processing…');
+
+}
+
+// confirm the payment with no redirect
+async function confirmStripePayment(){
+  try{
+    confirmPayBtn.disabled = true;
+    const { error, paymentIntent } = await stripe.confirmPayment({
+      elements: checkout.elements,
+      confirmParams: {
+        payment_method_data: {
+          billing_details: { email: checkout.userEmail || undefined }
+        }
+      },
+      redirect: 'if_required'
+    });
+
+    if (error) {
+      document.getElementById('card-errors').textContent = error.message || 'Payment error';
+      confirmPayBtn.disabled = false;
+      return;
+    }
+
+    if (paymentIntent?.status === 'succeeded'){
+  // finalize booking on server (by jobCode)
+  await fetch('https://us-central1-hp24app1.cloudfunctions.net/confirmWebPayment', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ jobCode: checkout.jobCode })
+  }).catch(()=>{ /* non-fatal; payment already succeeded */ });
+
+  closeCheckoutModal();
+
+  // Show animated success + QR to handyppl.com/login
+  const cents = Number(checkout.intentAmount || 0);
+  openFinalSuccess({
+    jobCode: checkout.jobCode,
+    amountPaid: (cents/100),
+    userEmail: checkout.userEmail
+  });
+} else {
+  closeCheckoutModal();
+}
+  } catch (e){
+    console.error('Payment flow error:', e);
+    document.getElementById('card-errors').textContent = 'Payment failed. Please try again.';
+    confirmPayBtn.disabled = false;
+  }
+}
+
+const _pipBadges = { A: document.getElementById('pipA'), B: document.getElementById('pipB'), C: document.getElementById('pipC') };
+
+function updateAgreementBadgesAndTabs(){
+  // Badge checks
+  ['A','B','C'].forEach(L=>{
+    const el=_pipBadges[L];
+    if (el) el.classList.toggle('done', !!checkout.agreed[L]);
+  });
+
+  // Lock tab buttons until previous docs accepted (A -> B -> C)
+  document.querySelectorAll('#legalTabs [data-panel]').forEach(btn=>{
+    const letter = btn.dataset.panel?.slice(-1); // 'A'|'B'|'C'
+    const locked = (letter==='B' && !checkout.agreed.A) || (letter==='C' && !checkout.agreed.B);
+    btn.disabled = !!locked;
+  });
+}
+
+
+    // Init
+    showStep(0);
+    loadCategories();
+
+    // --- Cover logic (animated gradient intro) ---
+const hpCover = document.getElementById('hpCover');
+const coverBtn = document.getElementById('coverBegin');
+
+// Show cover unless we've already seen it in this tab
+(function initCover(){
+  const seen = sessionStorage.getItem('hpCoverSeen');
+  if (!seen) {
+    hpCover.style.display = 'grid';
+    document.body.style.overflow = 'hidden';
+    // Move initial keyboard focus to the button for a11y
+    requestAnimationFrame(()=> coverBtn?.focus());
+  }
+})();
+
+function showCover(){
+  hpCover.style.display = 'grid';
+  hpCover.classList.remove('hide');
+  document.body.style.overflow = 'hidden';
+  // put focus on the CTA for a11y
+  requestAnimationFrame(()=> coverBtn?.focus());
+}
+
+function closeCover(){
+  // animate out, then just hide (DON’T remove)
+  hpCover.classList.add('hide');
+  sessionStorage.setItem('hpCoverSeen','1');
+  setTimeout(() => {
+    hpCover.style.display = 'none';
+    document.body.style.overflow = '';
+  }, 460);
+}
+
+
+coverBtn?.addEventListener('click', closeCover);
+hpCover?.addEventListener('keydown', (e)=>{
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeCover(); }
+});
+// Optional: click backdrop to close
+hpCover?.addEventListener('click', (e)=>{ if (e.target === hpCover) closeCover(); });
+
+
+  </script>
+</body>
+</html>
